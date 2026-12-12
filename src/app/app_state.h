@@ -1,0 +1,165 @@
+// src/app/app_state.h
+// 第 21 天：全局状态的唯一存放处。
+//
+// 以前这些东西散在 main.cpp 的前 300 行里。拆成多文件之后，只要各层
+// 都 include 这个头，名字还是 g_app / g_ui / g_cameraPos，调用点不用改一行。
+//
+// 为什么用 `inline` 变量（C++17）：头文件里定义变量，链接时会合成**唯一**一份，
+// 既不用写 `extern` + 另建一个 .cpp，也不会每个翻译单元各有一份。
+//
+// 为什么状态必须是全局的：Web（Emscripten）用 emscripten_set_main_loop 驱动，
+// main 的栈帧会被回收，任何跨帧数据都不能是 main 的局部变量。
+
+#pragma once
+
+#include "molecule.h"
+#include "orbital/cloud.h"
+#include "orbital/element.h"
+#include "orbital/shape.h"
+#include "ui/cloud_panel.h"
+#include "ui/energy_diagram.h"
+#include "ui/orbital_panel.h"
+#include "ui/periodic_table.h"
+
+#include <glm/glm.hpp>
+
+#include <string>
+#include <utility>
+#include <vector>
+
+// 只需要指针，不需要 GLFW 的完整定义 —— 这样这个头不会把 OpenGL 拖进来。
+struct GLFWwindow;
+
+// ==================== 窗口与相机常量 ====================
+constexpr unsigned int SCR_WIDTH  = 1100;
+constexpr unsigned int SCR_HEIGHT = 700;
+constexpr float        FOV_DEG    = 45.0f;
+
+// ==================== UI 可调状态 ====================
+struct UiState
+{
+    int   renderMode = 0;          // 0 = 球棍, 1 = 空间填充
+    float ballScale  = 1.0f;
+    float vdwScale   = 0.98f;
+
+    bool  autoRotate  = false;
+    float rotateSpeed = 0.6f;
+
+    float ambientStrength  = 0.35f;
+    float specularStrength = 0.55f;
+    float shininess        = 64.0f;
+    float fillStrength     = 1.0f;
+
+    float bgColor[3] = { 0.08f, 0.08f, 0.13f };
+
+    bool showPanel          = true;
+    bool showSelectedLabels = true;
+    bool showAllLabels      = false;
+};
+
+// ==================== 应用状态（跨帧）====================
+// 第 21 天：这里**只放与 OpenGL 无关的东西**。
+// GPU 句柄（VAO / VBO / uniform 位置）全部搬进了 render/renderer.cpp，
+// 好处是这份状态可以脱离 GL 上下文单独推理，也便于以后做 headless 截图。
+struct AppState
+{
+    GLFWwindow* window = nullptr;
+
+    Molecule                 molecule;
+    std::vector<std::string> elements;
+    std::string              fileName;
+    std::string              filePath;
+
+    float molR = 1.0f;
+
+    // ---------- 文件加载结果提示 ----------
+    // 加载失败时不能只往 stderr 打，用户在图形界面里看不到终端。
+    // 所以在面板上显示一段时间，成功（绿）/失败（红）用颜色区分。
+    std::string statusMsg;
+    bool        statusIsError = false;
+    double      statusTime    = 0.0;   // 显示到这个时刻为止（glfwGetTime）
+};
+
+// ==================== Atomotheca 数据层 ====================
+// 第 15 天：化学数据全部来自 assets/data/elements.json，C++ 里不硬编码。
+// 数据层加载失败不影响分子查看器的正常使用，只是周期表面板暂时不可用。
+inline orbital::ElementDatabase g_elements;
+
+// ==================== 面板状态 ====================
+// 每个面板自己的状态归自己，不塞进 UiState —— 那里放的是分子显示相关的东西。
+// 能级图不自己记「看哪个元素」：那是 g_periodic.selectedZ 的职责，
+// 两个面板共用一个选择，比各自维护一份再想办法同步要可靠。
+inline ui::PeriodicTableState g_periodic;
+inline ui::EnergyDiagramState g_energy;
+
+// 轨道形状（|Y| 外壳）与电子云（|ψ|² 点云）并列但互不影响，可以同时开。
+inline ui::OrbitalState g_orbital;
+inline ui::CloudState   g_cloud;
+
+// ==================== 选中与鼠标 ====================
+inline std::vector<int>   g_selected;
+constexpr std::size_t     MAX_SELECTION = 2;
+
+inline float g_mouseX = SCR_WIDTH  / 2.0f;
+inline float g_mouseY = SCR_HEIGHT / 2.0f;
+
+inline bool  g_leftPressed = false;
+inline float g_pressX = 0.0f;
+inline float g_pressY = 0.0f;
+
+constexpr float CLICK_THRESHOLD = 5.0f;
+
+// ==================== 帧与自动旋转 ====================
+inline float g_autoAngle = 0.0f;
+inline float g_lastFrame = 0.0f;
+
+// 自动旋转的累积矩阵。所有几何（原子 / 键 / 轨道 / 点云）都乘它，
+// 所以「转起来」是一处改、四处生效。
+inline glm::mat4 g_spinMatrix = glm::mat4(1.0f);
+
+// 窗口尺寸（逻辑像素，用于投影矩阵与鼠标换算）
+inline int g_winW = static_cast<int>(SCR_WIDTH);
+inline int g_winH = static_cast<int>(SCR_HEIGHT);
+
+// ==================== 光照常量 ====================
+inline const glm::vec3 KEY_LIGHT_OFFSET  = glm::vec3( 2.0f,  2.0f, 0.0f);
+inline const glm::vec3 FILL_LIGHT_OFFSET = glm::vec3(-2.5f, -1.5f, 0.0f);
+inline const glm::vec3 FILL_LIGHT_BASE   = glm::vec3( 0.38f,  0.38f, 0.45f);
+
+inline const glm::vec3 BOND_COLOR  = glm::vec3(0.62f, 0.62f, 0.66f);
+constexpr float        BOND_RADIUS = 0.07f;
+
+inline const glm::vec3 HIGHLIGHT_COLOR = glm::vec3(1.00f, 0.80f, 0.15f);
+
+// 轨道形状的整体尺寸 = 分子半径 × 这个系数。
+// 取 1.3 是为了让 p 的两瓣伸出分子外壳一点 —— 正好包住就看不清"哑铃"了。
+constexpr float ORBITAL_EXTENT_FACTOR = 1.30f;
+
+// 电子云的半径 = 分子半径 × 这个系数。
+// 比轨道形状大一点：点云没有硬轮廓，靠外圈零散的点才看出"云"，
+// 收得太紧会显得像一团实心球。真实半径（r98）在面板上以 a₀ 显示。
+constexpr float CLOUD_RADIUS_FACTOR = 1.70f;
+
+// ==================== 相机 ====================
+// 球坐标：yaw 绕 y 轴、pitch 抬降、radius 距离。原点固定看分子中心。
+inline float g_yaw    = 0.6f;
+inline float g_pitch  = 0.4f;
+inline float g_radius = 5.0f;
+
+inline float g_lastX = SCR_WIDTH  / 2.0f;
+inline float g_lastY = SCR_HEIGHT / 2.0f;
+
+inline bool  g_firstMouse = true;
+
+constexpr float SENSITIVITY = 0.005f;
+constexpr float PITCH_LIMIT = 1.5533f;
+
+inline float g_radiusMin = 1.0f;
+inline float g_radiusMax = 30.0f;
+
+// 每帧由 camera::update() 从球坐标算出来。
+// 渲染、拾取、光照都读它，所以只能有一处写（见 app/camera.h）。
+inline glm::vec3 g_cameraPos(0.0f, 0.0f, 5.0f);
+
+inline AppState g_app;
+inline UiState  g_ui;

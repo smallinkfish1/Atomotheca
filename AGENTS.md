@@ -206,10 +206,14 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 18 | 3D s / p 轨道形状（球 + 双瓣、半透明 + Fresnel、p_x/p_y/p_z 红绿蓝、`--dump-orbital`） | 完成 |
 | Day 19 | 3D d 轨道（5 个球谐形状、梯度法线、逐瓣索引区间、体积自检、UI 下拉框） | 完成 |
 | Day 20 | 电子云点云（径向函数 R_nl、径向 CDF 反演 + 球面拒绝采样、相位两色、`GL_POINTS` 点云阶段、`--dump-cloud`） | 完成 |
-| Day 21 | 架构拆分（`app/` `render/` `ui/` 三层新目录，`main.cpp` 2200→368 行，`inline` 全局状态，行为不变） | 完成，最新 |
-| Day 22 | 待定（f 轨道 / 点云跟随原子 / `renderer.cpp` 再按 pass 拆分） | 待开始 |
+| Day 21 | 架构拆分（`app/` `render/` `ui/` 三层新目录，`main.cpp` 2200→368 行，`inline` 全局状态，行为不变） | 完成，代码已提交（`40eef43`），tag `v0.3.0` 待打 |
+| Day 22 | 元素数据层对齐与补全（`neutronCount` / `ionicRadiusPm` / `block` + 三条校验） | 待开始（见 [devlog/plan2.md](devlog/plan2.md) D22） |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
+
+**从 Day 22 起按 [devlog/plan2.md](devlog/plan2.md)（v2.1）推进**：D22–D49 共 28 天、五个阶段，
+阶段末的收口日才打 tag。开工前读它的 §0.1（四个决定）、§1（基线实测值）、§16（状态核对）。
+`devlog/plan1.md` 只剩架构 / 契约 / 数据格式 / 验证策略的参考价值，执行顺序已作废。
 
 ## 技术债
 

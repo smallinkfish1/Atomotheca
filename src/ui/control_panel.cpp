@@ -1,0 +1,375 @@
+// src/ui/control_panel.cpp
+// 第 21 天：从 main.cpp 原样搬出来的主控制面板与 3D 标签。
+
+#include "ui/control_panel.h"
+
+#include "app/app_state.h"
+#include "app/scene.h"
+#include "picking.h"
+#include "ui/cloud_panel.h"
+#include "ui/orbital_panel.h"
+
+#ifndef __EMSCRIPTEN__
+#  include "file_dialog.h"     // 系统文件对话框（拖拽之外的第二入口）
+#endif
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
+#include <imgui.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <iostream>
+#include <string>
+#include <vector>
+
+// ==================== Web 版：内置示例分子 ====================
+// 浏览器里没有命令行参数，所以用下拉框切换
+#ifdef __EMSCRIPTEN__
+namespace {
+
+const char* const WEB_MOLECULES[] = {
+    "assets/methane.mol",
+    "assets/methanol.mol",
+    "assets/ethanol.mol",
+    "assets/benzene.mol",
+    "assets/water.mol",
+};
+const char* const WEB_LABELS[] = {
+    "Methane  (CH4)",
+    "Methanol (CH3OH)",
+    "Ethanol  (C2H5OH)",
+    "Benzene  (C6H6)",
+    "Water    (H2O)",
+};
+constexpr int WEB_MOLECULE_COUNT = 5;
+
+int g_webMolIndex = 0;
+
+}   // namespace
+#endif
+
+namespace ui {
+
+namespace {
+
+// ==================== 选择信息 ====================
+void drawSelectionInfo(const Molecule& mol)
+{
+    if (g_selected.empty())
+    {
+        ImGui::TextDisabled("Click an atom to inspect");
+        ImGui::TextDisabled("Shift+Click to add a 2nd atom");
+        return;
+    }
+
+    if (g_selected.size() == 1)
+    {
+        const int    idx  = g_selected[0];
+        const Atom&  atom = mol.atoms[idx];
+
+        ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.35f, 1.0f),
+                           "%s%d   (index %d)",
+                           atom.element.c_str(), idx + 1, idx);
+        ImGui::Text("Pos  %.3f  %.3f  %.3f",
+                    atom.position.x, atom.position.y, atom.position.z);
+
+        const std::vector<int> nbrs = scene::neighborsOf(mol, idx);
+        ImGui::Text("Neighbors  %d", static_cast<int>(nbrs.size()));
+
+        if (!nbrs.empty() && ImGui::TreeNode("Bond lengths"))
+        {
+            for (int n : nbrs)
+            {
+                const float d = glm::length(mol.atoms[n].position - atom.position);
+                ImGui::Text("%s%d-%s%d : %.3f A",
+                            atom.element.c_str(), idx + 1,
+                            mol.atoms[n].element.c_str(), n + 1, d);
+            }
+            ImGui::TreePop();
+        }
+
+        if (nbrs.size() >= 2 && ImGui::TreeNode("Bond angles"))
+        {
+            for (std::size_t i = 0; i < nbrs.size(); ++i)
+            {
+                for (std::size_t j = i + 1; j < nbrs.size(); ++j)
+                {
+                    const float deg = scene::bondAngle(mol, nbrs[i], idx, nbrs[j]);
+                    ImGui::Text("%s%d-%s%d-%s%d : %.1f deg",
+                                mol.atoms[nbrs[i]].element.c_str(), nbrs[i] + 1,
+                                atom.element.c_str(), idx + 1,
+                                mol.atoms[nbrs[j]].element.c_str(), nbrs[j] + 1,
+                                deg);
+                }
+            }
+            ImGui::TreePop();
+        }
+    }
+    else
+    {
+        const int   ia = g_selected[0];
+        const int   ib = g_selected[1];
+        const Atom& a  = mol.atoms[ia];
+        const Atom& b  = mol.atoms[ib];
+
+        ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.35f, 1.0f),
+                           "%s%d  --  %s%d",
+                           a.element.c_str(), ia + 1,
+                           b.element.c_str(), ib + 1);
+        ImGui::Text("Distance  %.3f A", glm::length(b.position - a.position));
+
+        const std::vector<int> na = scene::neighborsOf(mol, ia);
+        const std::vector<int> nb = scene::neighborsOf(mol, ib);
+
+        for (int c : na)
+        {
+            if (std::find(nb.begin(), nb.end(), c) != nb.end())
+            {
+                const float deg = scene::bondAngle(mol, ia, c, ib);
+                ImGui::Text("Angle %s%d-%s%d-%s%d : %.1f deg",
+                            a.element.c_str(), ia + 1,
+                            mol.atoms[c].element.c_str(), c + 1,
+                            b.element.c_str(), ib + 1,
+                            deg);
+            }
+        }
+
+        if (std::find(na.begin(), na.end(), ib) != na.end())
+            ImGui::TextDisabled("(directly bonded)");
+    }
+
+    if (ImGui::Button("Clear selection"))
+        g_selected.clear();
+}
+
+}   // namespace
+
+// ==================== 控制面板 ====================
+void drawControlPanel(const orbital::CloudStats& stats)
+{
+    ImGui::SetNextWindowPos(ImVec2(10.0f, 10.0f),  ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(340.0f, 0.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowBgAlpha(0.90f);
+
+    if (ImGui::Begin("Control Panel", &g_ui.showPanel))
+    {
+        ImGui::TextColored(ImVec4(0.55f, 0.80f, 1.0f, 1.0f), "MOLECULE");
+        ImGui::Separator();
+
+#ifdef __EMSCRIPTEN__
+        // Web 版：下拉框切换示例分子
+        if (ImGui::Combo("Example", &g_webMolIndex, WEB_LABELS, WEB_MOLECULE_COUNT))
+        {
+            if (!scene::loadMoleculeFile(WEB_MOLECULES[g_webMolIndex]))
+                std::cerr << "[错误] 加载失败: " << WEB_MOLECULES[g_webMolIndex] << std::endl;
+        }
+#else
+        ImGui::Text("File   %s", g_app.fileName.c_str());
+
+        // 入口二：系统文件对话框（入口一是把文件拖进窗口）
+        if (ImGui::Button("Open .mol / .pdb ..."))
+        {
+            const std::string picked = filedialog::openMoleculeDialog("打开分子文件");
+            if (!picked.empty())
+                scene::loadMoleculeFile(picked);
+            else if (!filedialog::lastError().empty())
+                scene::setStatus(filedialog::lastError(), true);
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("Ctrl+O");
+
+        // 结果提示：成功 5 秒、失败 12 秒；过期后换成拖拽提示
+        if (!g_app.statusMsg.empty() && glfwGetTime() < g_app.statusTime)
+        {
+            const ImVec4 col = g_app.statusIsError
+                                   ? ImVec4(1.00f, 0.45f, 0.40f, 1.0f)
+                                   : ImVec4(0.55f, 0.90f, 0.60f, 1.0f);
+            ImGui::PushStyleColor(ImGuiCol_Text, col);
+            ImGui::TextWrapped("%s", g_app.statusMsg.c_str());
+            ImGui::PopStyleColor();
+        }
+        else
+        {
+            ImGui::TextDisabled("Or drop a .mol / .pdb onto the window");
+        }
+#endif
+        ImGui::Text("Atoms  %d", static_cast<int>(g_app.molecule.atoms.size()));
+        ImGui::Text("Bonds  %d", static_cast<int>(g_app.molecule.bonds.size()));
+        ImGui::Text("Radius %.2f A", g_app.molR);
+        ImGui::Spacing();
+
+        ImGui::TextColored(ImVec4(0.55f, 0.80f, 1.0f, 1.0f), "SELECTION");
+        ImGui::Separator();
+        drawSelectionInfo(g_app.molecule);
+        ImGui::Spacing();
+
+        ImGui::TextColored(ImVec4(0.55f, 0.80f, 1.0f, 1.0f), "DISPLAY");
+        ImGui::Separator();
+        ImGui::RadioButton("Ball-and-Stick", &g_ui.renderMode, 0);
+        ImGui::SameLine();
+        ImGui::RadioButton("Space-Filling",  &g_ui.renderMode, 1);
+
+        if (g_ui.renderMode == 0)
+            ImGui::SliderFloat("Atom radius", &g_ui.ballScale, 0.30f, 2.00f, "%.2f x");
+        else
+            ImGui::SliderFloat("Fill factor", &g_ui.vdwScale,  0.80f, 1.10f, "%.2f");
+
+        ImGui::Checkbox("Labels (selected)",  &g_ui.showSelectedLabels);
+        ImGui::Checkbox("Labels (all atoms)", &g_ui.showAllLabels);
+
+        // 第 16–17 天：周期表与能级图开关。
+        // 数据库没加载成功时禁用，而不是让用户点开一个空窗口。
+        if (g_elements.empty())
+        {
+            ImGui::BeginDisabled();
+            ImGui::Checkbox("Periodic table  (P)", &g_periodic.visible);
+            ImGui::Checkbox("Energy levels   (L)", &g_energy.visible);
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::TextDisabled("no data");
+        }
+        else
+        {
+            ImGui::Checkbox("Periodic table  (P)", &g_periodic.visible);
+            ImGui::Checkbox("Energy levels   (L)", &g_energy.visible);
+        }
+        ImGui::Spacing();
+
+        // 第 18 天：轨道形状。放在控制面板里而不是新开窗口——
+        // 屏幕上已经有面板 + 周期表 + 能级图，再加窗口只会互相遮挡。
+        drawOrbitalControls(g_orbital);
+        ImGui::Spacing();
+
+        // 第 20 天：电子云。同样是一段折叠区，和轨道形状各管各的。
+        drawCloudControls(g_cloud, stats);
+        ImGui::Spacing();
+
+        ImGui::TextColored(ImVec4(0.55f, 0.80f, 1.0f, 1.0f), "ANIMATION");
+        ImGui::Separator();
+        ImGui::Checkbox("Auto rotate", &g_ui.autoRotate);
+        if (g_ui.autoRotate)
+            ImGui::SliderFloat("Speed", &g_ui.rotateSpeed, 0.0f, 3.0f, "%.2f rad/s");
+        ImGui::Spacing();
+
+        if (ImGui::CollapsingHeader("LIGHTING", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            ImGui::SliderFloat("Ambient",    &g_ui.ambientStrength,  0.00f, 1.00f,  "%.2f");
+            ImGui::SliderFloat("Specular",   &g_ui.specularStrength, 0.00f, 2.00f,  "%.2f");
+            ImGui::SliderFloat("Shininess",  &g_ui.shininess,        1.00f, 256.0f, "%.0f");
+            ImGui::SliderFloat("Fill light", &g_ui.fillStrength,     0.00f, 2.00f,  "%.2f");
+
+            if (ImGui::Button("Reset lighting"))
+            {
+                g_ui.ambientStrength  = 0.35f;
+                g_ui.specularStrength = 0.55f;
+                g_ui.shininess        = 64.0f;
+                g_ui.fillStrength     = 1.0f;
+            }
+        }
+
+        if (ImGui::CollapsingHeader("BACKGROUND"))
+        {
+            ImGui::ColorEdit3("Color", g_ui.bgColor);
+            if (ImGui::Button("Reset background"))
+            {
+                g_ui.bgColor[0] = 0.08f;
+                g_ui.bgColor[1] = 0.08f;
+                g_ui.bgColor[2] = 0.13f;
+            }
+        }
+
+        if (ImGui::CollapsingHeader("ELEMENT LEGEND", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            for (const auto& el : g_app.elements)
+            {
+                const ElementStyle st = getElementStyle(el);
+                const ImVec4 col(st.color.r, st.color.g, st.color.b, 1.0f);
+
+                ImGui::ColorButton(("##swatch_" + el).c_str(),
+                                   col,
+                                   ImGuiColorEditFlags_NoTooltip |
+                                   ImGuiColorEditFlags_NoDragDrop,
+                                   ImVec2(20.0f, 20.0f));
+                ImGui::SameLine();
+                ImGui::Text("%-3s  ball %.2f   vdW %.2f",
+                            el.c_str(), st.ballRadius, st.vdwRadius);
+            }
+        }
+
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::TextDisabled("Drag LMB  : rotate view");
+        ImGui::TextDisabled("Click     : select atom");
+        ImGui::TextDisabled("Shift+Clk : add 2nd atom");
+        ImGui::TextDisabled("Scroll    : zoom");
+#ifndef __EMSCRIPTEN__
+        ImGui::TextDisabled("Ctrl+O    : open file");
+        ImGui::TextDisabled("Drop file : open molecule");
+#endif
+        ImGui::TextDisabled("Space     : switch model");
+        ImGui::TextDisabled("Tab       : show / hide panel");
+        ImGui::TextDisabled("P         : periodic table");
+        ImGui::TextDisabled("L         : energy levels");
+        ImGui::TextDisabled("O         : orbital shape (s / p / d)");
+        ImGui::TextDisabled("Esc       : clear selection");
+    }
+    ImGui::End();
+}
+
+// ==================== 3D 标签 ====================
+void drawAtomLabels(const glm::mat4& view, const glm::mat4& projection)
+{
+    if (!g_ui.showSelectedLabels && !g_ui.showAllLabels)
+        return;
+
+    ImDrawList* fg = ImGui::GetForegroundDrawList();
+    if (fg == nullptr) return;
+
+    for (int i = 0; i < static_cast<int>(g_app.molecule.atoms.size()); ++i)
+    {
+        const bool sel = scene::isSelected(i);
+        if (!sel && !g_ui.showAllLabels) continue;
+
+        const glm::vec3 wp = scene::atomWorldPos(g_app.molecule.atoms[i]);
+
+        float sx = 0.0f, sy = 0.0f;
+        if (!picking::worldToScreen(wp, view, projection,
+                                    static_cast<float>(g_winW),
+                                    static_cast<float>(g_winH),
+                                    sx, sy))
+            continue;
+
+        // 视口外（留 60 像素余量）不画：ImGui 不做裁剪，画了也白算
+        if (sx < -60.0f || sy < -60.0f ||
+            sx > static_cast<float>(g_winW) + 60.0f ||
+            sy > static_cast<float>(g_winH) + 60.0f)
+            continue;
+
+        char buf[64];
+        std::snprintf(buf, sizeof(buf), "%s%d",
+                      g_app.molecule.atoms[i].element.c_str(), i + 1);
+
+        const ImVec2 textSize = ImGui::CalcTextSize(buf);
+        const ImVec2 pos(sx - textSize.x * 0.5f, sy - 30.0f);
+
+        const ImU32 bgCol   = sel ? IM_COL32(60, 45, 10, 230)
+                                  : IM_COL32(20, 20, 30, 200);
+        const ImU32 textCol = sel ? IM_COL32(255, 220, 120, 255)
+                                  : IM_COL32(200, 200, 210, 220);
+
+        fg->AddRectFilled(ImVec2(pos.x - 4.0f, pos.y - 2.0f),
+                          ImVec2(pos.x + textSize.x + 4.0f, pos.y + textSize.y + 2.0f),
+                          bgCol, 3.0f);
+
+        if (sel)
+            fg->AddRect(ImVec2(pos.x - 4.0f, pos.y - 2.0f),
+                        ImVec2(pos.x + textSize.x + 4.0f, pos.y + textSize.y + 2.0f),
+                        IM_COL32(255, 200, 80, 255), 3.0f);
+
+        fg->AddText(pos, textCol, buf);
+    }
+}
+
+}   // namespace ui

@@ -1,0 +1,22 @@
+// src/ui/control_panel.h
+// 第 21 天：主控制面板（分子信息 / 选择详情 / 显示开关 / 光照 / 背景 / 图例）
+// 以及 3D 原子标签。
+//
+// 为什么标签也在这儿：它画的是 ImGui 的前景 DrawList，不是 OpenGL ——
+// 名字虽然叫「3D 标签」，实际是屏幕空间的文字，属于 UI 层。
+
+#pragma once
+
+#include "orbital/cloud.h"
+
+#include <glm/glm.hpp>
+
+namespace ui {
+
+// stats 只用于显示「mean r / r98」两行文字。
+// 由调用方从渲染层取来传进来，UI 不需要知道 GPU 资源存在。
+void drawControlPanel(const orbital::CloudStats& stats);
+
+void drawAtomLabels(const glm::mat4& view, const glm::mat4& projection);
+
+}   // namespace ui

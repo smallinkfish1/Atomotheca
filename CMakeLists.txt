@@ -19,7 +19,7 @@
 
 cmake_minimum_required(VERSION 3.16)
 
-project(MoleculeViewer VERSION 0.2.2 LANGUAGES C CXX)
+project(MoleculeViewer VERSION 0.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -145,14 +145,27 @@ endif()
 #  主程序
 # ============================================================
 add_executable(molecule_viewer
-    src/main.cpp
-    src/orbital/element.cpp      # 第 15 天：元素数据库（数据层，不碰 OpenGL）
-    src/orbital/shape.cpp        # 第 18 天：s / p 轨道网格（纯数学，不碰 OpenGL）
-    src/orbital/cloud.cpp        # 第 20 天：电子云采样（同上）
-    src/ui/periodic_table.cpp    # 第 16 天：周期表面板（只依赖 ImGui + 数据层）
-    src/ui/energy_diagram.cpp    # 第 17 天：能级图（同上）
-    src/ui/orbital_panel.cpp     # 第 18 天：轨道形状控制项（同上）
-    src/ui/cloud_panel.cpp       # 第 20 天：电子云控制项（同上）
+    src/main.cpp                 # 第 21 天：只剩窗口、ImGui、每帧调度、清理
+
+    # ---- app 层：状态 / 相机 / 应用逻辑 / 输入 / 命令行（不碰 OpenGL）----
+    src/app/cli.cpp              # 第 21 天：命令行解析 + 五个 --dump
+    src/app/scene.cpp            # 第 21 天：分子加载、元素库、几何工具
+    src/app/input.cpp            # 第 21 天：GLFW 回调 + 鼠标拾取
+
+    # ---- render 层：唯一调用 OpenGL 的地方 ----
+    src/render/renderer.cpp      # 第 21 天：着色器、网格上传、三阶段绘制
+
+    # ---- 数据层：纯数学 / 化学，不碰 OpenGL ----
+    src/orbital/element.cpp      # 第 15 天：元素数据库
+    src/orbital/shape.cpp        # 第 18 天：s / p / d 轨道网格
+    src/orbital/cloud.cpp        # 第 20 天：电子云采样
+
+    # ---- ui 层：只依赖 ImGui + 数据层 ----
+    src/ui/control_panel.cpp     # 第 21 天：主控制面板 + 3D 标签
+    src/ui/periodic_table.cpp    # 第 16 天：周期表面板
+    src/ui/energy_diagram.cpp    # 第 17 天：能级图
+    src/ui/orbital_panel.cpp     # 第 18 天：轨道形状控制项
+    src/ui/cloud_panel.cpp       # 第 20 天：电子云控制项
 )
 
 target_include_directories(molecule_viewer PRIVATE

@@ -44,6 +44,7 @@ devlog/
 | 18 | 3D s / p 轨道形状（模块第 4 天） | [day18-轨道形状](day18-轨道形状/) | `src/orbital/shape.{h,cpp}`、`orbital.vert/.frag`、不透明/透明两阶段、`--dump-orbital` | [releasenote](day18-轨道形状/releasenote.md) |
 | 19 | 3D d 轨道（模块第 5 天） | [day19-d轨道](day19-d轨道/) | `ShapeKind` 扩到 9 个、`buildHarmonicShape()`、逐瓣索引区间、体积自检、下拉框、`--dump-orbital` 九种 | [releasenote](day19-d轨道/releasenote.md) |
 | 20 | 电子云点云（模块第 6 天） | [day20-电子云](day20-电子云/) | `orbital/cloud.{h,cpp}`、径向 CDF 反演 + 球面拒绝采样、相位两色、`GL_POINTS` 点云阶段、`--dump-cloud` | [releasenote](day20-电子云/releasenote.md) |
+| 21 | 架构拆分（模块第 7 天） | [day21-架构拆分](day21-架构拆分/) | `app/`（状态/相机/场景/输入/命令行）、`render/`（全部 GL）、`ui/control_panel`、`main.cpp` 2200→368 行、`inline` 全局状态、四处去重 | [releasenote](day21-架构拆分/releasenote.md) |
 
 ## 每天收尾时我会做四件事
 
@@ -90,7 +91,8 @@ title: 第 18 天 · 3D s / p 轨道形状   ← 在 Release 里作为这一段�
 | `v0.2.0` | Day 18 收尾 + CI 修好（`dad288b`） | 元素数据库、周期表、能级图、s/p 轨道；MinGW job 改用 checkout 拉依赖 |
 | `v0.2.1` | Day 19 收尾后 | 五个 d 轨道、逐瓣索引区间、体积自检 |
 | `v0.2.2` | Day 20 收尾后 | 电子云点云、径向函数、相位染色、四类统计自检 |
-| `v0.3.0`（建议） | Day 21 收尾后 | f 轨道 / 电子云跟随原子 |
+| `v0.3.0` | Day 21 收尾后 | 架构拆分：四层目录、`main.cpp` 2200→368 行、行为不变 |
+| `v0.4.0`（建议） | Day 22 收尾后 | f 轨道 / 电子云跟随原子 |
 
 打 tag 的时机：当天文档写完、编译零告警、用户确认功能没问题之后。
 **`releasenote.md` 要在打 tag 之前提交**，否则 tag 指向的提交里没有它，

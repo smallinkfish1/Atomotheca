@@ -10,6 +10,7 @@ Atomotheca（原子典）是一个用 C++17 + OpenGL 3.3 手写的分子与原�
 - 分子查看器已完成：`.mol`(V2000) / `.pdb` 加载、球棍与空间填充模型、轨道相机、Blinn-Phong 双光源、ImGui 面板、射线拾取、键长键角测量、拖拽与文件对话框、无键表时按共价半径推断化学键。
 - Atomotheca 模块进行中：已完成 JSON 元素库（36 个元素，H–Kr，前四周期完整）、电子排布、离子推算、元素周期表面板（18 族网格 + 族号表头 + 点击详情 + 离子切换）、2D 能级图（能量顺序 + 洪特规则箭头）、3D 轨道形状（9 个角向形状，半透明 + Fresnel）、电子云点云（径向函数 + 概率撒点 + 相位两色）；待做 f 轨道、点云跟随原子。
 - 化学数据一律放 `assets/data/*.json`，C++ 代码里禁止硬编码大段化学数据。
+- 第 21 天完成架构拆分：`main.cpp` 只做窗口与调度，`app/` `render/` `ui/` `orbital/` 四层，依赖单向向下。
 
 ### 技术栈（已锁定，不要更换）
 
@@ -91,6 +92,11 @@ cmake --build build-web -j$(nproc)
 ```
 
 - `--dump` 是纯数据层验证，不打开窗口，可在无显卡环境跑。改数据层必须跑这套。
+- **重构类改动**（只挪代码不动逻辑）的验收标准是「输出逐字相同」：把上面所有 `--dump*` 的
+  输出和改动前对比，数字、缩进、标点都必须一致。任何数字变化都说明搬错了，不是「浮动」。
+- 分层约束可以机器检查：`grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/`
+  应恰好返回 3 行（`main.cpp`、`shader.h`、`render/renderer.cpp`）。
+  别写成 `grep -rl glad src/`：注释里的「不 include <glad>」也会被命中。
 - 改渲染、UI、交互：编译通过不足以证明正确，必须请用户在真实桌面会话里启动一次。
 - 代理所在沙箱通常**没有 GPU、没有可用 GLX**（无 `/dev/dri`，`glxinfo -B` 自己就报 `GLX: Failed to create context`）。所以涉及窗口的结论一律写「未实机验证」，不许写成「已验证」。
 - 36 个元素逐个对照课本核对过排布式；新增元素时同样逐个核，不要只看总数。
@@ -98,36 +104,57 @@ cmake --build build-web -j$(nproc)
 
 ## 目录结构
 
+第 21 天按层切过，**依赖只能向下**：`main → {render, ui} → app → orbital`。
+括号里是「它能不能碰 OpenGL」。
+
 ```
 src/
-├── main.cpp          2195 行  应用状态、GLFW 回调、ImGui 面板、不透明/点云/透明三阶段渲染（待拆分）
-├── shader.h           178     着色器编译与 uniform 封装
-├── sphere.h           105     UV 球网格生成（纯数学）
-├── cylinder.h          80     圆柱侧面网格
-├── molecule.h         100     Atom / Bond / Molecule、元素样式表
-├── molfile.h          473     .mol / .pdb 解析、键推断、包围盒居中
-├── picking.h          133     屏幕坐标 → 射线 → 原子命中
-├── path_utils.h       105     资源路径三级回退
-├── file_dialog.h      267     系统文件对话框（Win32 / zenity / osascript）
-├── orbital/element.h  149     亚层 / 离子 / 元素 / 数据库声明
-├── orbital/element.cpp 545    JSON 解析、校验、电子排布、离子推算、Madelung 序列
-├── orbital/shape.h    105     s / p / d 形状枚举、网格结构（含逐瓣区间）、颜色、几何自检声明
-├── orbital/shape.cpp  719     球拼（s/p）+ 球谐变形（d）+ 梯度法线 + 绕序 + 体积自检 + ASCII 剖面
-├── orbital/cloud.h    102     量子数 / 点 / 统计量 / 采样接口（纯数学）
-├── orbital/cloud.cpp  777     径向函数 + 实球谐 + CDF 反演 + 球面拒绝 + 四类自检 + ASCII 剖面
-├── ui/periodic_table.h  45    周期表面板状态（含 selectedCharge）与入口声明
-├── ui/periodic_table.cpp 352  18 族网格 + 族号表头、格子自绘、详情区、ASCII 版
-├── ui/energy_diagram.h  66    能级行 / 缓存状态 / 两个入口声明
-├── ui/energy_diagram.cpp 354  洪特分配、方框与自旋箭头、悬停反算、ASCII 版
-├── ui/orbital_panel.h  41     轨道形状状态（形状 / 不透明度 / 隐藏分子）
-├── ui/orbital_panel.cpp 56    控制面板里的形状下拉框（不自带 Begin/End）
-├── ui/cloud_panel.h    47     电子云状态（n / 角向 / 点数 / 点径 / 不透明度 / 种子）
-├── ui/cloud_panel.cpp  88     控制面板里的电子云折叠区（不自带 Begin/End）
-└── shaders/                   sphere / cylinder / orbital / cloud 的 vert+frag
+├── main.cpp           368   窗口 / ImGui 初始化 / renderFrame 调度 / 清理（碰 GL）
+├── app/                     应用层：不碰 GL，不碰 ImGui（input.cpp 例外：读 ImGui 的 WantCapture）
+│   ├── app_state.h    165   全部全局状态与常量（inline 变量；AppState 不含 GPU 句柄）
+│   ├── camera.h        72   球坐标 → position / viewAt / view / projection / fitToRadius
+│   ├── scene.h         61   分子、元素库、几何工具的声明
+│   ├── scene.cpp      201   加载文件、状态提示、原子半径、键模型、邻居与键角
+│   ├── input.h         18   input::attach()
+│   ├── input.cpp      277   鼠标 / 滚轮 / 键盘 / 拖拽回调 + 拾取
+│   ├── cli.h           30   cli::Options / cli::parse()
+│   └── cli.cpp        376   --help / --version / 五个 --dump
+├── render/                  渲染层：唯一调用 OpenGL 的地方
+│   ├── renderer.h      55   init / shutdown / syncCloud / cloudStats / 三个 draw
+│   └── renderer.cpp   697   着色器 + uniform 缓存 + 网格上传 + 三阶段绘制 + 释放
+├── ui/                      ImGui 层：不碰 GL
+│   ├── control_panel.h 22   主面板与 3D 标签声明
+│   ├── control_panel.cpp 375 主控制面板 + 选择详情 + 3D 标签
+│   ├── periodic_table.h 45 / .cpp 352   18 族网格 + 族号表头 + 详情区 + ASCII
+│   ├── energy_diagram.h 66 / .cpp 354   洪特分配、方框与自旋箭头、ASCII
+│   ├── orbital_panel.h 41 / .cpp 56     轨道形状下拉框
+│   └── cloud_panel.h   47 / .cpp 88     电子云控件（n / 角向 / 点数 / 点径 / 不透明度）
+├── orbital/                 数据层：纯数学 / 化学，不碰 GL、不碰 ImGui
+│   ├── element.h 149 / .cpp 545   JSON 解析、校验、电子排布、离子推算、Madelung 序列
+│   ├── shape.h   105 / .cpp 719   s/p 球拼 + d 球谐变形 + 梯度法线 + 体积自检 + ASCII
+│   └── cloud.h   102 / .cpp 777   径向函数 + 实球谐 + CDF 反演 + 球面拒绝 + 四类自检
+├── shader.h           178   着色器编译与 uniform 封装（碰 GL）
+├── sphere.h           105   UV 球网格生成（纯数学）
+├── cylinder.h          80   圆柱侧面网格
+├── molecule.h         100   Atom / Bond / Molecule、元素样式表
+├── molfile.h          473   .mol / .pdb 解析、键推断、包围盒居中
+├── picking.h          133   屏幕坐标 → 射线 → 原子命中
+├── path_utils.h       105   资源路径三级回退
+├── file_dialog.h      267   系统文件对话框（Win32 / zenity / osascript）
+└── shaders/                 sphere / cylinder / orbital / cloud 的 vert+frag
 
 assets/            示例分子 .mol / .pdb，以及 data/elements.json（36 个元素）
 devlog/dayNN-主题/  每日交付文档（md 进 git，zip 不进）
 external/          glad、json、glm 随仓库；imgui、glfw 由使用者 clone
+```
+
+检查分层的最快方式（应该只有这三行结果）：
+
+```bash
+# 只匹配真正的 include 行。不能直接 grep glad —— orbital/*.h 的注释里
+# 就写着「本文件【不】include <glad/glad.h>」，会被误命中。
+grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
+# 期望恰好三行：src/shader.h、src/render/renderer.cpp、src/main.cpp
 ```
 
 ## 代码风格
@@ -137,12 +164,16 @@ external/          glad、json、glm 随仓库；imgui、glfw 由使用者 clone
 - 优先 `std::vector`、`std::string`、`std::unique_ptr`，不用裸 `new`。
 - 不用模板元编程、不用复杂宏、不用 `std::enable_if` 这类炫技写法。
 - 关键数学公式、OpenGL 状态机操作必须写注释。
-- 分层：只有 `main.cpp` 和 `shader.h` 可以 `#include <glad/glad.h>`；`molecule.h`、`molfile.h`、`orbital/*` 一律不许碰 OpenGL。
+- 分层（第 21 天后）：只有 `main.cpp`、`shader.h`、`render/renderer.cpp` 可以 `#include <glad/glad.h>`；
+  `app/*`、`ui/*`、`orbital/*`、`molecule.h`、`molfile.h` 一律不许碰 OpenGL。
+  需要 GPU 数据的 UI 用参数注入（`main` 传 `render::cloudStats()` 进去），不要让 ui include render。
 - 平台相关代码只能出现在 `path_utils.h`、`file_dialog.h` 这类适配文件里，并且用 `#ifdef` 隔离。
 
 ## 架构铁律
 
 1. **模块化**：不把所有逻辑塞进 `main.cpp`。它只能是入口和主循环调度器；渲染 / 业务 / UI / 数据四层分开。
+   第 21 天已落地：`main.cpp` 368 行，`app/` `render/` `ui/` `orbital/` 四层，依赖只能向下。
+   新功能一律往对应的层里加，**不要**再往 `main.cpp` 里堆。
 2. **为跨平台与重构留后路**：OpenGL 之上保留可抽出的 `Renderer` / `Mesh` 边界；化学模块与渲染后端解耦。
 3. **性能警觉**：渲染循环内禁止动态分配（`new`、`push_back` 扩容），网格与缓冲区在循环外构建；原子球体未来要走向 per-instance 数据，不要每帧重建 VBO。
 4. **零基础友好**：给代码前先说明这段在 CPU / GPU / 显存上做了什么；不用用户没学过的语法。
@@ -174,17 +205,20 @@ external/          glad、json、glm 随仓库；imgui、glfw 由使用者 clone
 | Day 17 | 2D 能级图（能量顺序 + 洪特规则箭头、占位空层、`--dump-levels`） | 完成 |
 | Day 18 | 3D s / p 轨道形状（球 + 双瓣、半透明 + Fresnel、p_x/p_y/p_z 红绿蓝、`--dump-orbital`） | 完成 |
 | Day 19 | 3D d 轨道（5 个球谐形状、梯度法线、逐瓣索引区间、体积自检、UI 下拉框） | 完成 |
-| Day 20 | 电子云点云（径向函数 R_nl、径向 CDF 反演 + 球面拒绝采样、相位两色、`GL_POINTS` 点云阶段、`--dump-cloud`） | 完成，最新 |
-| Day 21 | 待定（f 轨道 / 点云跟随原子 / 架构拆分） | 待开始 |
+| Day 20 | 电子云点云（径向函数 R_nl、径向 CDF 反演 + 球面拒绝采样、相位两色、`GL_POINTS` 点云阶段、`--dump-cloud`） | 完成 |
+| Day 21 | 架构拆分（`app/` `render/` `ui/` 三层新目录，`main.cpp` 2200→368 行，`inline` 全局状态，行为不变） | 完成，最新 |
+| Day 22 | 待定（f 轨道 / 点云跟随原子 / `renderer.cpp` 再按 pass 拆分） | 待开始 |
 
-Day 20 已经做完；`main.cpp` 涨到 2195 行，架构拆分该提上日程了，见下面技术债。
+Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 
 ## 技术债
 
 | 问题 | 现状 | 计划 |
 |---|---|---|
-| `main.cpp` 2195 行 | 状态、回调、UI、渲染混在一起（Day 18 抽出不透明阶段，Day 20 又加了点云阶段） | 拆分优先级已经最高：下一天若不动功能，就先拆 `app/` `render/` `ui/` |
-| 应用状态没有归属 | `g_app` / `g_ui` / `g_selected` / 相机角度都是文件级全局变量，回调直接读写 | 拆分前先定数据流归属，否则只是搬代码 |
+| `renderer.cpp` 697 行 | 三个 pass 共用一个 `Resources`，拆开需要先把资源变成显式依赖 | 下一步可按 `molecule_pass` / `orbital_pass` / `cloud_pass` 拆，但属于独立重构 |
+| `AppState` 与 `UiState` 边界模糊 | `renderMode` 在 `UiState`、`molR` 在 `AppState`，目前按历史习惯分 | 判据应为「是不是用户直接拖出来的」；真要整理得一次性对齐所有字段 |
+| `ui::draw*` 全部读全局状态 | ImGui 立即模式天然适合「状态在外面」，所以不打算改成参数化 | 已写进文档，避免后来者误以为是遗漏 |
+| `picking.h` / `molecule.h` / `sphere.h` 仍在 `src/` 根 | 被所有层共用 | 真要整理建议建 `src/core/`，不急 |
 | 透明渲染只做了瓣级排序 | Day 18 已实现：先不透明、再按瓣心距离从远到近、关深度写入、每瓣分背面/正面两次画 | 轨道与原子相交时的排序仍是近似；要精确需要逐三角形排序或 OIT，超出本项目范围 |
 | 轨道固定在分子中心 | `drawOrbitals` 用单位网格 × `molR × 1.3` 缩放，不支持跟随某个原子 | 跟随原子需要「选原子 → 选轨道」的交互设计 |
 | 轨道形状只有一种颜色 | 相邻瓣的波函数符号相反（+ / −），Day 18–19 都没表达；Day 20 的点云已经按相位染色 | 形状要表达相位，得按「瓣」给两套配色，和 `lobeCenters` 天然对得上，可以低成本补 |
@@ -223,6 +257,14 @@ Day 20 已经做完；`main.cpp` 涨到 2195 行，架构拆分该提上日程�
 | `--dump-orbital` 报 `volume` 偏差 200% 这种整齐倍数 | 解析体积公式写错（`p` 是两个 R/2 的球，应是 `πR³/3`，不是 `/6`） | 先手算一遍再怀疑网格；内接多面体只会让体积偏小 1–2% |
 | d 的某几瓣位置错乱 / 叠在一起 | 还在用「总长 ÷ 瓣数」算索引偏移，但 `d_z2` 的腰环 5184 个三角形、两极各 2016 | 必须用逐瓣的 `lobeFirst / lobeSize` |
 | d 的法线是 0 或乱指 | 节面附近半径趋近 0，差分梯度退化 | `gradientNormal` 失败时退回径向法线；退化三角形本身不算错 |
+| 链接报 `multiple definition of g_app` | 头文件里写了 `AppState g_app;` 而不是 `inline AppState g_app;` | 全局变量放头文件必须带 `inline`（C++17） |
+| 编译报 `GLFWwindow does not name a type` | `app_state.h` 只有前向声明，某个 .cpp 直接用了它的成员 | 用到的 .cpp 自己 `#include <GLFW/glfw3.h>`，并加 `#define GLFW_INCLUDE_NONE` |
+| 编译报 `GL_*` 未定义 | 在 `render/renderer.cpp` 之外调了 GL | GL 调用只能写在 renderer.cpp；其余层通过 `render::` 接口 |
+| 面板里 mean r 永远显示 `--` | `main` 忘了给 `ui::drawControlPanel()` 传 `render::cloudStats()` | UI 不再读 `AppState`，参数必须显式传 |
+| 拖动视角后点选总是偏一个原子 | 拾取用了上一帧的 `g_cameraPos` | 拾取必须 `camera::viewAt(camera::position())` |
+| 换分子后相机距离不对 | 忘了调 `camera::fitToRadius()` | 它取代了原本写在 `loadMoleculeFile` 里的三行 |
+| `--dump` 少了「元素数据库: 36 个元素」这行 | `cli::parse` 里数据库加载被跳过 | `--dump*` 依赖数据库，加载必须在所有分支之前 |
+| Web 白屏但桌面正常 | 某状态被写成 `main` 的局部变量 | 跨帧状态一律进 `app_state.h` |
 | ASCII 剖面里 d 只剩几个点 | 剖面选错平面（`d_xz` 要用 x-z，`d_yz`/`d_z2` 用 y-z） | 平面由形状决定，见 `describeShape` 末尾的 switch |
 | 点云全是 1 像素，像一层噪点 | Core Profile 里没开 `GL_PROGRAM_POINT_SIZE`，`gl_PointSize` 不生效 | 启动时 `glEnable`，一次就够 |
 | HiDPI 屏上点小一半 | `sizeScale` 用了 `glfwGetWindowSize` 的高度 | 必须用 `glfwGetFramebufferSize` |

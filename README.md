@@ -480,6 +480,15 @@ p_z   axis z   lobes 2
 - 拾取、渲染、标签三处共用同一个世界变换（自动旋转时不脱节）
 - 原子标签把 3D 坐标投影回屏幕，用 ImGui 前景层绘制
 
+**架构**
+
+- 四层单向依赖：`main` → `{render, ui}` → `app` → `orbital`。`main.cpp` 只做窗口创建、
+  ImGui 初始化、每帧调度与清理，不放任何业务逻辑
+- 只有 `main.cpp`、`shader.h`、`render/renderer.cpp` 会 include `glad/glad.h`；
+  `ui/*` 只依赖 ImGui，`orbital/*` 只做数学与化学，谁都不碰 OpenGL
+- 全局状态集中在 `app/app_state.h`，用 C++17 `inline` 变量（链接后只有一份实例）。
+  必须全局的原因：Web 版由 `emscripten_set_main_loop` 驱动，`main` 的栈帧会被回收
+
 **化学**
 
 - 甲烷为正四面体构型，键角 109.5°（碳 sp³ 杂化）
@@ -506,7 +515,7 @@ molecule-viewer/
 ├── assets/                # 示例分子（.mol / .pdb）
 │   └── data/
 │       └── elements.json  # 元素数据库（36 个元素，H–Kr）
-├── devlog/                # 每日开发日志与说明文档（day15 – day20）
+├── devlog/                # 每日开发日志与说明文档（day15 – day21）
 ├── external/
 │   ├── glad/              # 随仓库提供
 │   ├── json/              # nlohmann/json 单头文件，随仓库提供
@@ -514,7 +523,15 @@ molecule-viewer/
 │   ├── imgui/             # 需自行 clone，已被 gitignore
 │   └── glfw/              # 交叉编译时才 clone，已被 gitignore
 └── src/
-    ├── main.cpp           # 应用状态、回调、ImGui 面板、主循环
+    ├── main.cpp           # 窗口、ImGui 初始化、每帧调度、清理（不再放业务逻辑）
+    ├── app/               # 应用层：状态、相机、场景逻辑、输入、命令行（不碰 OpenGL）
+    │   ├── app_state.h    # 全局状态与常量（C++17 inline 变量，链接后只有一份）
+    │   ├── camera.h       # 球坐标 → 视点 / view / projection
+    │   ├── scene.h/.cpp   # 分子加载、元素库、原子半径、键模型、邻居与键角
+    │   ├── input.h/.cpp   # 鼠标 / 滚轮 / 键盘 / 拖拽回调 + 拾取
+    │   └── cli.h/.cpp     # 命令行解析 + 五个 --dump
+    ├── render/            # 渲染层：唯一调用 OpenGL 的地方
+    │   └── renderer.h/.cpp# 着色器、网格上传、三阶段绘制、资源释放
     ├── picking.h          # 射线拾取
     ├── path_utils.h       # 跨平台资源路径解析
     ├── file_dialog.h      # 系统文件对话框（Win32 / zenity / osascript）
@@ -531,6 +548,7 @@ molecule-viewer/
     │   ├── cloud.h        # 电子云采样接口（量子数、点、统计量）
     │   └── cloud.cpp      # 径向函数 R_nl、实球谐、CDF 反演、球面拒绝、ASCII 剖面
     ├── ui/
+    │   ├── control_panel.h/.cpp   # 主控制面板（显示 / 光照 / 背景 / 图例）+ 3D 原子标签
     │   ├── periodic_table.h/.cpp  # 元素周期表面板（网格、详情、离子切换）
     │   ├── energy_diagram.h/.cpp  # 能级图（能量顺序、洪特规则、自旋箭头）
     │   ├── orbital_panel.h/.cpp   # 轨道形状控制项（形状、不透明度、隐藏分子）
@@ -551,13 +569,14 @@ molecule-viewer/
 | 18 | 3D s / p 轨道形状（模块第 4 天） | [day18-轨道形状](devlog/day18-轨道形状/) |
 | 19 | 3D d 轨道（模块第 5 天） | [day19-d轨道](devlog/day19-d轨道/) |
 | 20 | 电子云点云（模块第 6 天） | [day20-电子云](devlog/day20-电子云/) |
+| 21 | 架构拆分（模块第 7 天） | [day21-架构拆分](devlog/day21-架构拆分/) |
 
 每天文档的最后一节固定是「今日功能的变化与修改」，每个 `dayNN-*` 目录下另有一份
 `releasenote.md`——它就是那个版本的发布说明。
 
 ## 版本与发布
 
-- 当前版本 `0.2.2`，唯一来源是 `CMakeLists.txt` 的 `project(VERSION x.y.z)`，
+- 当前版本 `0.3.0`，唯一来源是 `CMakeLists.txt` 的 `project(VERSION x.y.z)`，
   `molecule_viewer --version` 打印的就是它；**tag 名必须与它一致**。
 - 发布由 CI 完成：push `v*` tag 会三平台编译并自动创建 Release
   （Linux x86_64 tar.gz、Windows MSVC zip、Windows MinGW zip），

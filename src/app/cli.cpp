@@ -1,0 +1,376 @@
+// src/app/cli.cpp
+// 第 21 天：从 main.cpp 原样搬过来的命令行分支（--help / --version / 五个 --dump）。
+//
+// 这一段是「纯数据层验证」的地盘：全部不打开窗口、不需要 GL 上下文，
+// 所以在没有显卡的沙箱 / CI 里也能跑。也正因为如此，它和 main 里的
+// 窗口初始化应该分开 —— 两件事的失败原因完全不同。
+
+#include "app/cli.h"
+
+#include "app/app_state.h"
+#include "app/scene.h"
+#include "orbital/cloud.h"
+#include "orbital/element.h"
+#include "orbital/shape.h"
+#include "ui/energy_diagram.h"
+#include "ui/periodic_table.h"
+
+#include <cctype>
+#include <iostream>
+#include <string>
+
+#ifndef APP_VERSION
+#  define APP_VERSION "0.3.0-dev"
+#endif
+
+namespace cli {
+
+namespace {
+
+#ifndef __EMSCRIPTEN__
+
+void printHelp()
+{
+    std::cout
+        << "Molecule Viewer v" << APP_VERSION << "\n\n"
+        << "用法: molecule_viewer [分子文件] [--dump <元素符号>]\n"
+        << "                      [--dump-table] [--dump-levels <元素符号>]\n"
+        << "                      [--dump-orbital [形状]]\n"
+        << "                      [--dump-cloud [n+形状]]\n\n"
+        << "  [分子文件]   支持 .mol (V2000) 和 .pdb\n"
+        << "               省略时默认加载 assets/methane.mol\n\n"
+        << "  --dump <符号>  打印元素的电子排布与所有常见离子，然后退出。\n"
+        << "                 用来单独验证数据层，不打开窗口。\n\n"
+        << "                 例: --dump O   --dump Fe\n\n"
+        << "  --dump-table   以 ASCII 打印周期表（18 族 × N 周期），然后退出。\n"
+        << "                 用来核对「按 period/group 定位」的排布是否正确，\n"
+        << "                 同样不需要显卡。'.' 表示真实存在但数据库没收录。\n\n"
+        << "  --dump-levels <符号> 以 ASCII 打印能级图（中性原子 + 所有常见离子）。\n"
+        << "                 从上到下是能量由高到低，所以 4s 会出现在 3d 下面。\n"
+        << "                 例: --dump-levels Fe\n\n"
+        << "  --dump-orbital [形状]  打印轨道网格的自检结果与 ASCII 剖面。\n"
+        << "                 形状可取 s / px / py / pz /\n"
+        << "                          dxy / dyz / dxz / dx2y2 / dz2，省略则九个全打。\n"
+        << "                 检查顶点数、包围盒、法线长度、三角形绕序、\n"
+        << "                 顶点是否落在解析曲面上、有向体积是否对得上。\n"
+        << "                 例: --dump-orbital   --dump-orbital dz2\n\n"
+        << "  --dump-cloud [n形状]  打印电子云采样的自检结果与 ASCII 剖面。\n"
+        << "                 写法是「主量子数 + 形状」：1s / 2pz / 3dz2 / 4dxy，\n"
+        << "                 省略则打一组默认轨道的摘要表。\n"
+        << "                 检查 <r> 与 <r2> 是否对上闭式解、<cos2> 是否对上球面积分、\n"
+        << "                 径向节面数是否等于 n-l-1、径向 CDF 的 KS 统计量。\n"
+        << "                 例: --dump-cloud   --dump-cloud 3dz2\n\n"
+        << "操作:\n"
+        << "  左键拖拽     旋转视角\n"
+        << "  左键单击     选中原子\n"
+        << "  Shift+单击   追加选中第二个原子\n"
+        << "  滚轮         缩放\n"
+        << "  空格         切换 球棍 / 空间填充 模型\n"
+        << "  Tab          显示 / 隐藏控制面板\n"
+        << "  P            显示 / 隐藏元素周期表\n"
+        << "  L            显示 / 隐藏能级图\n"
+        << "  O            显示 / 隐藏轨道形状（s / p / d）\n"
+        << "  C            显示 / 隐藏电子云（概率密度点云）\n"
+        << "  Esc          取消选择；没有选中时退出\n";
+}
+
+// 元素不存在时把可用符号列出来 —— 比只说"没有这个元素"有用得多
+void printUnknownElement(const std::string& symbol)
+{
+    std::cerr << "[错误] 数据库里没有元素: " << symbol << "\n";
+    std::cerr << "       当前可用: ";
+    for (const orbital::Element& e : g_elements.elements())
+        std::cerr << e.symbol << ' ';
+    std::cerr << "\n";
+}
+
+// --dump-cloud 的默认摘要表。特意把 1s / 2s / 3s 排在一起：
+// 三者的角向部分完全一样，只有径向不同。第 19 天的 |Y| 形状画出来是同一颗球，
+// 这里却能看出「一个球套一个球」——这就是补上 R_nl 的意义。
+int runDumpCloud(int n, orbital::ShapeKind kind, bool spec,
+                 const std::string& badSpec)
+{
+    const int kDumpPoints = 20000;   // 2 万点下统计量已经够用，全打一遍只要几十毫秒
+
+    if (!badSpec.empty())
+    {
+        std::cerr << "[错误] 不存在这个轨道: " << badSpec << "\n";
+        std::cerr << "       写法是「主量子数 + 形状」，例如 3dz2 / 4p_x / 1s。\n";
+        std::cerr << "       n 只能取 1..6，并且 l <= n-1（所以 1p、2d 都不存在）；\n"
+                  << "       角向部分目前只做到 s / p / d，f 及更高还没实现。\n";
+        return -1;
+    }
+
+    if (spec)
+    {
+        std::cout << orbital::describeCloud(n, kind, kDumpPoints);
+        return 0;
+    }
+
+    struct Entry
+    {
+        int                n;
+        orbital::ShapeKind kind;
+    };
+    static const Entry kDefaults[] = {
+        { 1, orbital::ShapeKind::S   },
+        { 2, orbital::ShapeKind::S   },
+        { 3, orbital::ShapeKind::S   },
+        { 2, orbital::ShapeKind::Pz  },
+        { 3, orbital::ShapeKind::Pz  },
+        { 3, orbital::ShapeKind::Dz2 },
+        { 3, orbital::ShapeKind::Dxy },
+        { 4, orbital::ShapeKind::S   },
+    };
+
+    std::cout << "electron cloud sampling check   (20000 points each, seed = 1)\n";
+    std::cout << "  <r> / <r2> : sample vs closed form      cos2 : sample vs sphere integral\n";
+    std::cout << "  r98 : radius holding 98% (a0)           nodes : measured / n-l-1\n\n";
+
+    for (const Entry& e : kDefaults)
+        std::cout << orbital::cloudSummaryLine(e.n, e.kind, kDumpPoints) << "\n";
+
+    std::cout << "\nuse --dump-cloud 3dz2 for one orbital in full (stats + ASCII slice)\n";
+    return 0;
+}
+
+#endif   // !__EMSCRIPTEN__
+
+}   // namespace
+
+Options parse(int argc, char** argv)
+{
+    Options opt;
+
+#ifdef __EMSCRIPTEN__
+    // Web：没有命令行参数。数据库由 main 自己加载。
+    (void)argc;
+    (void)argv;
+    return opt;
+#else
+    std::string dumpSymbol;        // --dump 的目标元素符号，空表示不 dump
+    bool        dumpTable = false; // --dump-table：打印 ASCII 周期表
+    std::string dumpLevelsSymbol;  // --dump-levels 的目标元素符号
+    bool        dumpOrbital    = false;
+    bool        dumpOrbitalAll = false;   // 不带形状参数 = 九个形状全打
+    orbital::ShapeKind dumpOrbitalKind = orbital::ShapeKind::S;
+
+    bool        dumpCloud     = false;
+    bool        dumpCloudSpec = false;
+    std::string dumpCloudBad;             // 形如 "2d" / "7s"：想写轨道，但这组合不存在
+    int         dumpCloudN    = 1;
+    orbital::ShapeKind dumpCloudKind = orbital::ShapeKind::S;
+
+    for (int i = 1; i < argc; ++i)
+    {
+        const std::string arg = argv[i];
+
+        if (arg == "-h" || arg == "--help")
+        {
+            printHelp();
+            opt.exitNow  = true;
+            opt.exitCode = 0;
+            return opt;
+        }
+        if (arg == "-v" || arg == "--version")
+        {
+            std::cout << "Molecule Viewer v" << APP_VERSION << "\n";
+            opt.exitNow  = true;
+            opt.exitCode = 0;
+            return opt;
+        }
+
+        // --dump 排他执行：打印完就退出，不初始化 GLFW，也不需要分子文件
+        if (arg == "--dump")
+        {
+            if (i + 1 >= argc)
+            {
+                std::cerr << "[错误] --dump 后面要跟元素符号，例如: --dump Fe\n";
+                opt.exitNow  = true;
+                opt.exitCode = -1;
+                return opt;
+            }
+            dumpSymbol = argv[++i];
+            continue;
+        }
+
+        if (arg == "--dump-table")
+        {
+            dumpTable = true;
+            continue;
+        }
+
+        if (arg == "--dump-levels")
+        {
+            if (i + 1 >= argc)
+            {
+                std::cerr << "[错误] --dump-levels 后面要跟元素符号，例如: --dump-levels Fe\n";
+                opt.exitNow  = true;
+                opt.exitCode = -1;
+                return opt;
+            }
+            dumpLevelsSymbol = argv[++i];
+            continue;
+        }
+
+        // --dump-orbital [形状]
+        // 形状参数是可选的，而「可选参数」在命令行里天然有歧义（下一个词
+        // 也可能是分子文件路径）。所以只在它确实能解析成形状名时才吃掉它。
+        if (arg == "--dump-orbital")
+        {
+            dumpOrbital    = true;
+            dumpOrbitalAll = true;
+
+            if (i + 1 < argc)
+            {
+                orbital::ShapeKind k = orbital::ShapeKind::S;
+                if (orbital::parseShapeKind(argv[i + 1], &k))
+                {
+                    dumpOrbitalKind = k;
+                    dumpOrbitalAll  = false;
+                    ++i;
+                }
+            }
+            continue;
+        }
+
+        // --dump-cloud [n + 形状]，同样的可选参数处理
+        if (arg == "--dump-cloud")
+        {
+            dumpCloud = true;
+
+            if (i + 1 < argc)
+            {
+                int                nn = 1;
+                orbital::ShapeKind k  = orbital::ShapeKind::S;
+                if (orbital::parseOrbitalSpec(argv[i + 1], &nn, &k))
+                {
+                    dumpCloudN    = nn;
+                    dumpCloudKind = k;
+                    dumpCloudSpec = true;
+                    ++i;
+                }
+                else
+                {
+                    // 以数字开头就说明用户想写轨道（2d、7s、0s…），只是组合不存在。
+                    // 这种要报错，不能默默按「没给参数」处理——那样会打一张
+                    // 摘要表，用户还以为 2d 被接受了。
+                    const std::string next = argv[i + 1];
+                    if (!next.empty() && std::isdigit(static_cast<unsigned char>(next[0])))
+                        dumpCloudBad = next;
+                }
+            }
+            continue;
+        }
+
+        opt.moleculePath = arg;
+    }
+
+    // ---------- 元素数据库 ----------
+    // 放在 GLFW 初始化之前：--dump 是纯数据层验证，不需要窗口，
+    // 数据和渲染彻底解耦，headless（无显卡/CI）环境也能跑。
+    std::string dbError;
+    const bool  dbOk = scene::loadElementDatabase(&dbError);
+    if (!dbOk)
+    {
+        std::cerr << "[错误] 元素数据库加载失败: " << dbError << "\n";
+        std::cerr << "       分子查看器继续运行，但 Atomotheca 面板不可用。\n";
+    }
+    else
+    {
+        std::cout << "元素数据库: " << g_elements.size() << " 个元素";
+        // 顺带打印氧的排布，一眼确认数据层是通的
+        if (const orbital::Element* oxygen = g_elements.find("O"))
+            std::cout << "  |  示例 O: " << oxygen->configString();
+        std::cout << std::endl;
+    }
+
+    // ---------- --dump ----------
+    if (!dumpSymbol.empty())
+    {
+        opt.exitNow = true;
+        if (!dbOk) { opt.exitCode = -1; return opt; }
+
+        const orbital::Element* element = scene::findElementLoose(dumpSymbol);
+        if (element == nullptr)
+        {
+            printUnknownElement(dumpSymbol);
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        std::cout << orbital::describe(*element);
+        opt.exitCode = 0;
+        return opt;
+    }
+
+    // ---------- --dump-table ----------
+    // 窗口在这一层验证不了（开发环境没有 GL 上下文），
+    // 但排布逻辑是纯计算，用终端输出就能核对 18 族的定位对不对。
+    if (dumpTable)
+    {
+        opt.exitNow = true;
+        if (!dbOk) { opt.exitCode = -1; return opt; }
+        ui::printPeriodicTableAscii(g_elements);
+        opt.exitCode = 0;
+        return opt;
+    }
+
+    // ---------- --dump-levels ----------
+    // 和 --dump-table 同一个思路：窗口在这一层验证不了，但「谁在谁上方」是纯数据。
+    // 一次把中性原子和所有常见离子都打出来，顺便核一遍 makeIon() 的推算结果。
+    if (!dumpLevelsSymbol.empty())
+    {
+        opt.exitNow = true;
+        if (!dbOk) { opt.exitCode = -1; return opt; }
+
+        const orbital::Element* element = scene::findElementLoose(dumpLevelsSymbol);
+        if (element == nullptr)
+        {
+            printUnknownElement(dumpLevelsSymbol);
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        ui::printEnergyDiagramAscii(g_elements, element->atomicNumber, 0);
+        for (int q : element->commonIonCharges)
+            ui::printEnergyDiagramAscii(g_elements, element->atomicNumber, q);
+        opt.exitCode = 0;
+        return opt;
+    }
+
+    // ---------- --dump-orbital ----------
+    // 几何是纯数学，不需要 GL 上下文，也不需要元素数据库。
+    if (dumpOrbital)
+    {
+        opt.exitNow = true;
+        if (dumpOrbitalAll)
+        {
+            for (int k = 0; k < orbital::SHAPE_COUNT; ++k)
+            {
+                std::cout << orbital::describeShape(static_cast<orbital::ShapeKind>(k));
+                std::cout << "\n";
+            }
+        }
+        else
+        {
+            std::cout << orbital::describeShape(dumpOrbitalKind);
+        }
+        opt.exitCode = 0;
+        return opt;
+    }
+
+    // ---------- --dump-cloud ----------
+    // 采样也是纯数学：不开窗口、不需要元素数据库，无显卡环境照样能跑。
+    if (dumpCloud)
+    {
+        opt.exitNow  = true;
+        opt.exitCode = runDumpCloud(dumpCloudN, dumpCloudKind, dumpCloudSpec, dumpCloudBad);
+        return opt;
+    }
+
+    return opt;
+#endif   // __EMSCRIPTEN__
+}
+
+}   // namespace cli

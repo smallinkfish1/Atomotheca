@@ -66,7 +66,10 @@ bool loadMoleculeFile(const std::string& path)
     Molecule m;
     if (!molfile::loadMolecule(path, m) || m.atoms.empty())
     {
-        setStatus("无法加载 " + baseName(path) + "（格式不支持或文件损坏）", true);
+        // 面板上的提示一律英文：ImGui 默认字体只有 ASCII，中文会渲染成「????」
+        // （第 23 天在有显卡的机器上第一次真机截图时才发现）。
+        // 中文留给终端输出与注释 —— 那两处不受字体限制。
+        setStatus("Cannot load " + baseName(path) + " (unsupported format or corrupt file)", true);
         std::cerr << "[错误] 加载失败: " << path << std::endl;
         return false;
     }
@@ -96,9 +99,9 @@ bool loadMoleculeFile(const std::string& path)
     // 选中下标是旧分子的，必须清掉，否则新分子原子更少时会越界
     g_selected.clear();
 
-    setStatus("已加载 " + g_app.fileName + "（" +
-              std::to_string(g_app.molecule.atoms.size()) + " 原子，" +
-              std::to_string(g_app.molecule.bonds.size()) + " 键）", false);
+    setStatus("Loaded " + g_app.fileName + " (" +
+              std::to_string(g_app.molecule.atoms.size()) + " atoms, " +
+              std::to_string(g_app.molecule.bonds.size()) + " bonds)", false);
 
     return true;
 }

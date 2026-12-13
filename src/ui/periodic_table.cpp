@@ -71,16 +71,6 @@ int maxPeriod(const orbital::ElementDatabase& db)
 // 离子按钮的文字：H+ / Fe2+ / O2-
 // 和 orbital::Ion::label() 规则一致，但这里不构造整个离子排布 ——
 // 按钮只需要一个字符串，没必要为它算一遍电子。
-std::string ionLabel(const orbital::Element& e, int charge)
-{
-    std::string text = e.symbol;
-    const int absCharge = charge < 0 ? -charge : charge;
-    if (absCharge > 1)
-        text += std::to_string(absCharge);
-    text += (charge > 0) ? '+' : '-';
-    return text;
-}
-
 // 底色是 CPK 配色，深浅不一（H 接近白色、C 是深灰）。
 // 文字颜色按亮度反转，否则白底白字会看不见。
 ImU32 inkOn(const std::array<float, 3>& c)
@@ -97,11 +87,11 @@ ImU32 inkOn(const std::array<float, 3>& c)
 // ============================================================
 int PeriodicTableState::selectedCharge(const orbital::Element& e) const
 {
-    // ionIndex 是面板内部的下标：0 表示中性，1..n 映射到 commonIonCharges[0..n-1]。
+    // ionIndex 是面板内部的下标：0 表示中性，1..n 映射到 commonIons[0..n-1]。
     // 数据换过、ionIndex 越界时退回中性，不让调用方拿到一个凭空来的电荷。
-    if (ionIndex <= 0 || ionIndex > static_cast<int>(e.commonIonCharges.size()))
+    if (ionIndex <= 0 || ionIndex > static_cast<int>(e.commonIons.size()))
         return 0;
-    return e.commonIonCharges[static_cast<std::size_t>(ionIndex - 1)];
+    return e.commonIons[static_cast<std::size_t>(ionIndex - 1)].charge;
 }
 
 // ============================================================
@@ -267,20 +257,22 @@ void drawPeriodicTable(const orbital::ElementDatabase& db, PeriodicTableState& s
     ImGui::TextColored(ImVec4(0.62f, 0.85f, 1.0f, 1.0f), "%s   %s",
                        sel->symbol.c_str(), sel->name.c_str());
     ImGui::Text("Z %d    mass %.3f", sel->atomicNumber, sel->atomicMass);
+    ImGui::Text("neutrons %d    block %s", sel->neutronCount, sel->block.c_str());
     ImGui::Text("period %d    group %d    %s", sel->period, sel->group,
                 sel->category.c_str());
     ImGui::Spacing();
 
-    // 离子按钮：第 0 个是中性的（Atom），后面按 JSON 里 commonIonCharges 的顺序
-    const int ionCount = static_cast<int>(sel->commonIonCharges.size());
+    // 离子按钮：第 0 个是中性的（Atom），后面按 JSON 里 commonIons 的顺序
+    const int ionCount = static_cast<int>(sel->commonIons.size());
     if (state.ionIndex < 0 || state.ionIndex > ionCount)
         state.ionIndex = 0;
 
     for (int i = 0; i <= ionCount; ++i)
     {
         if (i > 0) ImGui::SameLine();
-        const std::string label = (i == 0) ? std::string("Atom")
-                                           : ionLabel(*sel, sel->commonIonCharges[i - 1]);
+        const std::string label = (i == 0)
+            ? std::string("Atom")
+            : orbital::ionLabel(sel->symbol, sel->commonIons[static_cast<std::size_t>(i - 1)].charge);
         ImGui::RadioButton(label.c_str(), &state.ionIndex, i);
     }
 
@@ -301,9 +293,16 @@ void drawPeriodicTable(const orbital::ElementDatabase& db, PeriodicTableState& s
         // makeIon 每次返回一个新的 vector。这里只在「选中离子」时算一次，
         // 量级只有几十字节，属于 UI 面板的正常开销；
         // 铁律 3 禁止动态分配针对的是 3D 渲染循环，不是这种一次性小对象。
-        const orbital::Ion ion = sel->makeIon(sel->commonIonCharges[state.ionIndex - 1]);
+        const orbital::IonInfo& info =
+            sel->commonIons[static_cast<std::size_t>(state.ionIndex - 1)];
+        const orbital::Ion ion = sel->makeIon(info.charge);
         ImGui::Text("electrons %d    charge %+d", ion.electronCount(), ion.charge);
         ImGui::TextWrapped("%s", ion.configString().c_str());
+
+        // 半径 0 表示「六配位下没有可靠值」，此时不显示 ——
+        // 打「0 pm」比留空更糟，读者会以为这个离子小到没有体积。
+        if (info.radiusPm > 0.0)
+            ImGui::Text("ionic radius  %g pm   (Shannon 1976, CN=6)", info.radiusPm);
     }
 
     ImGui::End();

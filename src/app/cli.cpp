@@ -39,7 +39,8 @@ void printHelp()
         << "                      [--dump-cloud [n+形状]]\n\n"
         << "  [分子文件]   支持 .mol (V2000) 和 .pdb\n"
         << "               省略时默认加载 assets/methane.mol\n\n"
-        << "  --dump <符号>  打印元素的电子排布与所有常见离子，然后退出。\n"
+        << "  --dump <符号>  打印元素的原子参数（中子数、区块、电子排布）与所有常见离子\n"
+        << "                 （含 Shannon 六配位离子半径），然后退出。\n"
         << "                 用来单独验证数据层，不打开窗口。\n\n"
         << "                 例: --dump O   --dump Fe\n\n"
         << "  --dump-table   以 ASCII 打印周期表（18 族 × N 周期），然后退出。\n"
@@ -333,8 +334,8 @@ Options parse(int argc, char** argv)
         }
 
         ui::printEnergyDiagramAscii(g_elements, element->atomicNumber, 0);
-        for (int q : element->commonIonCharges)
-            ui::printEnergyDiagramAscii(g_elements, element->atomicNumber, q);
+        for (const orbital::IonInfo& ion : element->commonIons)
+            ui::printEnergyDiagramAscii(g_elements, element->atomicNumber, ion.charge);
         opt.exitCode = 0;
         return opt;
     }

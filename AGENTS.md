@@ -8,9 +8,11 @@ Atomotheca（原子典）是一个用 C++17 + OpenGL 3.3 手写的分子与原�
 
 - 学习导向的桌面工具，不是工业级产品。不追求渲染百万原子，不做量子化学计算、不做分子动力学。
 - 分子查看器已完成：`.mol`(V2000) / `.pdb` 加载、球棍与空间填充模型、轨道相机、Blinn-Phong 双光源、ImGui 面板、射线拾取、键长键角测量、拖拽与文件对话框、无键表时按共价半径推断化学键。
-- Atomotheca 模块进行中：已完成 JSON 元素库（36 个元素，H–Kr，前四周期完整）、电子排布、离子推算、元素周期表面板（18 族网格 + 族号表头 + 点击详情 + 离子切换）、2D 能级图（能量顺序 + 洪特规则箭头）、3D 轨道形状（9 个角向形状，半透明 + Fresnel）、电子云点云（径向函数 + 概率撒点 + 相位两色）；待做 f 轨道、点云跟随原子。
+- Atomotheca 模块进行中：已完成 JSON 元素库（36 个元素，H–Kr，前四周期完整；含中子数、s/p/d/f 区块、43 条离子记录带 Shannon 六配位半径与中文名）、电子排布、离子推算、元素周期表面板（18 族网格 + 族号表头 + 点击详情 + 离子切换）、2D 能级图（能量顺序 + 洪特规则箭头）、3D 轨道形状（9 个角向形状，半透明 + Fresnel）、电子云点云（径向函数 + 概率撒点 + 相位两色）；待做 2D 玻尔视图、3D 原子核与壳层、f 轨道、点云跟随原子。
 - 化学数据一律放 `assets/data/*.json`，C++ 代码里禁止硬编码大段化学数据。
 - 第 21 天完成架构拆分：`main.cpp` 只做窗口与调度，`app/` `render/` `ui/` `orbital/` 四层，依赖单向向下。
+- **最终形态包含网页版**：同一份 C++ 用 Emscripten 编成 WebAssembly 跑在浏览器里（不是另写一套前端）。
+  Web 分支自第 10–14 天就存在，但只做到「能编译」，正式支持排在 `plan2.md` 阶段 F（v1.1.0）。
 
 ### 技术栈（已锁定，不要更换）
 
@@ -54,10 +56,14 @@ git clone --depth 1 --branch 3.4 https://github.com/glfw/glfw.git external/glfw
 cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw64.cmake
 cmake --build build-win -j$(nproc)
 
-# Web / WASM（需要激活过 emsdk；preload 参数已在 CMakeLists 里配好）
+# Web / WASM（可选目标，需要激活过 emsdk；preload 参数已在 CMakeLists 里配好）
 emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release
 cmake --build build-web -j$(nproc)
 ```
+
+- **Web 是可选构建目标**：不跑上面这三行，桌面构建完全不受影响。开关是工具链本身
+  （`emcmake` vs `cmake`），不是某个 `-D` 变量；`MV_BUILD_WEB` 只做防呆（见「Web / WASM 的验证边界」）。
+- 网页版产物**不进日常 Release**，走独立 workflow `web.yml` + `web-v*` tag。
 
 - 构建必须零告警。当前基线：GNU 14.2.0，0 warning。新增告警视为未完成。
 - 不要 `rm -rf build/`（文件数超过安全删除阈值会被拦）。要全新构建就用独立目录，如 `cmake-build-fresh`、`cmake-build-<用途>`（已被 `.gitignore` 的 `cmake-build-*/` 覆盖），或用 `cmake -E remove_directory`。
@@ -71,7 +77,12 @@ cmake --build build-web -j$(nproc)
 ```bash
 ./build/molecule_viewer --help
 ./build/molecule_viewer --version
-./build/molecule_viewer --dump Fe     # 期望 1s2 2s2 2p6 3s2 3p6 3d6 4s2，且 Fe2+/Fe3+ 为 3d6 / 3d5
+./build/molecule_viewer --dump Fe     # 期望 1s2 2s2 2p6 3s2 3p6 3d6 4s2；Fe2+/Fe3+ 为 3d6 / 3d5；
+                                      # neutron count 30、block d、半径 78 / 64.5 pm
+./build/molecule_viewer --dump Na     # 期望 neutron count 12、block s、Na+ 102 pm
+./build/molecule_viewer --dump Cl     # 期望 neutron count 18、block p、Cl- 181 pm
+./build/molecule_viewer --dump Cr     # 期望 block d、Cr3+ 61.5 pm、Cr6+ n/a（六配位无可靠值）
+./build/molecule_viewer --dump C      # 期望 block p、commonIons 为空（碳不形成简单离子）
 ./build/molecule_viewer --dump O      # 期望 1s2 2s2 2p4
 ./build/molecule_viewer --dump fe     # 小写应自动纠正
 ./build/molecule_viewer --dump Xx     # 期望退出码 255 并列出可用符号
@@ -102,6 +113,32 @@ cmake --build build-web -j$(nproc)
 - 36 个元素逐个对照课本核对过排布式；新增元素时同样逐个核，不要只看总数。
 - 例外必须显式写进 JSON：Cr 是 `3d5 4s1`、Cu 是 `3d10 4s1`，都不是 Madelung 规则的产物。数据层不做「规则修正」，算出来的和权威值不一致时以 JSON 为准。
 
+### Web / WASM 的验证边界
+
+- **现状：只做到「能编译」，从未真正在浏览器里跑过**（第 14 天）。网页版正式支持排在
+  [devlog/plan2.md](devlog/plan2.md) 阶段 F（D50–D56，v1.1.0）。
+- **从 D22 起每个阶段收口日必须跑一次 wasm 编译**（`emcmake` + build）。只验「还能编过」，
+  这一条是为阶段 F 铺路：28 天的平台差异攒到最后一天会一次性爆掉。
+- 沙箱里**没有 emcc / emsdk**，所以 wasm 构建结论只能来自 CI artifact 或用户的机器。
+  写「CI 编译通过」可以，写「网页版可用」不行。
+- 写新代码前先看 plan2 §17.4 的差异表：`glPolygonMode` 在 WebGL 里不存在、
+  `glLineWidth(>1)` 常被静默忽略成 1 px、`gl_PointSize` 在 GLES3 里不需要 `GL_PROGRAM_POINT_SIZE`。
+- `build-web/` 被 `.gitignore` 的 `build-*/` 覆盖，产物不会误提交。
+
+**两条发布线不能混**（plan2 §14.1，2026-12-12 定）：
+
+| 线 | 触发 | 产物 | 产物去向 |
+|---|---|---|---|
+| 桌面 | `build.yml`，`v*` tag | 三个桌面包 | Release 附件 |
+| 网页版 | `web.yml`（D50 新建），`web-v*` tag | `.html/.js/.wasm/.data` | 独立 Release + 静态托管 |
+
+- **`build.yml` 里永远不出现 wasm 步骤。** 日常阶段收口的 Release **不带任何 wasm 文件**，
+  web 编译只上临时 artifact 做「还能编过」的回归看守。
+- 网页版只在用户说「这个大功能做完了、发一次」时打 `web-v*` tag，不由阶段收口自动触发。
+- 想编网页版属于**可选目标**：开关是工具链本身（`emcmake` vs `cmake`）；`MV_BUILD_WEB` 只是防呆，
+  桌面构建不读它。
+
+
 ## 目录结构
 
 第 21 天按层切过，**依赖只能向下**：`main → {render, ui} → app → orbital`。
@@ -130,7 +167,7 @@ src/
 │   ├── orbital_panel.h 41 / .cpp 56     轨道形状下拉框
 │   └── cloud_panel.h   47 / .cpp 88     电子云控件（n / 角向 / 点数 / 点径 / 不透明度）
 ├── orbital/                 数据层：纯数学 / 化学，不碰 GL、不碰 ImGui
-│   ├── element.h 149 / .cpp 545   JSON 解析、校验、电子排布、离子推算、Madelung 序列
+│   ├── element.h 175 / .cpp 652   JSON 解析、校验、电子排布、离子推算、Madelung 序列
 │   ├── shape.h   105 / .cpp 719   s/p 球拼 + d 球谐变形 + 梯度法线 + 体积自检 + ASCII
 │   └── cloud.h   102 / .cpp 777   径向函数 + 实球谐 + CDF 反演 + 球面拒绝 + 四类自检
 ├── shader.h           178   着色器编译与 uniform 封装（碰 GL）
@@ -206,13 +243,17 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 18 | 3D s / p 轨道形状（球 + 双瓣、半透明 + Fresnel、p_x/p_y/p_z 红绿蓝、`--dump-orbital`） | 完成 |
 | Day 19 | 3D d 轨道（5 个球谐形状、梯度法线、逐瓣索引区间、体积自检、UI 下拉框） | 完成 |
 | Day 20 | 电子云点云（径向函数 R_nl、径向 CDF 反演 + 球面拒绝采样、相位两色、`GL_POINTS` 点云阶段、`--dump-cloud`） | 完成 |
-| Day 21 | 架构拆分（`app/` `render/` `ui/` 三层新目录，`main.cpp` 2200→368 行，`inline` 全局状态，行为不变） | 完成，代码已提交（`40eef43`），tag `v0.3.0` 待打 |
-| Day 22 | 元素数据层对齐与补全（`neutronCount` / `ionicRadiusPm` / `block` + 三条校验） | 待开始（见 [devlog/plan2.md](devlog/plan2.md) D22） |
+| Day 21 | 架构拆分（`app/` `render/` `ui/` 三层新目录，`main.cpp` 2200→368 行，`inline` 全局状态，行为不变） | 完成，已发 `v0.3.0`（`3e652e4`） |
+| Day 22 | 元素数据层对齐与补全（`neutronCount` / `block` / 离子半径 + 中文名，11→14 字段，43 条离子记录，5 条新校验） | 完成，未发版（`releasenote` 填 `version: pending`） |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
+Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径），
+这是功能日，不是重构日，不要拿 v0.3.0 的输出当回归基线。
 
-**从 Day 22 起按 [devlog/plan2.md](devlog/plan2.md)（v2.1）推进**：D22–D49 共 28 天、五个阶段，
-阶段末的收口日才打 tag。开工前读它的 §0.1（四个决定）、§1（基线实测值）、§16（状态核对）。
+**从 Day 22 起按 [devlog/plan2.md](devlog/plan2.md)（v2.1）推进**：D22–D56 共 35 天、六个阶段
+（A 原子离子 / B 晶体 / C 编辑器 / D Vim UI / E 收尾 v1.0.0 / **F Web 网页版 v1.1.0**），
+阶段末的收口日才打 tag。开工前读它的 §0.1（五个决定）、§1（基线实测值）、§16（状态核对）；
+写涉及平台差异的代码前读 §17.4（Web 与桌面的差异清单）。
 `devlog/plan1.md` 只剩架构 / 契约 / 数据格式 / 验证策略的参考价值，执行顺序已作废。
 
 ## 技术债
@@ -276,6 +317,10 @@ Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐
 | 1s / 2s / 3s 长得一模一样 | 只画了 `\|Y\|`，没乘 `R_nl`（Day 19 就是这样） | 今天的判据：`r nodes` 应等于 `n−l−1` |
 | 角向拒绝效率掉到 1/13 | `AngularProbe::maxSquared` 初值写成 1.0，而 `\|Y\|²` 峰值只有 0.08–0.40 | 初值必须 0.0；上界偏大只是多试，偏小会悄悄截断分布 |
 | 换了 n / 轨道但 3D 里没变 | 只改了 `CloudState`，没触发重采样 | 比对 `cloudBuiltN/Kind/PointCount/Seed` 后调 `setupCloudPoints()` |
+| `缺少整数字段 neutronCount` | JSON 里写了 `30.0` | `30.0` 是浮点，`is_number_integer()` 为假。改成整数 `30` |
+| `radiusPm 应为 0 或 ≥ 1` | 填了 Å（0.53）而不是 pm（53） | 乘 100；或该价态确实无可靠值 → 填 `0`（不是留空） |
+| 改了 JSON 但界面/`--dump` 没变 | 数据是配置时拷进 `build/assets/` 的 | 必须重新 `cmake --build build`，改源文件不会自动同步 |
+| 铁的画面上一个中子都没有 | 用了 `node.value("neutronCount", 0)`，漏字段静默取 0 | 0 是氢的合法值，必须 `contains()` + 类型检查，缺了直接拒载 |
 
 ## 安全与注意事项
 

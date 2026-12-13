@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.3.1
 day: 24
 title: 第 24 天 · 3D 原子核与电子壳层
 ---
@@ -54,4 +54,5 @@ title: 第 24 天 · 3D 原子核与电子壳层
 - 真机截图验证覆盖 1100×700 / 100% 缩放（GTX 1650，OpenGL 3.3）；
   HiDPI 与 Web 构建（`glVertexAttribDivisor` 路径）未实测。
 - 帧率未测，只验 draw call 数（不透明 1 次 + 每层 2 次）。
-- 本日不发版：`version: pending`。下一个 tag 是 D27 收口的 `v0.3.1`。
+- 本日发布 **`v0.3.1`**：D22–D24 三天合并成一次 Release（正文按天拼接，本篇是最后一节）。
+  阶段 A 的收口顺延到 D27，届时打 `v0.3.2`。

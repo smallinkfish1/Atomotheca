@@ -167,30 +167,34 @@ cmake --build build-web -j$(nproc)
 
 ```
 src/
-├── main.cpp           375   窗口 / ImGui 初始化 / renderFrame 调度 / 清理（碰 GL）
+├── main.cpp           389   窗口 / ImGui 初始化 / renderFrame 调度 / 清理（碰 GL）
 ├── app/                     应用层：不碰 GL，不碰 ImGui（input.cpp 例外：读 ImGui 的 WantCapture）
-│   ├── app_state.h    173   全部全局状态与常量（inline 变量；AppState 不含 GPU 句柄）
-│   ├── atom_state.h    77   当前原子：z / charge / view + select/addCharge/registeredIon
+│   ├── app_state.h    178   全部全局状态与常量（inline 变量；AppState 不含 GPU 句柄）
+│   ├── atom_state.h    92   当前原子：z / charge / view + 3D 模型三个开关 + select/addCharge/registeredIon
 │   ├── view_mode.h     31   ViewMode { Atom2D, Atom3D }
 │   ├── camera.h        72   球坐标 → position / viewAt / view / projection / fitToRadius
-│   ├── scene.h         61   分子、元素库、几何工具的声明
-│   ├── scene.cpp      201   加载文件、状态提示、原子半径、键模型、邻居与键角
+│   ├── scene.h         62   分子、元素库、几何工具的声明
+│   ├── scene.cpp      207   加载文件、状态提示、原子半径、键模型、邻居与键角、分子隐藏判断
 │   ├── input.h         18   input::attach()
-│   ├── input.cpp      294   鼠标 / 滚轮 / 键盘（V / + / -）/ 拖拽回调 + 拾取
+│   ├── input.cpp      312   鼠标 / 滚轮 / 键盘（V / A / N / E / + / -）/ 拖拽回调 + 拾取
 │   ├── cli.h           30   cli::Options / cli::parse()
-│   └── cli.cpp        470   --help / --version / 六个 --dump
+│   └── cli.cpp        562   --help / --version / 七个 --dump
 ├── render/                  渲染层：唯一调用 OpenGL 的地方
-│   ├── renderer.h      55   init / shutdown / syncCloud / cloudStats / 三个 draw
-│   └── renderer.cpp   697   着色器 + uniform 缓存 + 网格上传 + 三阶段绘制 + 释放
+│   ├── renderer.h      78   init / shutdown / syncCloud / syncAtomScene / cloudStats / 五个 draw
+│   └── renderer.cpp   977   着色器 + uniform 缓存 + 网格上传 + 三阶段绘制 + 原子模型两批 + 释放
 ├── ui/                      ImGui 层：不碰 GL
 │   ├── control_panel.h 22   主面板与 3D 标签声明
-│   ├── control_panel.cpp 375 主控制面板 + 选择详情 + 3D 标签
-│   ├── periodic_table.h 33 / .cpp 358   18 族网格 + 族号表头 + 详情区 + ASCII（只当 AtomState 的编辑器）
+│   ├── control_panel.cpp 456 主控制面板 + 选择详情 + 键位表 + 3D 标签
+│   ├── periodic_table.h 42 / .cpp 371   18 族网格 + 族号表头 + 详情区 + 键位提示 + ASCII（只当 AtomState 的编辑器）
 │   ├── energy_diagram.h 66 / .cpp 354   洪特分配、方框与自旋箭头、ASCII
 │   ├── orbital_panel.h 41 / .cpp 56     轨道形状下拉框
 │   ├── cloud_panel.h   47 / .cpp 88     电子云控件（n / 角向 / 点数 / 点径 / 不透明度）
-│   └── atom_view_2d.h  31 / .cpp 286    2D 玻尔视图：密堆质子 + 同心壳层 + 电子点（ImDrawList）
-├── orbital/                 数据层：纯数学 / 化学，不碰 GL、不碰 ImGui
+│   └── atom_view_2d.h  31 / .cpp 290    2D 玻尔视图：密堆质子 + 同心壳层 + 电子点（ImDrawList）
+├── data/                    纯数据 / 纯数学：不碰 GL、不碰 ImGui、**连 glm 都不碰**
+│   └── nucleus_layout.h 55 / .cpp 137   核内核子格点（六方层堆 + 距离排序 + 哈希分质子/中子）
+├── scene/                   数据 → 实例：只算变换，不碰 GL
+│   └── atom_scene.h    84 / .cpp 213    核 + 电子壳层 → SphereInstance / ShellInstance + `--dump-atom3d` 报告
+├── orbital/                 化学数据与几何：纯数学 / 化学，不碰 GL、不碰 ImGui
 │   ├── element.h 201 / .cpp 727   JSON 解析、校验、电子排布、离子推算、壳层聚合、Madelung 序列
 │   ├── shape.h   105 / .cpp 719   s/p 球拼 + d 球谐变形 + 梯度法线 + 体积自检 + ASCII
 │   └── cloud.h   102 / .cpp 777   径向函数 + 实球谐 + CDF 反演 + 球面拒绝 + 四类自检
@@ -202,7 +206,7 @@ src/
 ├── picking.h          133   屏幕坐标 → 射线 → 原子命中
 ├── path_utils.h       105   资源路径三级回退
 ├── file_dialog.h      267   系统文件对话框（Win32 / zenity / osascript）
-└── shaders/                 sphere / cylinder / orbital / cloud 的 vert+frag
+└── shaders/                 sphere / cylinder / orbital / cloud / atom（实例化球）的 vert+frag
 
 assets/            示例分子 .mol / .pdb，以及 data/elements.json（36 个元素）
 devlog/dayNN-主题/  每日交付文档（md 进 git，zip 不进）
@@ -268,8 +272,9 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 19 | 3D d 轨道（5 个球谐形状、梯度法线、逐瓣索引区间、体积自检、UI 下拉框） | 完成 |
 | Day 20 | 电子云点云（径向函数 R_nl、径向 CDF 反演 + 球面拒绝采样、相位两色、`GL_POINTS` 点云阶段、`--dump-cloud`） | 完成 |
 | Day 21 | 架构拆分（`app/` `render/` `ui/` 三层新目录，`main.cpp` 2200→368 行，`inline` 全局状态，行为不变） | 完成，已发 `v0.3.0`（`3e652e4`） |
-| Day 22 | 元素数据层对齐与补全（`neutronCount` / `block` / 离子半径 + 中文名，11→14 字段，43 条离子记录，5 条新校验） | 完成，未发版（`releasenote` 填 `version: pending`） |
-| Day 23 | `AtomState` 收拢（z / charge / view 唯一来源）+ 2D 玻尔视图 + `electronShells()` 统一聚合 + `V` / `+` / `-` + `--dump-shells` | 完成，未发版；2D 画面待真机目视 |
+| Day 22 | 元素数据层对齐与补全（`neutronCount` / `block` / 离子半径 + 中文名，11→14 字段，43 条离子记录，5 条新校验） | 完成，已发 `v0.3.1` |
+| Day 23 | `AtomState` 收拢（z / charge / view 唯一来源）+ 2D 玻尔视图 + `electronsByShell()` 统一聚合 + `V` / `+` / `-` + `--dump-shells` | 完成，已发 `v0.3.1`；2D 画面已真机截图验证 |
+| Day 24 | 3D 原子核 + 电子壳层（`data/nucleus_layout`、`scene/atom_scene`、实例化球着色器、壳层两趟透明排序、`A` / `N` / `E`、键位表、`--dump-atom3d`） | 完成，已发 `v0.3.1`（D22–D24 合成一次 Release）；真机截图验证 |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
@@ -287,7 +292,7 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 
 | 问题 | 现状 | 计划 |
 |---|---|---|
-| `renderer.cpp` 697 行 | 三个 pass 共用一个 `Resources`，拆开需要先把资源变成显式依赖 | 下一步可按 `molecule_pass` / `orbital_pass` / `cloud_pass` 拆，但属于独立重构 |
+| `renderer.cpp` 977 行 | 三个 pass 共用一个 `Resources`，拆开需要先把资源变成显式依赖 | 下一步可按 `molecule_pass` / `orbital_pass` / `cloud_pass` 拆，但属于独立重构 |
 | `AppState` 与 `UiState` 边界模糊 | `renderMode` 在 `UiState`、`molR` 在 `AppState`，目前按历史习惯分 | 判据应为「是不是用户直接拖出来的」；真要整理得一次性对齐所有字段 |
 | `ui::draw*` 全部读全局状态 | ImGui 立即模式天然适合「状态在外面」，所以不打算改成参数化 | 已写进文档，避免后来者误以为是遗漏 |
 | `picking.h` / `molecule.h` / `sphere.h` 仍在 `src/` 根 | 被所有层共用 | 真要整理建议建 `src/core/`，不急 |
@@ -357,6 +362,12 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 | 按 `V` 之后 2D 窗口没出现 | `g_atom.view` 改了但 `main` 里没画 | 调用点在 `renderFrame` 的周期表之后，`if (g_atom.view == app::ViewMode::Atom2D)`；窗口首次定位靠 `ImGuiCond_FirstUseEver`（`io.IniFilename = nullptr`，所以每次启动都回到右下角） |
 | 面板上出现 `??? methane.mol?5 ????` | UI 里有中文字面量，ImGui 默认字体只有 ASCII | 用户可见的字符串一律英文；中文只进注释、`std::cout`、`std::cerr` |
 | 2D 视图第一层贴在核上、圆看不见 | `shellRadius(1)` 取了 `rNuc` | 内层起点应为 `rNuc × 1.7`（第 23 天截图发现过一次） |
+| 3D 原子模型变成一颗实心金球 | 壳层写了深度（`glDepthMask(GL_TRUE)` 或忘了 `GL_FALSE`） | 透明批次一律 `glDepthMask(GL_FALSE)`，结尾还原 `GL_TRUE`；`devlog/day24-*/截图-负向验证-壳层写深度.png` 是这条的对照图 |
+| 壳层层次反转（最外层最不透明） | 每层「背面 + 正面」连着画完 | 两趟：`GL_FRONT` 从外到内画背面，再 `GL_BACK` 从内到外画正面 |
+| 原子整颗灰蒙蒙、核看不见 | 壳层 `baseAlpha` 太大：每像素最多叠 8 个面，`1−(1−α)^8` | α = 0.04 + `rimStrength` 0.45；轨道外壳仍 0.55 |
+| 核子是「一半红一半灰」或数量差 1 | 质子分配按次序取，或中子数从原子量四舍五入 | 用 `mixBits()` 哈希排序取前 `protons` 个；中子数只读 `neutronCount` |
+| 换元素后核形状抖动 | 用了 `rand()` | 固定格点 + 距离排序 + `(z,y,x)` 兜底，禁止随机数 |
+| 切到 3D 只看到分子、看不到核 | `A` 只改了 `showAtom3D`，没切视图；或分子没隐藏 | `A` 打开时同时 `view = Atom3D`；隐藏判断统一在 `scene::moleculeHidden()` |
 
 ## 安全与注意事项
 

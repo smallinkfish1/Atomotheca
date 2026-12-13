@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.3.1
 day: 23
 title: 第 23 天 · AtomState 收拢与 2D 玻尔视图
 ---
@@ -62,4 +62,4 @@ title: 第 23 天 · AtomState 收拢与 2D 玻尔视图
   （还带 alpha / 点数 / 种子等参数），不是「看哪个原子」。计划里原本打算并进来，
   实施时判定会重写第 20 天的重采样链路，已回写 `devlog/plan2.md` §0.2。
 - **`nameZh` 仍未使用**：UI 全英文，无中文字体（等 D54）。
-- 本日**不发版**：`version: pending`。下一个 tag 是 D27 收口的 `v0.3.1`。
+- 本日随 **`v0.3.1`** 一起发布：D22–D24 合成一次 Release，本篇是中间一节。

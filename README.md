@@ -576,7 +576,7 @@ molecule-viewer/
 
 ## 版本与发布
 
-- 当前版本 `0.3.0`，唯一来源是 `CMakeLists.txt` 的 `project(VERSION x.y.z)`，
+- 当前版本 `0.3.1`，唯一来源是 `CMakeLists.txt` 的 `project(VERSION x.y.z)`，
   `molecule_viewer --version` 打印的就是它；**tag 名必须与它一致**。
 - 发布由 CI 完成：push `v*` tag 会三平台编译并自动创建 Release
   （Linux x86_64 tar.gz、Windows MSVC zip、Windows MinGW zip），

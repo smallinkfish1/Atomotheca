@@ -91,6 +91,10 @@ cmake --build build-web -j$(nproc)
 ./build/molecule_viewer --dump-table  # 期望 4 行 18 族全满，H 在第 1 族、He 在第 18 族、Kr 在第 4 周期第 18 族
 ./build/molecule_viewer --dump-levels Fe  # 期望 4s 行出现在 3d 行【之后】（文本从上到下 = 能量从高到低）
 ./build/molecule_viewer --dump-levels Ca  # 4s 已满，上方应有空的 3d 占位（next to fill）
+./build/molecule_viewer --dump-shells Fe     # 期望 shells 4 [2 8 14 2]、nucleus 26 p + 30 n
+./build/molecule_viewer --dump-shells Fe 2   # 期望 shells 3 [2 8 14]、24 个电子（4s 先失）
+./build/molecule_viewer --dump-shells O      # 期望 shells 2 [2 6]
+./build/molecule_viewer --dump-shells Fe 27  # 期望退出码 255：电荷超出 [-4, 26]
 ./build/molecule_viewer --dump-orbital s    # 期望 bbox 三轴都是 ±1.000，winding 0 reversed，volume 99.3%，degenerate 96
 ./build/molecule_viewer --dump-orbital pz   # 期望 bbox z=±1.000 而 x/y=±0.500；剖面 y-z 是两个相切的球
 ./build/molecule_viewer --dump-orbital dxy  # 期望 bbox x/y=±0.768、z=±0.384，4 瓣，volume 98.7%
@@ -108,8 +112,25 @@ cmake --build build-web -j$(nproc)
 - 分层约束可以机器检查：`grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/`
   应恰好返回 3 行（`main.cpp`、`shader.h`、`render/renderer.cpp`）。
   别写成 `grep -rl glad src/`：注释里的「不 include <glad>」也会被命中。
-- 改渲染、UI、交互：编译通过不足以证明正确，必须请用户在真实桌面会话里启动一次。
-- 代理所在沙箱通常**没有 GPU、没有可用 GLX**（无 `/dev/dri`，`glxinfo -B` 自己就报 `GLX: Failed to create context`）。所以涉及窗口的结论一律写「未实机验证」，不许写成「已验证」。
+- 改渲染、UI、交互：编译通过不足以证明正确，必须真的看一眼画面。
+- **沙箱能力在 2026-12-13 变了**：这台机器有 `/dev/dri/card0`、`DISPLAY=:0`，
+  `glfwCreateWindow` 能拿到 `OpenGL 3.3.0 NVIDIA … / GeForce GTX 1650`。
+  所以窗口类改动现在**可以自己截图验证**，不要再一律写「未实机验证」：
+
+  ```bash
+  ./build/molecule_viewer &                                   # 后台启动
+  WID=$(xwininfo -root -tree | grep -i atomotheca | awk '{print $1}')
+  import -window "$WID" /tmp/shot.png                          # 只抓应用窗口
+  ```
+
+  注意两点：① 没有 `xdotool`，改不了运行时状态 —— 要看某个面板，
+  临时把初值改掉、编到独立目录（`cmake-build-shot`）、截完图再改回来，
+  **不要**把临时改动留在源码里；② 屏幕可能被锁屏（`kscreenlocker_greet`
+  在窗口树里就说明锁了），这时 `import -window root` 只会抓到壁纸，
+  但 `import -window <WID>` 仍能抓应用窗口。
+- 拿不到画面时（锁屏 / 无 GPU），涉及窗口的结论写「未实机验证」，不许写成「已验证」。
+- 一个只有真机能发现的问题：**ImGui 默认字体只有 ASCII**，任何中文字面量
+  进了 UI 就渲染成 `???`。`setStatus()` 就踩过（从第 10 天潜伏到第 23 天）。
 - 36 个元素逐个对照课本核对过排布式；新增元素时同样逐个核，不要只看总数。
 - 例外必须显式写进 JSON：Cr 是 `3d5 4s1`、Cu 是 `3d10 4s1`，都不是 Madelung 规则的产物。数据层不做「规则修正」，算出来的和权威值不一致时以 JSON 为准。
 
@@ -146,28 +167,31 @@ cmake --build build-web -j$(nproc)
 
 ```
 src/
-├── main.cpp           368   窗口 / ImGui 初始化 / renderFrame 调度 / 清理（碰 GL）
+├── main.cpp           375   窗口 / ImGui 初始化 / renderFrame 调度 / 清理（碰 GL）
 ├── app/                     应用层：不碰 GL，不碰 ImGui（input.cpp 例外：读 ImGui 的 WantCapture）
-│   ├── app_state.h    165   全部全局状态与常量（inline 变量；AppState 不含 GPU 句柄）
+│   ├── app_state.h    173   全部全局状态与常量（inline 变量；AppState 不含 GPU 句柄）
+│   ├── atom_state.h    77   当前原子：z / charge / view + select/addCharge/registeredIon
+│   ├── view_mode.h     31   ViewMode { Atom2D, Atom3D }
 │   ├── camera.h        72   球坐标 → position / viewAt / view / projection / fitToRadius
 │   ├── scene.h         61   分子、元素库、几何工具的声明
 │   ├── scene.cpp      201   加载文件、状态提示、原子半径、键模型、邻居与键角
 │   ├── input.h         18   input::attach()
-│   ├── input.cpp      277   鼠标 / 滚轮 / 键盘 / 拖拽回调 + 拾取
+│   ├── input.cpp      294   鼠标 / 滚轮 / 键盘（V / + / -）/ 拖拽回调 + 拾取
 │   ├── cli.h           30   cli::Options / cli::parse()
-│   └── cli.cpp        376   --help / --version / 五个 --dump
+│   └── cli.cpp        470   --help / --version / 六个 --dump
 ├── render/                  渲染层：唯一调用 OpenGL 的地方
 │   ├── renderer.h      55   init / shutdown / syncCloud / cloudStats / 三个 draw
 │   └── renderer.cpp   697   着色器 + uniform 缓存 + 网格上传 + 三阶段绘制 + 释放
 ├── ui/                      ImGui 层：不碰 GL
 │   ├── control_panel.h 22   主面板与 3D 标签声明
 │   ├── control_panel.cpp 375 主控制面板 + 选择详情 + 3D 标签
-│   ├── periodic_table.h 45 / .cpp 352   18 族网格 + 族号表头 + 详情区 + ASCII
+│   ├── periodic_table.h 33 / .cpp 358   18 族网格 + 族号表头 + 详情区 + ASCII（只当 AtomState 的编辑器）
 │   ├── energy_diagram.h 66 / .cpp 354   洪特分配、方框与自旋箭头、ASCII
 │   ├── orbital_panel.h 41 / .cpp 56     轨道形状下拉框
-│   └── cloud_panel.h   47 / .cpp 88     电子云控件（n / 角向 / 点数 / 点径 / 不透明度）
+│   ├── cloud_panel.h   47 / .cpp 88     电子云控件（n / 角向 / 点数 / 点径 / 不透明度）
+│   └── atom_view_2d.h  31 / .cpp 286    2D 玻尔视图：密堆质子 + 同心壳层 + 电子点（ImDrawList）
 ├── orbital/                 数据层：纯数学 / 化学，不碰 GL、不碰 ImGui
-│   ├── element.h 175 / .cpp 652   JSON 解析、校验、电子排布、离子推算、Madelung 序列
+│   ├── element.h 201 / .cpp 727   JSON 解析、校验、电子排布、离子推算、壳层聚合、Madelung 序列
 │   ├── shape.h   105 / .cpp 719   s/p 球拼 + d 球谐变形 + 梯度法线 + 体积自检 + ASCII
 │   └── cloud.h   102 / .cpp 777   径向函数 + 实球谐 + CDF 反演 + 球面拒绝 + 四类自检
 ├── shader.h           178   着色器编译与 uniform 封装（碰 GL）
@@ -245,10 +269,13 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 20 | 电子云点云（径向函数 R_nl、径向 CDF 反演 + 球面拒绝采样、相位两色、`GL_POINTS` 点云阶段、`--dump-cloud`） | 完成 |
 | Day 21 | 架构拆分（`app/` `render/` `ui/` 三层新目录，`main.cpp` 2200→368 行，`inline` 全局状态，行为不变） | 完成，已发 `v0.3.0`（`3e652e4`） |
 | Day 22 | 元素数据层对齐与补全（`neutronCount` / `block` / 离子半径 + 中文名，11→14 字段，43 条离子记录，5 条新校验） | 完成，未发版（`releasenote` 填 `version: pending`） |
+| Day 23 | `AtomState` 收拢（z / charge / view 唯一来源）+ 2D 玻尔视图 + `electronShells()` 统一聚合 + `V` / `+` / `-` + `--dump-shells` | 完成，未发版；2D 画面待真机目视 |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
-Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径），
+Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
 这是功能日，不是重构日，不要拿 v0.3.0 的输出当回归基线。
+Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面板要读它就传引用，
+**不要**再往 `PeriodicTableState` 或别的地方加一份 `z` / `charge`。
 
 **从 Day 22 起按 [devlog/plan2.md](devlog/plan2.md)（v2.1）推进**：D22–D56 共 35 天、六个阶段
 （A 原子离子 / B 晶体 / C 编辑器 / D Vim UI / E 收尾 v1.0.0 / **F Web 网页版 v1.1.0**），
@@ -272,6 +299,9 @@ Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子�
 | 没有 f 轨道（l = 3） | `ShapeKind` 只到 d；实球谐要补 7 个式子，且 5–7 周期的 f 区布局 `(period, group)` 表达不了 | f 轨道与 f 区布局一起做，不要只补形状 |
 | d 轨道网格固定 96×48 | 没有 LOD，也不按形状自适应（四瓣比 `d_z2` 更吃分辨率） | 目前 9216 三角形/形状完全够用，等 f 轨道或点云时再统一考虑 |
 | `element.cpp` 按值返回 `std::vector<Subshell>` | 能级图已在 `EnergyDiagramState` 里按「元素 + 电荷」缓存，不再每帧重建 | 其它调用点频率低，保持现状 |
+| 3D 侧还没有原子画面 | `ViewMode::Atom3D` 目前等于「不画 2D 窗口」；D23 只做了 2D 那一半 | D24 加 `scene/atom_scene`：核（Z + N 个球）+ 半透明壳层，复用 `electronsByShell()` |
+| 2D 视图在小窗口下会压住周期表 | 800×600 时屏幕已被控制面板(340) + 周期表(652) 占满，周期表自己就压着控制面板 | 属既有布局限制；2D 窗口可拖动。真要解决得做停靠布局（ImGui docking 分支），不急 |
+| 轨道形状 / 电子云的「看哪个轨道」不在 `AtomState` 里 | 它们是形状选择器（带 alpha / 点数 / 种子），不是「看哪个原子」 | 若将来要「按元素的 n 约束可选轨道」，再考虑把 n 提进 `AtomState` |
 | `elements.json` 只到 Kr（Z=36） | 5–7 周期未收录，f 区完全没有 | 界面按 `maxPeriod` 自适应，会显示 5 行淡框「未收录」；要扩需同时设计镧系锕系的行外摆放 |
 | Web / WASM 未实机验证 | 只有编译级结论 | 后续在 CI 或本地补 |
 | Windows MSVC 产物未实机验证 | CI 编过，未双击运行 | 需要一台 Windows |
@@ -321,6 +351,12 @@ Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子�
 | `radiusPm 应为 0 或 ≥ 1` | 填了 Å（0.53）而不是 pm（53） | 乘 100；或该价态确实无可靠值 → 填 `0`（不是留空） |
 | 改了 JSON 但界面/`--dump` 没变 | 数据是配置时拷进 `build/assets/` 的 | 必须重新 `cmake --build build`，改源文件不会自动同步 |
 | 铁的画面上一个中子都没有 | 用了 `node.value("neutronCount", 0)`，漏字段静默取 0 | 0 是氢的合法值，必须 `contains()` + 类型检查，缺了直接拒载 |
+| 2D 里 Fe 第三层显示 8 个电子 | 用了 `2n²` 容量，或按「填充次序」数壳层 | 只能按 `Subshell::n` 求和，走 `orbital::electronsByShell()`；`--dump-shells Fe` 期望 `[2 8 14 2]` |
+| 按 `+` 后周期表一个离子按钮都不亮 | 电荷不是登记过的价态（如 Fe⁺） | 设计行为：按钮由 `charge` 反查，查不到就都不亮；再按到 Fe²⁺ 就亮 |
+| 按 `+` / `-` / `V` 没反应 | ImGui 握着键盘焦点（刚点过面板） | 先点一下 3D 视口空白处，或 `Tab` 关掉控制面板 |
+| 按 `V` 之后 2D 窗口没出现 | `g_atom.view` 改了但 `main` 里没画 | 调用点在 `renderFrame` 的周期表之后，`if (g_atom.view == app::ViewMode::Atom2D)`；窗口首次定位靠 `ImGuiCond_FirstUseEver`（`io.IniFilename = nullptr`，所以每次启动都回到右下角） |
+| 面板上出现 `??? methane.mol?5 ????` | UI 里有中文字面量，ImGui 默认字体只有 ASCII | 用户可见的字符串一律英文；中文只进注释、`std::cout`、`std::cerr` |
+| 2D 视图第一层贴在核上、圆看不见 | `shellRadius(1)` 取了 `rNuc` | 内层起点应为 `rNuc × 1.7`（第 23 天截图发现过一次） |
 
 ## 安全与注意事项
 

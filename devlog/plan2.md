@@ -67,6 +67,7 @@
 | §3 / §17 | 无 Web 阶段，v1.0.0 即终点 | 新增**阶段 F：Web / WebAssembly（D50–D56）** + 从 D22 起生效的「保持 wasm 可编译」贯穿约束 | 用户 2026-12-12 提出「未来要编译成网页版」，而 CMake 的 Web 分支早已存在却从未跑过 |
 | §14 / §17 | 「D56 打 `v1.1.0`，Release 附带 wasm 包」 | 网页版改成**独立 workflow `web.yml` + 独立 tag `web-v*`**，日常 Release 不带 wasm；Web 只做完整版，构建走可选开关 | §0.1 表 2（用户 2026-12-12 晚补充） |
 | D22 做法 3 / 验收 4 | 元素级 `ionicRadiusPm` 标量；用 `--dump-table` 加列确认字段齐全 | **半径合并进 `commonIons[].radiusPm`**（多价态时标量说不清取哪个）；字段齐全改用**必填校验**证明，不动 `--dump-table` 的回归基线 | D22 实施时发现标量与逐离子半径是同一份数据的两个来源 |
+| §12 / D23 | `AtomState { z, charge, view, orbital, cloud }` | **只装 `z / charge / view`**；轨道与点云的形状选择器留在各自面板（`orbital`/`cloud` 是「看哪个轨道」，不是「看哪个原子」），并新增 `--dump-shells` | D23 实施时判定：搬 `CloudState` 等于重写第 20 天的重采样链路，收益只是一个结构体 |
 
 ---
 
@@ -110,6 +111,9 @@ src/ui/periodic_table.h/.cpp       周期表
 src/ui/energy_diagram.h/.cpp       能级图
 src/ui/orbital_panel.h/.cpp        轨道面板
 src/ui/cloud_panel.h/.cpp          云面板
+src/ui/atom_view_2d.h/.cpp         2D 玻尔视图（D23，ImDrawList）
+src/app/atom_state.h               当前原子（D23，z / charge / view）
+src/app/view_mode.h                2D / 3D 枚举（D23）
 src/orbital/element.h/.cpp         数据层（无 GL）
 src/orbital/shape.h/.cpp           轨道形状几何（无 GL）
 src/orbital/cloud.h/.cpp           点云采样（无 GL）
@@ -238,6 +242,21 @@ D23 是全阶段最重的一天，**允许溢出到 D24**（D24 溢到 D27 收�
 - **备注**：不引入新依赖，仍然只用 nlohmann/json。数据只许写 JSON。
 
 ### D23 `AtomState` 收拢 + 2D 玻尔视图
+
+> **D23 实际完成（2026-12-13）后回写**：
+> 1. `AtomState` 只装 `z / charge / view`。**没有**把 `orbital` / `cloud` 下标并进来 ——
+>    `OrbitalState.kind`（形状 + alpha + hideMolecule）和 `CloudState`（n + 角度 + 点数 + 种子 + 不透明度）
+>    是「看哪个轨道」的形状选择器，不是「看哪个原子」。而且点云重采样靠的正是 CloudState 的
+>    四个标量比较（第 20 天），把它搬进 AtomState 等于重写那条链路，收益却只是少一个结构体。
+>    真正会不一致的是 `(z, charge, view)`，收拢这三个就解决了 T2/T6。
+> 2. 顺带加了 `--dump-shells <符号> [电荷]`：2D 视图在沙箱里画不出来，壳层数必须能在终端核对。
+> 3. `+`/`-`（M1.9 离子编辑）与 `V`（视图切换）在 D23 就用键盘接上了，没留到 D25。
+> 4. 「800×600 下与周期表不重叠」**未达成**：屏幕从第 16 天起就被控制面板(340) + 周期表(652)
+>    占满 —— 800 宽时周期表自己就已经退到 (10,60) 压在控制面板上。默认 1100×700 下
+>    仍有一块 293×58 px 窗口重叠，落在周期表右下角的空白处（不遮文字）。
+> 5. **这台机器其实有显卡**（`DISPLAY=:0`、`/dev/dri/card0`、GTX 1650 拿到 GL 3.3），
+>    所以 2D 视图是真机截图验证过的（`import -window <id>`），不是只到编译级。
+>    截图还抓出两处几何错误 + 一处第 10 天就存在的中文 `???` 提示，均已修。
 
 - **目标**：让「当前看哪个原子、看哪个离子、用哪种视图」只有一个来源，并把 2D 视图从零做出来。
 - **涉及**：新增 `src/app/atom_state.h`、`src/app/view_mode.h`、`src/ui/atom_view_2d.h/.cpp`；
@@ -743,16 +762,21 @@ struct AtomState {
     int      z      = 8;                  // 原子序数
     int      charge = 0;                  // 离子电荷
     ViewMode view   = ViewMode::Atom3D;
-    int      orbital = 0;                 // ui::OrbitalState 里的形状索引
-    int      cloud   = 0;                 // ui::CloudState 里的预设索引
+    // v2.1 修订：契约里原有的 orbital / cloud 两个下标【没有】搬进来，见 D23 备注。
 };
 // 派生值一律现算：电子数 = z - charge；排布 = makeIon(charge).subshells
 // 不由 AtomState 缓存 —— 缓存就要写"什么时候失效"，那是 bug 温床。
+// 另外提供 select(z) / addCharge(±1) / registeredIon(e) 三个小方法：
+// 「换元素回中性」「电荷夹在 [-4, z]」「反查登记过的离子」都是同一个语义，
+// 让每个调用点各写一遍必然写出三种微小差异。
 
 // orbital/element.h  (D23 新增)
 // 按主量子数 n 聚合电子数，2D 壳层与 3D 壳层共用这一个函数。
 // 返回索引 0 对应 n=1，值 = 该层电子总数（Fe → {2,8,14,2}）
 std::array<int, 8> electronsByShell(const std::vector<Subshell>& subshells);
+int  highestShell(const std::array<int, 8>& shells);   // 要画几层：Fe→4，Fe2+→3
+std::string formatShells(const std::array<int, 8>& shells);   // "2 8 14 2"
+std::string describeShells(const Element& e, int charge);     // --dump-shells 的报告
 
 // data/ion_species.h  (D25)
 struct IonSpecies {

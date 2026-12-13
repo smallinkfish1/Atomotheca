@@ -66,6 +66,25 @@ std::string formatConfigOrdered(const std::vector<Subshell>& subshells);
 // 电子总数
 int countElectrons(const std::vector<Subshell>& subshells);
 
+// ------------------------------------------------------------
+//  按「电子层」聚合（第 23 天）
+// ------------------------------------------------------------
+// 索引 0 对应 n=1，值是该层的电子总数（不是 2n²，而是亚层求和）：
+//   Fe   1s2 2s2 2p6 3s2 3p6 3d6 4s2  → {2, 8, 14, 2}
+//   Fe2+ 1s2 2s2 2p6 3s2 3p6 3d6      → {2, 8, 14, 0}
+//
+// 为什么必须是一个函数：4s 在【填充顺序】上排在 3d 之后，但聚合到「第几层」时
+// 它属于第 4 层。2D 玻尔视图（第 23 天）和 3D 电子壳层（第 24 天）如果各算一遍 ——
+// 一处按 subshells 求和、一处用 2n² 或按填充次序数 —— 结果必然对不上，
+// 而且这种不一致只有肉眼比对两张图才能发现。
+std::array<int, 8> electronsByShell(const std::vector<Subshell>& subshells);
+
+// 有电子的最高层号 = 要画几个壳层：Fe → 4，Fe2+ → 3，空排布 → 0。
+int highestShell(const std::array<int, 8>& shells);
+
+// 壳层的紧凑写法，跳过尾部空层：{2,8,14,2} → "2 8 14 2"。
+std::string formatShells(const std::array<int, 8>& shells);
+
 // Madelung 填充顺序，低能量在前：1s 2s 2p 3s 3p 4s 3d 4p 5s ...
 //   (n, l) 对，n 最大到 7。
 // 为什么公开：第 17 天画能级图时要回答「填完这一层，下一个填哪里」，
@@ -171,5 +190,12 @@ private:
 
 // 生成一份适合打印到控制台的元素报告（--dump 用）。
 std::string describe(const Element& e);
+
+// 单个「核 + 壳层」的文本报告（--dump-shells 用）。
+//
+// 存在的理由和第 17 天给能级图配 ASCII 版一样：2D 玻尔视图在开发环境里画不出来
+// （没有 GL 上下文），但「Fe 是 2、8、14、2 四层」这件事是纯数据，
+// 用终端输出就能逐字核对，而且 3D 壳层（第 24 天）要显示的是同一份数。
+std::string describeShells(const Element& e, int charge);
 
 } // namespace orbital

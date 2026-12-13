@@ -108,6 +108,45 @@ int countElectrons(const std::vector<Subshell>& subshells)
     return sum;
 }
 
+// ------------------------------------------------------------
+//  按电子层聚合
+// ------------------------------------------------------------
+std::array<int, 8> electronsByShell(const std::vector<Subshell>& subshells)
+{
+    std::array<int, 8> shells {};
+    for (const Subshell& s : subshells)
+    {
+        // n 从 1 开始，数组下标从 0 开始。数据层校验保证 n >= 1，
+        // 但这里仍然挡一下越界：聚合函数被 2D 和 3D 两处调用，
+        // 越界写内存比少算一个电子难查得多。
+        if (s.n < 1 || s.n > 8) continue;
+        shells[static_cast<std::size_t>(s.n - 1)] += s.electrons;
+    }
+    return shells;
+}
+
+int highestShell(const std::array<int, 8>& shells)
+{
+    for (int n = 8; n >= 1; --n)
+    {
+        if (shells[static_cast<std::size_t>(n - 1)] > 0)
+            return n;
+    }
+    return 0;
+}
+
+std::string formatShells(const std::array<int, 8>& shells)
+{
+    const int last = highestShell(shells);
+    std::string text;
+    for (int n = 1; n <= last; ++n)
+    {
+        if (n > 1) text += ' ';
+        text += std::to_string(shells[static_cast<std::size_t>(n - 1)]);
+    }
+    return text;
+}
+
 // ============================================================
 //  离子
 // ============================================================
@@ -609,6 +648,7 @@ std::string describe(const Element& e)
     out << "  block         : " << e.block << "\n";
     out << "  electrons     : " << e.electronCount() << "\n";
     out << "  config        : " << e.configString() << "\n";
+    out << "  shells        : " << formatShells(electronsByShell(e.subshells)) << "\n";
 
     // 能级顺序：和书写顺序不同时才打印，省得读者以为代码写错了
     const std::vector<Subshell> byEnergy = e.energyOrderedSubshells();
@@ -642,10 +682,45 @@ std::string describe(const Element& e)
                 << padRight(ionRadiusText(info.radiusPm), 9)
                 << "electrons=" << ion.electronCount()
                 << "  " << ion.configString()
+                << "  shells=" << formatShells(electronsByShell(ion.subshells))
                 << "  " << info.nameZh << "\n";
         }
     }
 
+    return out.str();
+}
+
+std::string describeShells(const Element& e, int charge)
+{
+    std::ostringstream out;
+
+    // 离子排布由 makeIon 推算 —— 和窗口里画的是同一条路径，
+    // 所以这份 ASCII 输出对得上，屏幕上就一定对得上（剩下的只是几何摆放）。
+    // charge = 0 时 makeIon 原样返回中性排布，不需要单独一条分支。
+    const Ion ion = e.makeIon(charge);
+    const std::array<int, 8> shells = electronsByShell(ion.subshells);
+    const int shellCount = highestShell(shells);
+
+    out << ion.label(e.symbol) << "  (" << e.name << ", " << e.nameZh << ")\n";
+
+    // 核：质子数来自 Z，中子数来自 D22 补的 neutronCount。
+    // 这一行同时是第 24 天 3D 核的验收依据（Fe 必须是 26 红 + 30 灰）。
+    out << "  nucleus       : " << e.atomicNumber << " p + " << e.neutronCount << " n"
+        << "   (A = " << e.massNumber() << ")\n";
+    out << "  electrons     : " << ion.electronCount() << "   charge "
+        << (charge > 0 ? "+" : "") << charge << "\n";
+    out << "  shells        : " << shellCount << "   [" << formatShells(shells) << "]\n";
+
+    // 每层一行，一个 'o' 代表一个电子。Fe 的第三层 14 个是最宽的，
+    // 换成 5–7 周期最多到 32 个，一行 40 字符仍不会折行。
+    for (int n = 1; n <= shellCount; ++n)
+    {
+        const int count = shells[static_cast<std::size_t>(n - 1)];
+        out << "    n=" << n << "  " << padRight(std::to_string(count) + "e", 4)
+            << std::string(static_cast<std::size_t>(count), 'o') << "\n";
+    }
+
+    out << "  config        : " << ion.configString() << "\n";
     return out.str();
 }
 

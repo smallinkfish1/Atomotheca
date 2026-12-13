@@ -47,6 +47,7 @@ devlog/
 | 21 | 架构拆分（模块第 7 天） | [day21-架构拆分](day21-架构拆分/) | `app/`（状态/相机/场景/输入/命令行）、`render/`（全部 GL）、`ui/control_panel`、`main.cpp` 2200→368 行、`inline` 全局状态、四处去重 | [releasenote](day21-架构拆分/releasenote.md) |
 | 22 | 元素数据层对齐与补全（阶段 A 第 1 天） | [day22-元素数据补全](day22-元素数据补全/) | `elements.json` 11→14 字段（`neutronCount` / `block` / 离子半径 + 中文名，43 条离子记录）、`IonInfo`、`massNumber()`、5 条新校验、`--dump` 增 3 类信息 | [releasenote](day22-元素数据补全/releasenote.md)（`version: pending`） |
 | 23 | `AtomState` 收拢 + 2D 玻尔视图（阶段 A 第 2 天） | [day23-原子状态与2D视图](day23-原子状态与2D视图/) | `app/atom_state.h`（z/charge/view 唯一来源）、`app/view_mode.h`、`ui/atom_view_2d.*`（ImDrawList 画核与壳层）、`electronsByShell()` 统一聚合、`V` / `+` / `-` 快捷键、`--dump-shells` | [releasenote](day23-原子状态与2D视图/releasenote.md)（`version: pending`） |
+| 24 | 3D 原子核 + 电子壳层（阶段 A 第 3 天） | [day24-原子核与电子壳层](day24-原子核与电子壳层/) | `data/nucleus_layout.*`（六方层堆 + 哈希分质子）、`scene/atom_scene.*`（实例化几何）、`shaders/atom.*`（实例化球）、壳层两趟透明排序、`A` / `N` / `E` 快捷键、键位表、`--dump-atom3d` | [releasenote](day24-原子核与电子壳层/releasenote.md)（`version: pending`） |
 
 ## 计划文档
 

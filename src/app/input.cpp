@@ -220,6 +220,23 @@ void key_callback(GLFWwindow* window, int key, int /*scancode*/, int action, int
         // 第 20 天：电子云。和 O 并列，可以同时开（云 + 外壳一起看）
         g_cloud.visible = !g_cloud.visible;
     }
+    else if (key == GLFW_KEY_V)
+    {
+        // 第 23 天：2D 玻尔视图 ↔ 3D。只改枚举，不动相机、不动网格。
+        g_atom.view = (g_atom.view == app::ViewMode::Atom2D)
+                          ? app::ViewMode::Atom3D
+                          : app::ViewMode::Atom2D;
+    }
+    else if (key == GLFW_KEY_EQUAL || key == GLFW_KEY_KP_ADD)
+    {
+        // 第 23 天：电荷 +1。'=' 键不按 Shift 也认 —— 键盘上它就是 + 那个键，
+        // 要求用户按住 Shift 才能加电荷属于故意刁难。
+        g_atom.addCharge(+1);
+    }
+    else if (key == GLFW_KEY_MINUS || key == GLFW_KEY_KP_SUBTRACT)
+    {
+        g_atom.addCharge(-1);
+    }
     else if (key == GLFW_KEY_ESCAPE)
     {
         if (!g_selected.empty())
@@ -254,7 +271,7 @@ void drop_callback(GLFWwindow* /*window*/, int count, const char** paths)
 
     // 如果是"解析失败"，loadMoleculeFile 已经写过具体原因，不要覆盖
     if (!tried)
-        scene::setStatus("拖入的文件不是 .mol / .pdb 格式", true);
+        scene::setStatus("Dropped file is not .mol / .pdb", true);
 }
 
 }   // namespace

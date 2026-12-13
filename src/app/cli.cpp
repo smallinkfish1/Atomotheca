@@ -16,6 +16,7 @@
 #include "ui/periodic_table.h"
 
 #include <cctype>
+#include <exception>
 #include <iostream>
 #include <string>
 
@@ -35,6 +36,7 @@ void printHelp()
         << "Molecule Viewer v" << APP_VERSION << "\n\n"
         << "用法: molecule_viewer [分子文件] [--dump <元素符号>]\n"
         << "                      [--dump-table] [--dump-levels <元素符号>]\n"
+        << "                      [--dump-shells <元素符号> [电荷]]\n"
         << "                      [--dump-orbital [形状]]\n"
         << "                      [--dump-cloud [n+形状]]\n\n"
         << "  [分子文件]   支持 .mol (V2000) 和 .pdb\n"
@@ -49,6 +51,12 @@ void printHelp()
         << "  --dump-levels <符号> 以 ASCII 打印能级图（中性原子 + 所有常见离子）。\n"
         << "                 从上到下是能量由高到低，所以 4s 会出现在 3d 下面。\n"
         << "                 例: --dump-levels Fe\n\n"
+        << "  --dump-shells <符号> [电荷]\n"
+        << "                 以 ASCII 打印「核 + 电子层」：质子/中子数、每层几个电子，\n"
+        << "                 以及一个 o 代表一个电子的条形图。这是 2D 玻尔视图的文本版，\n"
+        << "                 也是第 24 天 3D 壳层的同一份数据。\n"
+        << "                 电荷省略时为中性原子。\n"
+        << "                 例: --dump-shells Fe   --dump-shells Fe 2   --dump-shells O -2\n\n"
         << "  --dump-orbital [形状]  打印轨道网格的自检结果与 ASCII 剖面。\n"
         << "                 形状可取 s / px / py / pz /\n"
         << "                          dxy / dyz / dxz / dx2y2 / dz2，省略则九个全打。\n"
@@ -72,6 +80,8 @@ void printHelp()
         << "  L            显示 / 隐藏能级图\n"
         << "  O            显示 / 隐藏轨道形状（s / p / d）\n"
         << "  C            显示 / 隐藏电子云（概率密度点云）\n"
+        << "  V            切换原子视图 2D（玻尔壳层）/ 3D\n"
+        << "  + / -        当前原子的电荷 +1 / -1（0 → Fe2+ → Fe3+ …）\n"
         << "  Esc          取消选择；没有选中时退出\n";
 }
 
@@ -162,6 +172,11 @@ Options parse(int argc, char** argv)
     int         dumpCloudN    = 1;
     orbital::ShapeKind dumpCloudKind = orbital::ShapeKind::S;
 
+    // --dump-shells <符号> [电荷]
+    std::string dumpShellsSymbol;
+    int         dumpShellsCharge = 0;
+    bool        dumpShellsBadCharge = false;
+
     for (int i = 1; i < argc; ++i)
     {
         const std::string arg = argv[i];
@@ -211,6 +226,44 @@ Options parse(int argc, char** argv)
                 return opt;
             }
             dumpLevelsSymbol = argv[++i];
+            continue;
+        }
+
+        // --dump-shells <符号> [电荷]
+        // 电荷是可选的，所以按「下一个词能不能读成带符号整数」决定要不要吃掉它。
+        if (arg == "--dump-shells")
+        {
+            if (i + 1 >= argc)
+            {
+                std::cerr << "[错误] --dump-shells 后面要跟元素符号，例如: --dump-shells Fe\n"
+                          << "       可选第二个参数是电荷: --dump-shells Fe 2\n";
+                opt.exitNow  = true;
+                opt.exitCode = -1;
+                return opt;
+            }
+            dumpShellsSymbol = argv[++i];
+
+            if (i + 1 < argc)
+            {
+                const std::string next = argv[i + 1];
+                if (!next.empty() &&
+                    (std::isdigit(static_cast<unsigned char>(next[0])) ||
+                     next[0] == '+' || next[0] == '-'))
+                {
+                    std::size_t used = 0;
+                    try
+                    {
+                        dumpShellsCharge = std::stoi(next, &used);
+                    }
+                    catch (const std::exception&)
+                    {
+                        dumpShellsBadCharge = true;   // 形如 "+x" / "2.5"
+                        used = next.size();
+                    }
+                    if (used != next.size()) dumpShellsBadCharge = true;
+                    ++i;
+                }
+            }
             continue;
         }
 
@@ -336,6 +389,46 @@ Options parse(int argc, char** argv)
         ui::printEnergyDiagramAscii(g_elements, element->atomicNumber, 0);
         for (const orbital::IonInfo& ion : element->commonIons)
             ui::printEnergyDiagramAscii(g_elements, element->atomicNumber, ion.charge);
+        opt.exitCode = 0;
+        return opt;
+    }
+
+    // ---------- --dump-shells ----------
+    // 2D 玻尔视图在第 23 天做，但它画的是同心圆 —— 没有 GL 上下文看不见。
+    // 「Fe 是 2 8 14 2 四层」这件事是纯数据，用终端核对最快，
+    // 而且第 24 天的 3D 壳层要显示的是同一份数（同一个聚合函数）。
+    if (!dumpShellsSymbol.empty())
+    {
+        opt.exitNow = true;
+        if (!dbOk) { opt.exitCode = -1; return opt; }
+
+        if (dumpShellsBadCharge)
+        {
+            std::cerr << "[错误] 电荷要写成整数，例如: --dump-shells Fe 2 / --dump-shells O -2\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        const orbital::Element* element = scene::findElementLoose(dumpShellsSymbol);
+        if (element == nullptr)
+        {
+            printUnknownElement(dumpShellsSymbol);
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        // 电荷不能剥到「负电子」，也不能超过 D22 定的阴离子上限
+        const int charge = dumpShellsCharge;
+        if (charge > element->atomicNumber || charge < app::MIN_CHARGE)
+        {
+            std::cerr << "[错误] " << element->symbol << " 的电荷 " << charge
+                      << " 超出范围 [" << app::MIN_CHARGE << ", "
+                      << element->atomicNumber << "]\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        std::cout << orbital::describeShells(*element, charge);
         opt.exitCode = 0;
         return opt;
     }

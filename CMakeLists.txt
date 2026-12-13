@@ -166,6 +166,7 @@ add_executable(molecule_viewer
     src/ui/energy_diagram.cpp    # 第 17 天：能级图
     src/ui/orbital_panel.cpp     # 第 18 天：轨道形状控制项
     src/ui/cloud_panel.cpp       # 第 20 天：电子云控制项
+    src/ui/atom_view_2d.cpp      # 第 23 天：2D 玻尔视图（ImDrawList）
 )
 
 target_include_directories(molecule_viewer PRIVATE

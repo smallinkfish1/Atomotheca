@@ -137,10 +137,13 @@ bool isSelected(int idx)
     return std::find(g_selected.begin(), g_selected.end(), idx) != g_selected.end();
 }
 
-bool moleculeHiddenForOrbitals()
+bool moleculeHidden()
 {
+    // 第 24 天加上第三条：3D 原子模型和分子都摆在原点、尺寸同一量级，
+    // 同时画只会看到一堆互相穿插的球。切到原子模型就等于「换了个物体在看」。
     return (g_orbital.visible && g_orbital.hideMolecule) ||
-           (g_cloud.visible   && g_cloud.hideMolecule);
+           (g_cloud.visible   && g_cloud.hideMolecule) ||
+           g_atom.atomModelActive();
 }
 
 glm::mat4 makeBondModel(const glm::vec3& a, const glm::vec3& b)

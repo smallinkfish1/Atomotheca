@@ -138,6 +138,12 @@ static void renderFrame()
     if (g_cloud.visible)
         render::syncCloud();
 
+    // 第 24 天：3D 原子模型。和点云同一个套路：逐帧调用，内部比对
+    // (z, charge, 核开关, 壳层开关, 尺度)，变了才重建实例缓冲。
+    const bool atomModel = g_atom.atomModelActive();
+    if (atomModel)
+        render::syncAtomScene();
+
     // ---------- 相机 ----------
     // 注意：必须放在面板之后。
     // 面板里可能刚加载了新分子（改了 g_radius / g_app.molR），
@@ -153,8 +159,8 @@ static void renderFrame()
     const glm::vec3 fillColor    = FILL_LIGHT_BASE * g_ui.fillStrength;
 
     // 分子被隐藏时，标签也不能留 —— 否则几个字母会浮在轨道形状上，
-    // 指向根本不存在的原子。（形状外壳与电子云共用同一个判断）
-    const bool moleculeVisible = !scene::moleculeHiddenForOrbitals();
+    // 指向根本不存在的原子。（形状外壳、电子云、原子模型共用同一个判断）
+    const bool moleculeVisible = !scene::moleculeHidden();
 
     if (moleculeVisible)
         ui::drawAtomLabels(view, projection);
@@ -171,11 +177,19 @@ static void renderFrame()
     if (moleculeVisible)
         render::drawMoleculeOpaque(view, projection, lightPos, fillLightPos, fillColor);
 
+    // 第 24 天的原子模型也分两批：核子/电子不透明（跟原子同一阶段），
+    // 壳层透明（跟轨道外壳同一阶段，排在它后面）。
+    if (atomModel)
+        render::drawAtomSceneSolid(view, projection, lightPos, fillLightPos, fillColor);
+
     if (g_cloud.visible)
         render::drawCloud(view, projection);
 
     if (g_orbital.visible)
         render::drawOrbitals(view, projection, lightPos);
+
+    if (atomModel)
+        render::drawAtomSceneShells(view, projection, lightPos);
 
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 

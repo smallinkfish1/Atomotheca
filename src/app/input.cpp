@@ -47,7 +47,7 @@ void doPick(float sx, float sy, bool additive)
 
     // 分子被隐藏时（只看轨道形状 / 电子云）不参与拾取。否则会出现
     // "点了空处却选中一个看不见的原子、右侧面板冒出原子信息"的怪状态。
-    if (scene::moleculeHiddenForOrbitals()) return;
+    if (scene::moleculeHidden()) return;
 
     // 用「此刻」的球坐标算视图矩阵：拖拽刚转完就点，不能拿上一帧的相机。
     const glm::mat4 view       = camera::viewAt(camera::position());
@@ -226,6 +226,24 @@ void key_callback(GLFWwindow* window, int key, int /*scancode*/, int action, int
         g_atom.view = (g_atom.view == app::ViewMode::Atom2D)
                           ? app::ViewMode::Atom3D
                           : app::ViewMode::Atom2D;
+    }
+    else if (key == GLFW_KEY_A)
+    {
+        // 第 24 天：3D 玻尔模型总开关。
+        // 打开时顺手切到 3D —— 否则在 2D 视图里按 A 什么都不会发生，
+        // 用户只会以为按键坏了。关掉时不切视图：关掉一个东西不该把你带走。
+        g_atom.showAtom3D = !g_atom.showAtom3D;
+        if (g_atom.showAtom3D) g_atom.view = app::ViewMode::Atom3D;
+    }
+    else if (key == GLFW_KEY_N)
+    {
+        // 第 24 天：只关核子，留下壳层 —— 数电子时核很碍事
+        g_atom.showNucleus = !g_atom.showNucleus;
+    }
+    else if (key == GLFW_KEY_E)
+    {
+        // 第 24 天：壳层球面 + 层上的电子一起开关（电子的位置就是壳层的位置）
+        g_atom.showShells = !g_atom.showShells;
     }
     else if (key == GLFW_KEY_EQUAL || key == GLFW_KEY_KP_ADD)
     {

@@ -148,6 +148,11 @@ constexpr float ORBITAL_EXTENT_FACTOR = 1.30f;
 // 收得太紧会显得像一团实心球。真实半径（r98）在面板上以 a₀ 显示。
 constexpr float CLOUD_RADIUS_FACTOR = 1.70f;
 
+// 第 24 天：3D 玻尔模型的最外层壳半径 = 分子半径 × 这个系数。
+// 取 1.05：比分子半径略大一点点。分子半径是「最远原子中心 + 球半径」，
+// 所以壳层正好能把分子整个包住 —— 切到原子模型时不会觉得原子比分子还小。
+constexpr float ATOM_SHELL_FACTOR = 1.05f;
+
 // ==================== 相机 ====================
 // 球坐标：yaw 绕 y 轴、pitch 抬降、radius 距离。原点固定看分子中心。
 inline float g_yaw    = 0.6f;

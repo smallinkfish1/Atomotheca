@@ -47,10 +47,11 @@ glm::vec3 atomWorldPos(const Atom& atom);
 
 bool isSelected(int idx);
 
-// 原子现在被两处「看轨道」的功能临时隐藏（形状外壳 / 电子云）。
+// 分子现在被三处「看别的物体」的功能临时隐藏：
+//   轨道形状外壳 / 电子云 / 第 24 天的 3D 原子模型。
 // 判断条件必须只有一份：拾取、标签、不透明渲染三处各写一遍，
 // 早晚会出现「画面上没有原子、却能选中它」这种前后不一致的状态。
-bool moleculeHiddenForOrbitals();
+bool moleculeHidden();
 
 // 把沿 +y 的圆柱摆到 a→b 方向（键的模型矩阵）
 glm::mat4 makeBondModel(const glm::vec3& a, const glm::vec3& b);

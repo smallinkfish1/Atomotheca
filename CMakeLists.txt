@@ -159,6 +159,10 @@ add_executable(molecule_viewer
     src/orbital/element.cpp      # 第 15 天：元素数据库
     src/orbital/shape.cpp        # 第 18 天：s / p / d 轨道网格
     src/orbital/cloud.cpp        # 第 20 天：电子云采样
+    src/data/nucleus_layout.cpp  # 第 24 天：核内质子/中子的格点布局
+
+    # ---- scene 层：数据 → 实例，只算变换，不碰 OpenGL ----
+    src/scene/atom_scene.cpp     # 第 24 天：核 + 电子壳层的几何构建
 
     # ---- ui 层：只依赖 ImGui + 数据层 ----
     src/ui/control_panel.cpp     # 第 21 天：主控制面板 + 3D 标签

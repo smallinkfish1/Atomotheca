@@ -39,6 +39,21 @@ struct AtomState
     int      charge = 0;                  // 离子电荷：+2 = 失 2 个电子，−1 = 得 1 个
     ViewMode view   = ViewMode::Atom3D;   // 默认 3D，保持第 22 天之前的观感
 
+    // ---------- 第 24 天：3D 玻尔模型 ----------
+    // 默认全部【关】。这个程序首先是个分子查看器：启动时该看到的是分子，
+    // 而不是一个突然冒出来、把分子顶掉的氧原子核。要看模型摁 A。
+    bool showAtom3D  = false;   // 总开关（A 键）
+    bool showNucleus = true;    // 核子（N 键）—— 关掉只剩壳层，方便数电子
+    bool showShells  = true;    // 壳层球面 + 层上的电子（E 键）
+
+    // 此刻 3D 侧是否应该画原子模型。
+    // 2D 模式下不画 3D 模型：那张图已经有自己的玻尔视图了，
+    // 两个「玻尔图」叠在一起只会互相遮挡。
+    bool atomModelActive() const
+    {
+        return showAtom3D && view == ViewMode::Atom3D;
+    }
+
     // 电子数。注意这【不是】缓存字段，是从 z 和 charge 现算的 ——
     // 所以它不可能和 z/charge 不同步。
     int electronCount() const { return z - charge; }

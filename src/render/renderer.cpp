@@ -18,6 +18,7 @@
 #include "cylinder.h"
 #include "orbital/shape.h"
 #include "path_utils.h"
+#include "scene/atom_scene.h"
 #include "shader.h"
 #include "sphere.h"
 
@@ -46,6 +47,7 @@ struct Resources
     Shader* cylinderShader = nullptr;
     Shader* orbitalShader  = nullptr;   // 半透明轨道外壳
     Shader* cloudShader    = nullptr;   // 电子云点云
+    Shader* atomShader     = nullptr;   // 第 24 天：核子 / 电子（实例化）
 
     // ---------- 球与圆柱 ----------
     unsigned int sphereVAO = 0, sphereVBO = 0, sphereEBO = 0;
@@ -87,6 +89,25 @@ struct Resources
 
     orbital::CloudStats cloudStats;   // 面板显示 mean r / r98，渲染按 r98 归一缩放
 
+    // ---------- 第 24 天：核 + 电子壳层 ----------
+    // atomVAO 复用球网格的位置/法线，另外挂一份「每实例」的缓冲：
+    //   属性 2 = vec4(xyz 球心, w 半径)   属性 3 = vec3 颜色
+    // 两个属性的 divisor 都是 1，所以 N 个球只需一次 glDrawElementsInstanced。
+    unsigned int atomVAO         = 0;
+    unsigned int atomInstanceVBO = 0;
+    GLsizei      atomInstanceCount = 0;
+
+    // 已上传的那份场景（壳层半径/颜色也在这里，画壳层时不用再算一遍）。
+    scene::AtomScene atomScene;
+
+    // 上次构建用的参数。这五个里任何一个变了就重建 —— 和点云的
+    // cloudBuilt* 是同一套「逐帧调用、内部比对」的做法。
+    int   atomBuiltZ       = -1;
+    int   atomBuiltCharge  = 0;
+    bool  atomBuiltNucleus = false;
+    bool  atomBuiltShells  = false;
+    float atomBuiltRadius  = 0.0f;
+
     // 原子的远→近绘制顺序。放这里当渲染期的暂存缓冲，
     // 每帧 clear + push_back 复用容量，不产生新的分配。
     std::vector<std::pair<float, int>> drawOrder;
@@ -104,11 +125,15 @@ struct Resources
     GLint c_ambient = -1, c_specular = -1, c_shiny = -1;
     // orbital
     GLint o_model = -1, o_view = -1, o_proj = -1, o_normalMat = -1;
-    GLint o_color = -1, o_alpha = -1, o_viewPos = -1, o_lightPos = -1;
+    GLint o_color = -1, o_alpha = -1, o_rim = -1, o_viewPos = -1, o_lightPos = -1;
     // cloud
     GLint cl_model = -1, cl_view = -1, cl_proj = -1, cl_viewPos = -1;
     GLint cl_sizeWorld = -1, cl_sizeScale = -1;
     GLint cl_colorPos = -1, cl_colorNeg = -1, cl_opacity = -1;
+    // atom（核子 / 电子，实例化）
+    GLint a_model = -1, a_view = -1, a_proj = -1, a_normalMat = -1;
+    GLint a_lightColor = -1, a_lightPos = -1, a_fillPos = -1, a_fillColor = -1;
+    GLint a_viewPos = -1, a_ambient = -1, a_specular = -1, a_shiny = -1;
 };
 
 Resources& gpu()
@@ -165,6 +190,51 @@ void setupMeshes()
 
     uploadMesh(r.sphereVAO, r.sphereVBO, r.sphereEBO, sphereVerts, sphereIdx);
     uploadMesh(r.cylVAO, r.cylVBO, r.cylEBO, cylVerts, cylIdx);
+}
+
+// 第 24 天：核子/电子的实例化 VAO。
+//
+// 关键点：它**共用** sphereVBO / sphereEBO，不复制网格。
+// VAO 记录的是「哪个缓冲绑在哪个属性上」，所以两个 VAO 指向同一份顶点数据，
+// 一个按普通方式画（分子），一个按实例方式画（核）。
+// 副作用是：sphereVBO 的显存不会被重复占用，改球的分辨率也只改一处。
+void setupAtomVAO()
+{
+    Resources& r = gpu();
+
+    glGenVertexArrays(1, &r.atomVAO);
+    glBindVertexArray(r.atomVAO);
+
+    // 属性 0/1：共用球网格（和 sphereVAO 完全相同的两份指针）
+    glBindBuffer(GL_ARRAY_BUFFER, r.sphereVBO);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float),
+                          (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+
+    // 索引缓冲也是 VAO 状态的一部分，必须在这个 VAO 里再绑一次
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, r.sphereEBO);
+
+    // 属性 2/3：每实例数据。divisor = 1 表示「每个实例前进一格」，
+    // 这是实例化和普通顶点属性唯一的区别。
+    glGenBuffers(1, &r.atomInstanceVBO);
+    glBindBuffer(GL_ARRAY_BUFFER, r.atomInstanceVBO);
+
+    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(scene::SphereInstance),
+                          reinterpret_cast<void*>(
+                              offsetof(scene::SphereInstance, centerRadius)));
+    glEnableVertexAttribArray(2);
+    glVertexAttribDivisor(2, 1);
+
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(scene::SphereInstance),
+                          reinterpret_cast<void*>(
+                              offsetof(scene::SphereInstance, color)));
+    glEnableVertexAttribArray(3);
+    glVertexAttribDivisor(3, 1);
+
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 // 9 个轨道形状在启动时一次建好。几何是 orbital/shape.cpp 算出来的纯数学产物，
@@ -271,9 +341,12 @@ bool createShaders(std::string* error)
     const std::string ofPath  = pathutil::resolveResource("src/shaders/orbital.frag");
     const std::string clvPath = pathutil::resolveResource("src/shaders/cloud.vert");
     const std::string clfPath = pathutil::resolveResource("src/shaders/cloud.frag");
+    const std::string avPath  = pathutil::resolveResource("src/shaders/atom.vert");
+    const std::string afPath  = pathutil::resolveResource("src/shaders/atom.frag");
 
     if (svPath.empty() || sfPath.empty() || cvPath.empty() || cfPath.empty() ||
-        ovPath.empty() || ofPath.empty() || clvPath.empty() || clfPath.empty())
+        ovPath.empty() || ofPath.empty() || clvPath.empty() || clfPath.empty() ||
+        avPath.empty() || afPath.empty())
     {
         *error = "找不到着色器文件（src/shaders/*.vert / *.frag）";
         return false;
@@ -283,6 +356,7 @@ bool createShaders(std::string* error)
     r.cylinderShader = new Shader(cvPath.c_str(),  cfPath.c_str());
     r.orbitalShader  = new Shader(ovPath.c_str(),  ofPath.c_str());
     r.cloudShader    = new Shader(clvPath.c_str(), clfPath.c_str());
+    r.atomShader     = new Shader(avPath.c_str(),  afPath.c_str());
 
     {
         const GLuint sid = r.sphereShader->ID;
@@ -323,6 +397,7 @@ bool createShaders(std::string* error)
         r.o_normalMat = glGetUniformLocation(oid, "normalMatrix");
         r.o_color     = glGetUniformLocation(oid, "shapeColor");
         r.o_alpha     = glGetUniformLocation(oid, "baseAlpha");
+        r.o_rim       = glGetUniformLocation(oid, "rimStrength");
         r.o_viewPos   = glGetUniformLocation(oid, "viewPos");
         r.o_lightPos  = glGetUniformLocation(oid, "lightPos");
 
@@ -336,6 +411,20 @@ bool createShaders(std::string* error)
         r.cl_colorPos  = glGetUniformLocation(clid, "colorPositive");
         r.cl_colorNeg  = glGetUniformLocation(clid, "colorNegative");
         r.cl_opacity   = glGetUniformLocation(clid, "opacity");
+
+        const GLuint aid = r.atomShader->ID;
+        r.a_model      = glGetUniformLocation(aid, "model");
+        r.a_view       = glGetUniformLocation(aid, "view");
+        r.a_proj       = glGetUniformLocation(aid, "projection");
+        r.a_normalMat  = glGetUniformLocation(aid, "normalMatrix");
+        r.a_lightColor = glGetUniformLocation(aid, "lightColor");
+        r.a_lightPos   = glGetUniformLocation(aid, "lightPos");
+        r.a_fillPos    = glGetUniformLocation(aid, "fillLightPos");
+        r.a_fillColor  = glGetUniformLocation(aid, "fillLightColor");
+        r.a_viewPos    = glGetUniformLocation(aid, "viewPos");
+        r.a_ambient    = glGetUniformLocation(aid, "ambientStrength");
+        r.a_specular   = glGetUniformLocation(aid, "specularStrength");
+        r.a_shiny      = glGetUniformLocation(aid, "shininess");
     }
 
     return true;
@@ -353,6 +442,7 @@ bool init(std::string* error)
         return false;
 
     setupMeshes();
+    setupAtomVAO();        // 依赖 setupMeshes() 建好的 sphereVBO / sphereEBO
     setupOrbitalMeshes();
     return true;
 }
@@ -365,10 +455,12 @@ void shutdown()
     delete r.cylinderShader;
     delete r.orbitalShader;
     delete r.cloudShader;
+    delete r.atomShader;
     r.sphereShader   = nullptr;
     r.cylinderShader = nullptr;
     r.orbitalShader  = nullptr;
     r.cloudShader    = nullptr;
+    r.atomShader     = nullptr;
 
     glDeleteVertexArrays(1, &r.sphereVAO);
     glDeleteBuffers(1, &r.sphereVBO);
@@ -376,6 +468,14 @@ void shutdown()
     glDeleteVertexArrays(1, &r.cylVAO);
     glDeleteBuffers(1, &r.cylVBO);
     glDeleteBuffers(1, &r.cylEBO);
+
+    // 第 24 天：原子实例 VAO（顶点缓冲是共用的，只删 VAO 和自己的实例缓冲）
+    glDeleteVertexArrays(1, &r.atomVAO);
+    glDeleteBuffers(1, &r.atomInstanceVBO);
+    r.atomVAO         = 0;
+    r.atomInstanceVBO = 0;
+    r.atomInstanceCount = 0;
+    r.atomScene = scene::AtomScene{};
 
     for (int i = 0; i < orbital::SHAPE_COUNT; ++i)
     {
@@ -412,6 +512,62 @@ void syncCloud()
 const orbital::CloudStats& cloudStats()
 {
     return gpu().cloudStats;
+}
+
+// ============================================================
+//  第 24 天：原子模型的几何同步
+//
+//  为什么不在 draw 里构建：
+//    buildAtomScene() 要排序、要分配 vector。每帧做一次，60 fps 下
+//    就是每秒 60 次几十个元素的堆分配 —— Web 上尤其明显。
+//    这里沿用点云的做法：逐帧调用，内部比对五个标量，变了才重建。
+//
+//  为什么半径也算进比对键：
+//    g_app.molR 随分子变（甲烷 1.4 埃 vs 苯 2.6 埃），
+//    换分子后不重建，原子模型就会沿用旧尺寸，看起来像「壳缩了」。
+// ============================================================
+void syncAtomScene()
+{
+    Resources& r = gpu();
+
+    const float outerRadius = std::max(g_app.molR, 0.35f) * ATOM_SHELL_FACTOR;
+    const bool  wantNucleus = g_atom.showNucleus;
+    const bool  wantShells  = g_atom.showShells;
+
+    if (r.atomBuiltZ == g_atom.z && r.atomBuiltCharge == g_atom.charge &&
+        r.atomBuiltNucleus == wantNucleus && r.atomBuiltShells == wantShells &&
+        std::abs(r.atomBuiltRadius - outerRadius) < 1e-6f)
+    {
+        return;
+    }
+
+    r.atomBuiltZ       = g_atom.z;
+    r.atomBuiltCharge  = g_atom.charge;
+    r.atomBuiltNucleus = wantNucleus;
+    r.atomBuiltShells  = wantShells;
+    r.atomBuiltRadius  = outerRadius;
+
+    r.atomScene         = scene::AtomScene{};
+    r.atomInstanceCount = 0;
+
+    if (const orbital::Element* el = g_elements.findByZ(g_atom.z))
+    {
+        scene::AtomSceneParams params;
+        params.outerRadius    = outerRadius;
+        params.includeNucleus = wantNucleus;
+        params.includeShells  = wantShells;
+
+        r.atomScene         = scene::buildAtomScene(*el, g_atom.charge, params);
+        r.atomInstanceCount = static_cast<GLsizei>(r.atomScene.solids.size());
+    }
+
+    glBindBuffer(GL_ARRAY_BUFFER, r.atomInstanceVBO);
+    glBufferData(GL_ARRAY_BUFFER,
+                 static_cast<GLsizeiptr>(r.atomScene.solids.size() *
+                                         sizeof(scene::SphereInstance)),
+                 r.atomScene.solids.empty() ? nullptr : r.atomScene.solids.data(),
+                 GL_DYNAMIC_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 // ============================================================
@@ -591,6 +747,7 @@ void drawOrbitals(const glm::mat4& view, const glm::mat4& projection,
     glUniformMatrix3fv(r.o_normalMat, 1, GL_FALSE, glm::value_ptr(normalMatrix));
     glUniform3f(r.o_color, rgb.r, rgb.g, rgb.b);
     glUniform1f(r.o_alpha, g_orbital.alpha);
+    glUniform1f(r.o_rim, 0.55f);       // 轨道外壳要一圈亮边，瓣的轮廓才清楚
     glUniform3f(r.o_viewPos, g_cameraPos.x, g_cameraPos.y, g_cameraPos.z);
     glUniform3f(r.o_lightPos, lightPos.x, lightPos.y, lightPos.z);
 
@@ -692,6 +849,129 @@ void drawCloud(const glm::mat4& view, const glm::mat4& projection)
     // 还原因透明阶段借用过的状态（漏掉 glDepthMask 的后果见 drawOrbitals 末尾）
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
+}
+
+// ============================================================
+//  第 24 天：原子模型 · 不透明批次（核子 + 电子）
+//
+//  一次 glDrawElementsInstanced 画完 56 个核子 + 26 个电子：
+//    - 顶点数据是共用的球网格（sphereVBO），
+//    - 每个实例从 atomInstanceVBO 里取「球心 + 半径 + 颜色」。
+//
+//  为什么不排序：这些都是不透明的，深度测试会给出正确遮挡，
+//  而且核子彼此紧密堆在一起，排序反而会在等高面上出现闪动的边界。
+// ============================================================
+void drawAtomSceneSolid(const glm::mat4& view, const glm::mat4& projection,
+                        const glm::vec3& lightPos, const glm::vec3& fillLightPos,
+                        const glm::vec3& fillColor)
+{
+    Resources& r = gpu();
+    if (r.atomShader == nullptr || r.atomInstanceCount <= 0) return;
+
+    // 和轨道/点云同一个自动旋转矩阵：转分子时核也跟着转，不会「漂」在原地。
+    const glm::mat4 model        = g_spinMatrix;
+    const glm::mat3 normalMatrix = glm::transpose(glm::inverse(glm::mat3(model)));
+
+    r.atomShader->use();
+    glUniformMatrix4fv(r.a_model,  1, GL_FALSE, glm::value_ptr(model));
+    glUniformMatrix4fv(r.a_view,   1, GL_FALSE, glm::value_ptr(view));
+    glUniformMatrix4fv(r.a_proj,   1, GL_FALSE, glm::value_ptr(projection));
+    glUniformMatrix3fv(r.a_normalMat, 1, GL_FALSE, glm::value_ptr(normalMatrix));
+    glUniform3f(r.a_lightColor, 1.0f, 1.0f, 1.0f);
+    glUniform3f(r.a_lightPos, lightPos.x, lightPos.y, lightPos.z);
+    glUniform3f(r.a_fillColor, fillColor.r, fillColor.g, fillColor.b);
+    glUniform3f(r.a_fillPos, fillLightPos.x, fillLightPos.y, fillLightPos.z);
+    glUniform3f(r.a_viewPos, g_cameraPos.x, g_cameraPos.y, g_cameraPos.z);
+    glUniform1f(r.a_ambient,  g_ui.ambientStrength);
+    glUniform1f(r.a_specular, g_ui.specularStrength);
+    glUniform1f(r.a_shiny,    g_ui.shininess);
+
+    glBindVertexArray(r.atomVAO);
+    glDrawElementsInstanced(GL_TRIANGLES, r.sphereIndexCount, GL_UNSIGNED_INT,
+                            0, r.atomInstanceCount);
+    glBindVertexArray(0);
+}
+
+// ============================================================
+//  第 24 天：原子模型 · 透明批次（电子壳层）
+//
+//  三个约束和轨道外壳完全一样（不写深度、从远到近、开混合），
+//  但**排序方式不同**：壳层是同心的球面，没有「瓣心」可比，
+//  正确的远→近顺序是「外层背面 → 内层背面 → 内层正面 → 外层正面」。
+//  所以分两趟：
+//      第 1 趟（剔除正面 = 只画背面）：从外到内
+//      第 2 趟（剔除背面 = 只画正面）：从内到外
+//  atom_scene 里的 shells 已经按半径从大到小排好，这里直接顺着/倒着走两遍。
+//
+//  如果偷懒「每层背面+正面连着一趟画完」，外层正面会先落进颜色缓冲，
+//  内层再画时又被压一层 —— 结果是最外层看起来最不透明，层次是反的。
+// ============================================================
+void drawAtomSceneShells(const glm::mat4& view, const glm::mat4& projection,
+                         const glm::vec3& lightPos)
+{
+    Resources& r = gpu();
+    const int count = static_cast<int>(r.atomScene.shells.size());
+    if (r.orbitalShader == nullptr || count <= 0) return;
+
+    // 复用轨道外壳的着色器：它本来就是「半透明球壳 + Fresnel 边缘提亮」，
+    // 只是把 shapeColor 当成壳层颜色、baseAlpha 当成壳层透明度。
+    //
+    // 数值为什么不是计划里写的 0.12：
+    //   壳层是**同心**的，屏幕上任意一点最多被 4 层 × 2 个面 = 8 个面片盖住。
+    //   0.12 累积起来是 1-(1-0.12)^8 ≈ 0.64，整颗原子变成一颗灰球，
+    //   核和电子全糊在雾里（第一版截图就是这个效果）。
+    //   降到 0.04 后累积约 0.28，同时把 Fresnel 边抬到 0.45，
+    //   于是「每一层的轮廓看得见、层内是透的」——这才是壳层该有的样子。
+    constexpr float kShellAlpha = 0.04f;
+
+    r.orbitalShader->use();
+    glUniformMatrix4fv(r.o_view, 1, GL_FALSE, glm::value_ptr(view));
+    glUniformMatrix4fv(r.o_proj, 1, GL_FALSE, glm::value_ptr(projection));
+    glUniform1f(r.o_alpha, kShellAlpha);
+    glUniform1f(r.o_rim, 0.45f);       // 同心壳层：边上再亮就成了摞起来的实心圆盘
+    glUniform3f(r.o_viewPos, g_cameraPos.x, g_cameraPos.y, g_cameraPos.z);
+    glUniform3f(r.o_lightPos, lightPos.x, lightPos.y, lightPos.z);
+
+    glBindVertexArray(r.sphereVAO);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+
+    // 设置某一层的 model 矩阵与颜色。球网格半径是 1，所以缩放就是壳半径。
+    const auto setupShell = [&](int i)
+    {
+        const scene::ShellInstance& shell = r.atomScene.shells[static_cast<std::size_t>(i)];
+
+        glm::mat4 model = glm::scale(glm::mat4(1.0f), glm::vec3(shell.radius));
+        model = g_spinMatrix * model;
+
+        const glm::mat3 normalMatrix = glm::transpose(glm::inverse(glm::mat3(model)));
+
+        glUniformMatrix4fv(r.o_model, 1, GL_FALSE, glm::value_ptr(model));
+        glUniformMatrix3fv(r.o_normalMat, 1, GL_FALSE, glm::value_ptr(normalMatrix));
+        glUniform3f(r.o_color, shell.color.r, shell.color.g, shell.color.b);
+    };
+
+    glCullFace(GL_FRONT);                       // 只画背面：从外到内
+    for (int i = 0; i < count; ++i)
+    {
+        setupShell(i);
+        glDrawElements(GL_TRIANGLES, r.sphereIndexCount, GL_UNSIGNED_INT, 0);
+    }
+
+    glCullFace(GL_BACK);                        // 只画正面：从内到外
+    for (int i = count - 1; i >= 0; --i)
+    {
+        setupShell(i);
+        glDrawElements(GL_TRIANGLES, r.sphereIndexCount, GL_UNSIGNED_INT, 0);
+    }
+
+    // 状态还原（和 drawOrbitals 末尾同一个理由：漏了 glDepthMask 会时好时坏）
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    glCullFace(GL_BACK);
+    glBindVertexArray(0);
 }
 
 }   // namespace render

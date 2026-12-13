@@ -48,6 +48,29 @@ void drawMoleculeOpaque(const glm::mat4& view, const glm::mat4& projection,
 // 点云阶段：几十万个半透明点（不排序，只关深度写入）
 void drawCloud(const glm::mat4& view, const glm::mat4& projection);
 
+// ============================================================
+//  第 24 天：3D 玻尔模型（核 + 电子壳层）
+//
+//  和点云同样的思路：参数没变就不重建 —— 但这里的「参数」是
+//  (z, charge, 核开关, 壳层开关, 分子尺度) 五个，重建的是一份实例缓冲。
+//
+//  绘制分两趟，顺序和轨道/云一致：
+//      drawAtomSceneSolid  → 不透明（核子 + 电子球），1 次 draw call
+//      drawAtomSceneShells → 半透明（壳层球面），从外到内，每层背面/正面各一趟
+// ============================================================
+
+// 元素/电荷/开关/尺度任一变化才重建几何。
+void syncAtomScene();
+
+// 不透明批次：核子 + 电子。实例化绘制，核与电子合成一次 draw call。
+void drawAtomSceneSolid(const glm::mat4& view, const glm::mat4& projection,
+                        const glm::vec3& lightPos, const glm::vec3& fillLightPos,
+                        const glm::vec3& fillColor);
+
+// 透明批次：电子壳层。必须不写深度，否则前面的壳会挡掉后面的壳。
+void drawAtomSceneShells(const glm::mat4& view, const glm::mat4& projection,
+                         const glm::vec3& lightPos);
+
 // 透明阶段：轨道形状外壳（按瓣心从远到近，每瓣分背面/正面两次画）
 void drawOrbitals(const glm::mat4& view, const glm::mat4& projection,
                   const glm::vec3& lightPos);

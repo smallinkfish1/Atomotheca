@@ -12,6 +12,7 @@
 #include "orbital/cloud.h"
 #include "orbital/element.h"
 #include "orbital/shape.h"
+#include "scene/atom_scene.h"
 #include "ui/energy_diagram.h"
 #include "ui/periodic_table.h"
 
@@ -37,6 +38,7 @@ void printHelp()
         << "用法: molecule_viewer [分子文件] [--dump <元素符号>]\n"
         << "                      [--dump-table] [--dump-levels <元素符号>]\n"
         << "                      [--dump-shells <元素符号> [电荷]]\n"
+        << "                      [--dump-atom3d <元素符号> [电荷]]\n"
         << "                      [--dump-orbital [形状]]\n"
         << "                      [--dump-cloud [n+形状]]\n\n"
         << "  [分子文件]   支持 .mol (V2000) 和 .pdb\n"
@@ -57,6 +59,12 @@ void printHelp()
         << "                 也是第 24 天 3D 壳层的同一份数据。\n"
         << "                 电荷省略时为中性原子。\n"
         << "                 例: --dump-shells Fe   --dump-shells Fe 2   --dump-shells O -2\n\n"
+        << "  --dump-atom3d <符号> [电荷]\n"
+        << "                 打印 3D 原子模型（核 + 电子壳层）的构建结果：核子数、\n"
+        << "                 核半径、每层半径与电子数、以及两个批次各自的 draw call 数。\n"
+        << "                 半径以「最外层壳半径 = 1」为单位。这是 --dump-shells 的\n"
+        << "                 3D 版：壳层电子数必须与它逐字相同（同一个聚合函数）。\n"
+        << "                 例: --dump-atom3d Fe   --dump-atom3d O -2\n\n"
         << "  --dump-orbital [形状]  打印轨道网格的自检结果与 ASCII 剖面。\n"
         << "                 形状可取 s / px / py / pz /\n"
         << "                          dxy / dyz / dxz / dx2y2 / dz2，省略则九个全打。\n"
@@ -81,6 +89,10 @@ void printHelp()
         << "  O            显示 / 隐藏轨道形状（s / p / d）\n"
         << "  C            显示 / 隐藏电子云（概率密度点云）\n"
         << "  V            切换原子视图 2D（玻尔壳层）/ 3D\n"
+        << "  A            显示 / 隐藏 3D 原子模型（核 + 电子壳层）\n"
+        << "  N            显示 / 隐藏原子模型里的核子\n"
+        << "  E            显示 / 隐藏原子模型里的电子壳层\n"
+        << "  Ctrl+O       打开分子文件\n"
         << "  + / -        当前原子的电荷 +1 / -1（0 → Fe2+ → Fe3+ …）\n"
         << "  Esc          取消选择；没有选中时退出\n";
 }
@@ -145,6 +157,43 @@ int runDumpCloud(int n, orbital::ShapeKind kind, bool spec,
     return 0;
 }
 
+// 「可选电荷」的解析：只有下一个词确实能读成整数时才吃掉它。
+//
+// 为什么要有这条规则：可选参数在命令行里天生有歧义 —— 下一个词也可能是
+// 分子文件路径。`--dump-shells Fe methane.mol` 必须把 methane.mol 留给后面，
+// 而不是报「电荷写错了」。
+//
+// 电荷是带符号的（O -2），所以首字符除了数字还允许 '+' / '-'。
+// 形如 "+x"、"2.5" 这种「看起来想写电荷」的，标记为 bad 而不是默默忽略：
+// 用户显然是想写电荷，静默丢弃会让他以为程序算错了。
+bool takeOptionalCharge(int argc, char** argv, int& i, int& charge, bool& bad)
+{
+    if (i + 1 >= argc) return false;
+
+    const std::string next = argv[i + 1];
+    if (next.empty()) return false;
+    if (!std::isdigit(static_cast<unsigned char>(next[0])) &&
+        next[0] != '+' && next[0] != '-')
+    {
+        return false;
+    }
+
+    std::size_t used = 0;
+    try
+    {
+        charge = std::stoi(next, &used);
+    }
+    catch (const std::exception&)
+    {
+        bad  = true;
+        used = next.size();
+    }
+    if (used != next.size()) bad = true;
+
+    ++i;
+    return true;
+}
+
 #endif   // !__EMSCRIPTEN__
 
 }   // namespace
@@ -176,6 +225,11 @@ Options parse(int argc, char** argv)
     std::string dumpShellsSymbol;
     int         dumpShellsCharge = 0;
     bool        dumpShellsBadCharge = false;
+
+    // --dump-atom3d <符号> [电荷]（第 24 天）
+    std::string dumpAtomSymbol;
+    int         dumpAtomCharge = 0;
+    bool        dumpAtomBadCharge = false;
 
     for (int i = 1; i < argc; ++i)
     {
@@ -242,28 +296,23 @@ Options parse(int argc, char** argv)
                 return opt;
             }
             dumpShellsSymbol = argv[++i];
+            takeOptionalCharge(argc, argv, i, dumpShellsCharge, dumpShellsBadCharge);
+            continue;
+        }
 
-            if (i + 1 < argc)
+        // --dump-atom3d <符号> [电荷]（第 24 天：核 + 电子壳层的文本版）
+        if (arg == "--dump-atom3d")
+        {
+            if (i + 1 >= argc)
             {
-                const std::string next = argv[i + 1];
-                if (!next.empty() &&
-                    (std::isdigit(static_cast<unsigned char>(next[0])) ||
-                     next[0] == '+' || next[0] == '-'))
-                {
-                    std::size_t used = 0;
-                    try
-                    {
-                        dumpShellsCharge = std::stoi(next, &used);
-                    }
-                    catch (const std::exception&)
-                    {
-                        dumpShellsBadCharge = true;   // 形如 "+x" / "2.5"
-                        used = next.size();
-                    }
-                    if (used != next.size()) dumpShellsBadCharge = true;
-                    ++i;
-                }
+                std::cerr << "[错误] --dump-atom3d 后面要跟元素符号，例如: --dump-atom3d Fe\n"
+                          << "       可选第二个参数是电荷: --dump-atom3d Fe 2\n";
+                opt.exitNow  = true;
+                opt.exitCode = -1;
+                return opt;
             }
+            dumpAtomSymbol = argv[++i];
+            takeOptionalCharge(argc, argv, i, dumpAtomCharge, dumpAtomBadCharge);
             continue;
         }
 
@@ -429,6 +478,49 @@ Options parse(int argc, char** argv)
         }
 
         std::cout << orbital::describeShells(*element, charge);
+        opt.exitCode = 0;
+        return opt;
+    }
+
+    // ---------- --dump-atom3d ----------
+    // 第 24 天：3D 核与壳层的几何在窗口里才看得见，但「几个球、每层多大」
+    // 是纯数据。这份输出同时是验收依据：
+    //   Fe → 56 个核子（26 p + 30 n）、4 层、82 个不透明实例 = 1 次 draw call。
+    if (!dumpAtomSymbol.empty())
+    {
+        opt.exitNow = true;
+        if (!dbOk) { opt.exitCode = -1; return opt; }
+
+        if (dumpAtomBadCharge)
+        {
+            std::cerr << "[错误] 电荷要写成整数，例如: --dump-atom3d Fe 2 / --dump-atom3d O -2\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        const orbital::Element* element = scene::findElementLoose(dumpAtomSymbol);
+        if (element == nullptr)
+        {
+            printUnknownElement(dumpAtomSymbol);
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        if (dumpAtomCharge > element->atomicNumber || dumpAtomCharge < app::MIN_CHARGE)
+        {
+            std::cerr << "[错误] " << element->symbol << " 的电荷 " << dumpAtomCharge
+                      << " 超出范围 [" << app::MIN_CHARGE << ", "
+                      << element->atomicNumber << "]\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        // outerRadius = 1：所有半径都以「最外层壳」为单位，和分子尺度无关，
+        // 这样输出可以逐字比对（不依赖当前加载了哪个分子）。
+        scene::AtomSceneParams params;
+        params.outerRadius = 1.0f;
+
+        std::cout << scene::describeAtomScene(*element, dumpAtomCharge, params);
         opt.exitCode = 0;
         return opt;
     }

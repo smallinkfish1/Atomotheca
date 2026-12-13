@@ -280,6 +280,10 @@ void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom)
     else
         ImGui::TextDisabled("+/- charge (%+d)   V toggles", atom.charge);
 
+    // 第 24 天：3D 侧现在有东西可看了，这里直接把入口写出来 ——
+    // 否则用户切到 3D 只会看到分子，不知道原子模型藏在 A 键后面。
+    ImGui::TextDisabled("A toggles the 3D model (nucleus + shells)");
+
     ImGui::End();
 }
 

@@ -19,6 +19,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <iostream>
 #include <string>
@@ -237,6 +238,56 @@ void drawControlPanel(const orbital::CloudStats& stats)
         }
         ImGui::Spacing();
 
+        // 第 24 天：3D 玻尔模型。默认关闭 —— 启动时该看到的是分子，
+        // 而不是一个把分子顶掉的原子核。要看模型摁 A。
+        ImGui::TextColored(ImVec4(0.55f, 0.80f, 1.0f, 1.0f), "ATOM MODEL (3D)");
+        ImGui::Separator();
+
+        if (g_elements.empty())
+        {
+            ImGui::BeginDisabled();
+            ImGui::Checkbox("Show 3D atom model  (A)", &g_atom.showAtom3D);
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::TextDisabled("no data");
+        }
+        else
+        {
+            ImGui::Checkbox("Show 3D atom model  (A)", &g_atom.showAtom3D);
+
+            if (g_atom.showAtom3D)
+            {
+                // 核与壳层分开开关：数电子时核很碍事，看核时壳层反光。
+                if (ImGui::Checkbox("Nucleus      (N)", &g_atom.showNucleus))
+                {
+                    // 两个都关掉就什么都不剩了，至少留一个
+                    if (!g_atom.showNucleus && !g_atom.showShells)
+                        g_atom.showShells = true;
+                }
+                ImGui::SameLine();
+                if (ImGui::Checkbox("Shells  (E)", &g_atom.showShells))
+                {
+                    if (!g_atom.showNucleus && !g_atom.showShells)
+                        g_atom.showNucleus = true;
+                }
+
+                // 一行摘要：和 --dump-atom3d 打的是同一份数
+                if (const orbital::Element* el = g_elements.findByZ(g_atom.z))
+                {
+                    const std::array<int, 8> shells =
+                        orbital::electronsByShell(el->makeIon(g_atom.charge).subshells);
+                    ImGui::TextDisabled("%s   %d p + %d n   shells %s",
+                                        orbital::ionLabel(el->symbol, g_atom.charge).c_str(),
+                                        el->atomicNumber, el->neutronCount,
+                                        orbital::formatShells(shells).c_str());
+                }
+
+                if (g_atom.view != app::ViewMode::Atom3D)
+                    ImGui::TextDisabled("press V to switch to the 3D view");
+            }
+        }
+        ImGui::Spacing();
+
         // 第 18 天：轨道形状。放在控制面板里而不是新开窗口——
         // 屏幕上已经有面板 + 周期表 + 能级图，再加窗口只会互相遮挡。
         drawOrbitalControls(g_orbital);
@@ -300,20 +351,50 @@ void drawControlPanel(const orbital::CloudStats& stats)
 
         ImGui::Spacing();
         ImGui::Separator();
-        ImGui::TextDisabled("Drag LMB  : rotate view");
-        ImGui::TextDisabled("Click     : select atom");
-        ImGui::TextDisabled("Shift+Clk : add 2nd atom");
-        ImGui::TextDisabled("Scroll    : zoom");
+
+        // 键位说明。做成两列表格而不是一串 TextDisabled：
+        // 键名和动作对齐之后，一眼就能找到「那个键是干嘛的」；
+        // 之前排成一列时，加了三个键（A/N/E）就彻底读不下去了。
+        if (ImGui::CollapsingHeader("KEYBOARD & MOUSE", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            const auto row = [](const char* keys, const char* what)
+            {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextDisabled("%s", keys);
+                ImGui::TableNextColumn();
+                ImGui::TextDisabled("%s", what);
+            };
+
+            if (ImGui::BeginTable("##keys", 2, ImGuiTableFlags_SizingFixedFit))
+            {
+                ImGui::TableSetupColumn("key",    ImGuiTableColumnFlags_WidthFixed, 78.0f);
+                ImGui::TableSetupColumn("action", ImGuiTableColumnFlags_WidthStretch);
+
+                row("Drag LMB",   "rotate view");
+                row("Click",      "select atom");
+                row("Shift+Click", "add a 2nd atom");
+                row("Scroll",     "zoom");
+                row("Esc",        "clear selection / quit");
+                row("Space",      "ball-and-stick / space-filling");
+                row("Tab",        "show / hide this panel");
+                row("P",          "periodic table");
+                row("L",          "energy levels");
+                row("O",          "orbital shape (s / p / d)");
+                row("C",          "electron cloud");
+                row("V",          "2D / 3D atom view");
+                row("A",          "3D atom model (nucleus + shells)");
+                row("N",          "nucleus only");
+                row("E",          "electron shells only");
+                row("+ / -",      "ion charge +1 / -1");
 #ifndef __EMSCRIPTEN__
-        ImGui::TextDisabled("Ctrl+O    : open file");
-        ImGui::TextDisabled("Drop file : open molecule");
+                row("Ctrl+O",     "open file");
+                row("Drop file",  "open molecule");
 #endif
-        ImGui::TextDisabled("Space     : switch model");
-        ImGui::TextDisabled("Tab       : show / hide panel");
-        ImGui::TextDisabled("P         : periodic table");
-        ImGui::TextDisabled("L         : energy levels");
-        ImGui::TextDisabled("O         : orbital shape (s / p / d)");
-        ImGui::TextDisabled("Esc       : clear selection");
+
+                ImGui::EndTable();
+            }
+        }
     }
     ImGui::End();
 }

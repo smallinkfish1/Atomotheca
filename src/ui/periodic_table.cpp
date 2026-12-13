@@ -320,6 +320,11 @@ void drawPeriodicTable(const orbital::ElementDatabase& db,
     const std::array<int, 8> shells = orbital::electronsByShell(ion.subshells);
     ImGui::Text("shells  %s", orbital::formatShells(shells).c_str());
 
+    // 键位就写在这里：选完元素之后最想做的三件事（看 2D、看 3D 核、换电价）
+    ImGui::Separator();
+    ImGui::TextDisabled("V  2D / 3D view        A  3D atom model");
+    ImGui::TextDisabled("+/-  change charge     N / E  nucleus / shells");
+
     ImGui::End();
 }
 

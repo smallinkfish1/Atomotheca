@@ -68,6 +68,11 @@
 | §14 / §17 | 「D56 打 `v1.1.0`，Release 附带 wasm 包」 | 网页版改成**独立 workflow `web.yml` + 独立 tag `web-v*`**，日常 Release 不带 wasm；Web 只做完整版，构建走可选开关 | §0.1 表 2（用户 2026-12-12 晚补充） |
 | D22 做法 3 / 验收 4 | 元素级 `ionicRadiusPm` 标量；用 `--dump-table` 加列确认字段齐全 | **半径合并进 `commonIons[].radiusPm`**（多价态时标量说不清取哪个）；字段齐全改用**必填校验**证明，不动 `--dump-table` 的回归基线 | D22 实施时发现标量与逐离子半径是同一份数据的两个来源 |
 | §12 / D23 | `AtomState { z, charge, view, orbital, cloud }` | **只装 `z / charge / view`**；轨道与点云的形状选择器留在各自面板（`orbital`/`cloud` 是「看哪个轨道」，不是「看哪个原子」），并新增 `--dump-shells` | D23 实施时判定：搬 `CloudState` 等于重写第 20 天的重采样链路，收益只是一个结构体 |
+| D24 涉及 / §11 目录树 | 新建 `scene/draw_item.h`（`MeshId` / `DrawItem` / `DrawLayer`） | **推迟到 D25**：今天核与电子都是球，只有一个 mesh 种类；`scene/atom_scene` 直接吐 `SphereInstance` / `ShellInstance` | 只写一种情况的抽象必然要重写，等离子场景（球 + 晶格线框）出现再抽 |
+| D24 做法 3 | 壳层球面 `alpha = 0.12` | **0.04**，并把 Fresnel 边缘提亮抽成 `rimStrength` uniform（轨道 0.55 / 壳层 0.45） | 同心壳层每像素最多叠 8 个面：`1−0.88^8 ≈ 0.64`，整颗原子变一颗灰球（第一版截图即如此） |
+| D24 涉及 | `data/nucleus_layout` 与 `atom_scene` 二选一 | **两个都要**：格点数学进 `data/`（不 include glm），实例化几何进 `scene/` | 前者能被将来的 headless 测试直接用；后者要 glm 的矩阵/向量 |
+| D24 验收 4 | 「只验 draw call 数与顶点数」 | 增加 `--dump-atom3d <符号> [电荷]`：核子数、核半径、每层半径、两批 draw call 全部可逐字核对 | 「数出 56 个球」不能靠肉眼；和 `--dump-shells` 同一条思路 |
+| D23 备注 / §11 | `scene::moleculeHiddenForOrbitals()` | 改名 **`scene::moleculeHidden()`**，条件加上「原子模型开启」 | 第三个隐藏原因出现后旧名字开始撒谎；拾取/标签/渲染必须共用同一个判断 |
 
 ---
 

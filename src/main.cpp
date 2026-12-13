@@ -42,6 +42,7 @@
 #include "app/scene.h"
 #include "path_utils.h"
 #include "render/renderer.h"
+#include "ui/atom_view_2d.h"
 #include "ui/control_panel.h"
 #include "ui/energy_diagram.h"
 #include "ui/periodic_table.h"
@@ -114,16 +115,22 @@ static void renderFrame()
         ui::drawControlPanel(render::cloudStats());
 
     // 第 16 天：周期表是独立窗口，跟控制面板的显隐互不影响
-    ui::drawPeriodicTable(g_elements, g_periodic);
+    ui::drawPeriodicTable(g_elements, g_atom, g_periodic);
 
     // 第 17 天：能级图跟着周期表的选择走（同一个元素、同一个离子）。
-    // 把「看什么」只存在 g_periodic 一处，两个面板就不会各说各话。
+    // 第 23 天起「看什么」只有 g_atom 一处，三个面板都不会各说各话。
     if (g_energy.visible && !g_elements.empty())
     {
-        if (const orbital::Element* current = g_elements.findByZ(g_periodic.selectedZ))
+        if (const orbital::Element* current = g_elements.findByZ(g_atom.z))
             ui::drawEnergyDiagram(g_elements, current->atomicNumber,
-                                  g_periodic.selectedCharge(*current), g_energy);
+                                  g_atom.charge, g_energy);
     }
+
+    // 第 23 天：2D 玻尔视图。
+    // 注意这一行是切 2D/3D 时唯一的动作 —— 没有 render:: 调用、没有网格重建，
+    // 所以「切换前后显存占用不变」是结构上成立的，不靠测试去守。
+    if (g_atom.view == app::ViewMode::Atom2D)
+        ui::drawAtomView2D(g_elements, g_atom);
 
     // 第 20 天：电子云只在参数变化时重采样。
     // 比对四个标量（n / 角向 / 点数 / 种子）就够了，不是比整块点坐标 ——

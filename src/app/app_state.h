@@ -12,6 +12,7 @@
 
 #pragma once
 
+#include "app/atom_state.h"
 #include "molecule.h"
 #include "orbital/cloud.h"
 #include "orbital/element.h"
@@ -87,8 +88,15 @@ inline orbital::ElementDatabase g_elements;
 
 // ==================== 面板状态 ====================
 // 每个面板自己的状态归自己，不塞进 UiState —— 那里放的是分子显示相关的东西。
-// 能级图不自己记「看哪个元素」：那是 g_periodic.selectedZ 的职责，
-// 两个面板共用一个选择，比各自维护一份再想办法同步要可靠。
+//
+// 但「现在在看哪个原子」不归面板：那是下面 g_atom 的唯一职责。
+// 第 23 天之前它散在 PeriodicTableState::selectedZ / ionIndex 里，
+// 再被能级图和 2D 视图各自换算一遍，端口一多就不一致。
+
+// 当前原子：原子序数 + 离子电荷 + 2D/3D 视图模式。
+// 键盘 +/- 改电荷、周期表点格子换元素、V 切视图，全部只写这一个对象。
+inline app::AtomState g_atom;
+
 inline ui::PeriodicTableState g_periodic;
 inline ui::EnergyDiagramState g_energy;
 

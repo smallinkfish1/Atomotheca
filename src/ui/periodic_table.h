@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "app/atom_state.h"
 #include "orbital/element.h"
 
 namespace ui
@@ -15,25 +16,21 @@ namespace ui
 
 // 周期表面板的跨帧状态。
 //
-// 为什么单独开一个结构体，而不是继续往 main.cpp 加全局变量？
-//   面板要记住「现在看哪个元素、看它的哪个离子」，这两件事只属于 UI，
-//   放进 main.cpp 的全局变量里会让依赖继续变乱（第 20 天拆分时要还债）。
+// 第 23 天起这里【只剩一个开关】：看哪个元素、哪个离子全部搬进了
+// app::AtomState。以前 selectedZ / ionIndex 存在这里，再被能级图和
+// 2D 视图各自换算一遍 —— 「谁在算什么」散在三个文件里，正是技术债 T2。
 struct PeriodicTableState
 {
-    bool visible   = true;   // 面板是否显示（P 键切换）
-    int  selectedZ = 8;      // 选中的原子序数，默认氧，和 --dump 的示例一致
-    int  ionIndex  = 0;      // 0 = 中性原子；1..n 依次对应 commonIons[i-1]
-
-    // 当前选中的电荷：0 = 中性原子，否则取 commonIons[ionIndex-1] 的 charge。
-    //
-    // 能级图要跟着「现在看哪个元素的哪个离子」走，所以把这次换算放在状态自己身上。
-    // 否则 main.cpp 得知道 ionIndex 是 1-based、还得自己判越界 —— 那是把内部表示漏出去。
-    int selectedCharge(const orbital::Element& e) const;
+    bool visible = true;   // 面板是否显示（P 键切换）
 };
 
 // 绘制周期表窗口（网格 + 选中元素详情）。
-// 数据库为空时只显示一行提示，不会崩，也不影响分子查看器。
-void drawPeriodicTable(const orbital::ElementDatabase& db, PeriodicTableState& state);
+//
+// atom 传引用：点格子写 atom.select(z)，点离子按钮写 atom.charge。
+// 面板自己不保存「选了什么」——它只是 AtomState 的编辑界面。
+void drawPeriodicTable(const orbital::ElementDatabase& db,
+                       app::AtomState& atom,
+                       PeriodicTableState& state);
 
 // 以 ASCII 把周期表打到标准输出（--dump-table 用）。
 //

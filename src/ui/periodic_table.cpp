@@ -68,9 +68,6 @@ int maxPeriod(const orbital::ElementDatabase& db)
     return period;
 }
 
-// 离子按钮的文字：H+ / Fe2+ / O2-
-// 和 orbital::Ion::label() 规则一致，但这里不构造整个离子排布 ——
-// 按钮只需要一个字符串，没必要为它算一遍电子。
 // 底色是 CPK 配色，深浅不一（H 接近白色、C 是深灰）。
 // 文字颜色按亮度反转，否则白底白字会看不见。
 ImU32 inkOn(const std::array<float, 3>& c)
@@ -83,21 +80,11 @@ ImU32 inkOn(const std::array<float, 3>& c)
 } // namespace
 
 // ============================================================
-//  状态
-// ============================================================
-int PeriodicTableState::selectedCharge(const orbital::Element& e) const
-{
-    // ionIndex 是面板内部的下标：0 表示中性，1..n 映射到 commonIons[0..n-1]。
-    // 数据换过、ionIndex 越界时退回中性，不让调用方拿到一个凭空来的电荷。
-    if (ionIndex <= 0 || ionIndex > static_cast<int>(e.commonIons.size()))
-        return 0;
-    return e.commonIons[static_cast<std::size_t>(ionIndex - 1)].charge;
-}
-
-// ============================================================
 //  窗口
 // ============================================================
-void drawPeriodicTable(const orbital::ElementDatabase& db, PeriodicTableState& state)
+void drawPeriodicTable(const orbital::ElementDatabase& db,
+                       app::AtomState& atom,
+                       PeriodicTableState& state)
 {
     if (!state.visible) return;
 
@@ -200,13 +187,10 @@ void drawPeriodicTable(const orbital::ElementDatabase& db, PeriodicTableState& s
             const ImVec2 a      = ImGui::GetItemRectMin();
             const ImVec2 b      = ImGui::GetItemRectMax();
             const bool   hovered = ImGui::IsItemHovered();
-            const bool   isSel   = (el->atomicNumber == state.selectedZ);
+            const bool   isSel   = (el->atomicNumber == atom.z);
 
             if (ImGui::IsItemClicked())
-            {
-                state.selectedZ = el->atomicNumber;
-                state.ionIndex  = 0;   // 换元素时回到中性原子
-            }
+                atom.select(el->atomicNumber);   // 换元素 → 电荷自动回中性
 
             // 底色：CPK 配色，选中时最实、悬停次之、平时最淡
             const std::array<float, 3>& c = el->cpkColor;
@@ -250,7 +234,7 @@ void drawPeriodicTable(const orbital::ElementDatabase& db, PeriodicTableState& s
     // ---------- 选中元素详情 ----------
     ImGui::Separator();
 
-    const orbital::Element* sel = db.findByZ(state.selectedZ);
+    const orbital::Element* sel = db.findByZ(atom.z);
     if (sel == nullptr)                    // 数据文件换过、Z 失效时兜底
         sel = &db.elements().front();
 
@@ -262,10 +246,28 @@ void drawPeriodicTable(const orbital::ElementDatabase& db, PeriodicTableState& s
                 sel->category.c_str());
     ImGui::Spacing();
 
-    // 离子按钮：第 0 个是中性的（Atom），后面按 JSON 里 commonIons 的顺序
+    // 离子按钮：第 0 个是中性的（Atom），后面按 JSON 里 commonIons 的顺序。
+    //
+    // 高亮哪个由 atom.charge 反查得到，而不是另存一个 ionIndex ——
+    // 键盘 +/- 改电荷时按钮才会跟着动。电荷不是登记过的离子（比如 Fe⁺）时
+    // 一个按钮都不亮，这是诚实的：此刻看的确实不是这些常见离子。
     const int ionCount = static_cast<int>(sel->commonIons.size());
-    if (state.ionIndex < 0 || state.ionIndex > ionCount)
-        state.ionIndex = 0;
+    int current = -1;
+    if (atom.charge == 0)
+    {
+        current = 0;
+    }
+    else
+    {
+        for (int i = 0; i < ionCount; ++i)
+        {
+            if (sel->commonIons[static_cast<std::size_t>(i)].charge == atom.charge)
+            {
+                current = i + 1;
+                break;
+            }
+        }
+    }
 
     for (int i = 0; i <= ionCount; ++i)
     {
@@ -273,37 +275,50 @@ void drawPeriodicTable(const orbital::ElementDatabase& db, PeriodicTableState& s
         const std::string label = (i == 0)
             ? std::string("Atom")
             : orbital::ionLabel(sel->symbol, sel->commonIons[static_cast<std::size_t>(i - 1)].charge);
-        ImGui::RadioButton(label.c_str(), &state.ionIndex, i);
+        if (ImGui::RadioButton(label.c_str(), i == current))
+        {
+            atom.charge = (i == 0)
+                ? 0
+                : sel->commonIons[static_cast<std::size_t>(i - 1)].charge;
+        }
     }
 
     ImGui::Spacing();
 
-    if (state.ionIndex == 0)
+    // 中性原子和离子走同一条路：makeIon(0) 原样返回中性排布。
+    // 分成两条分支写过一次，结果「中性」那条漏了离子半径的显示规则 ——
+    // 同一件事写两遍就会这样。
+    const orbital::Ion ion = sel->makeIon(atom.charge);
+    if (atom.charge == 0)
     {
-        ImGui::Text("electrons %d", sel->electronCount());
-        ImGui::TextWrapped("%s", sel->configString().c_str());
+        ImGui::Text("electrons %d", ion.electronCount());
+    }
+    else
+    {
+        // 中性原子不显示 "charge +0" —— 那会让读者以为「+0」是个特殊状态
+        ImGui::Text("electrons %d    charge %+d", ion.electronCount(), ion.charge);
+    }
+    ImGui::TextWrapped("%s", ion.configString().c_str());
 
-        // 填充次序和书写顺序不同时才多打一行，否则读者会以为算错了
+    // 填充次序和书写顺序不同时才多打一行，否则读者会以为算错了
+    if (atom.charge == 0)
+    {
         const std::string fill = orbital::formatConfigOrdered(sel->energyOrderedSubshells());
         if (fill != sel->configString())
             ImGui::TextDisabled("fill order  %s", fill.c_str());
     }
-    else
-    {
-        // makeIon 每次返回一个新的 vector。这里只在「选中离子」时算一次，
-        // 量级只有几十字节，属于 UI 面板的正常开销；
-        // 铁律 3 禁止动态分配针对的是 3D 渲染循环，不是这种一次性小对象。
-        const orbital::IonInfo& info =
-            sel->commonIons[static_cast<std::size_t>(state.ionIndex - 1)];
-        const orbital::Ion ion = sel->makeIon(info.charge);
-        ImGui::Text("electrons %d    charge %+d", ion.electronCount(), ion.charge);
-        ImGui::TextWrapped("%s", ion.configString().c_str());
 
-        // 半径 0 表示「六配位下没有可靠值」，此时不显示 ——
-        // 打「0 pm」比留空更糟，读者会以为这个离子小到没有体积。
-        if (info.radiusPm > 0.0)
-            ImGui::Text("ionic radius  %g pm   (Shannon 1976, CN=6)", info.radiusPm);
+    // 半径 0 表示「六配位下没有可靠值」，此时不显示 ——
+    // 打「0 pm」比留空更糟，读者会以为这个离子小到没有体积。
+    if (const orbital::IonInfo* info = atom.registeredIon(*sel))
+    {
+        if (info->radiusPm > 0.0)
+            ImGui::Text("ionic radius  %g pm   (Shannon 1976, CN=6)", info->radiusPm);
     }
+
+    // 壳层分布：和 2D 视图、3D 壳层、--dump-shells 是同一个聚合函数
+    const std::array<int, 8> shells = orbital::electronsByShell(ion.subshells);
+    ImGui::Text("shells  %s", orbital::formatShells(shells).c_str());
 
     ImGui::End();
 }

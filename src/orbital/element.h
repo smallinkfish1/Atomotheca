@@ -76,6 +76,12 @@ std::vector<std::pair<int, int>> energySequence();
 // ============================================================
 //  离子
 // ============================================================
+// 离子的显示名：("Fe", +2) → "Fe2+"；("H", +1) → "H+"（电荷绝对值是 1 时不写数字）。
+// 独立成自由函数是因为「只有符号和电荷、还没有亚层」的场合也要拼名字 ——
+// 比如校验 JSON 里的电价时，此刻 makeIon() 还没算出排布。
+// 声明必须放在 Ion 之前：Ion::label() 在类内直接转调它。
+std::string ionLabel(const std::string& symbol, int charge);
+
 struct Ion
 {
     int charge = 0;                        // +2 = 失去 2 个电子；-2 = 得到 2 个
@@ -83,7 +89,20 @@ struct Ion
 
     int         electronCount() const { return countElectrons(subshells); }
     std::string configString()  const { return formatConfig(subshells); }
-    std::string label(const std::string& symbol) const;   // "Fe2+" / "O2-"
+    std::string label(const std::string& symbol) const { return ionLabel(symbol, charge); }
+};
+
+// ============================================================
+//  常见离子（数据记录）
+// ============================================================
+// 一条记录 = 「这个元素会形成哪个价态的简单离子、它多大、中文叫什么」。
+// 半径用 double 而不是 int：Shannon 表里 Al3+ 53.5、Fe3+ 64.5 这类半数真实存在，
+// 用 int 就得在 64 和 65 之间选一个，而任何选择都是编造。
+struct IonInfo
+{
+    int         charge   = 0;      // 电价：+2 = 失 2 个电子，-1 = 得 1 个
+    double      radiusPm = 0.0;    // Shannon 1976 六配位高自旋半径（pm）；0 = 该价态无可靠值
+    std::string nameZh;            // 中文名，如「亚铁离子」；UI 暂无中文字体，数据先存着
 };
 
 // ============================================================
@@ -95,17 +114,22 @@ struct Element
     std::string name;          // 英文名，如 "Iron"
     std::string nameZh;        // 中文名，如 "铁"（数据层先存着，UI 暂无中文字体）
     int    atomicNumber = 0;   // 原子序数 Z = 质子数 = 中性原子电子数
+    int    neutronCount = 0;   // 最常见同位素的中子数（= 质量数 − Z），不是按原子量四舍五入
     double atomicMass   = 0.0; // 相对原子质量
     int    period       = 0;   // 周期（第几行）
     int    group        = 0;   // 族（第几列），1..18
     std::string category;      // "nonmetal" / "noble-gas" / ...
+    std::string block;         // "s" / "p" / "d" / "f"：由最后被填充的亚层决定
     std::array<float, 3> cpkColor {{ 1.0f, 1.0f, 1.0f }};
 
     std::vector<Subshell> subshells;         // 中性原子，书写顺序
-    std::vector<int>      commonIonCharges;  // 常见离子电荷，如 Fe → {2, 3}
+    std::vector<IonInfo>  commonIons;        // 常见离子，如 Fe → {Fe2+ 78pm, Fe3+ 64.5pm}
 
     int         electronCount() const { return countElectrons(subshells); }
     std::string configString()  const { return formatConfig(subshells); }
+
+    // 质量数 A = 质子数 + 中子数。3D 原子核的球数直接用它（D24）。
+    int massNumber() const { return atomicNumber + neutronCount; }
 
     // 能级顺序的副本，第 17 天画能级图用
     std::vector<Subshell> energyOrderedSubshells() const { return sortByEnergy(subshells); }

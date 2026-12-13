@@ -1,7 +1,13 @@
 {
   "_comment": "Atomotheca 元素数据库。所有化学数据只允许出现在这里，C++ 代码里禁止硬编码。",
-  "version": "1.0",
-  "source": "IUPAC 2021 原子量；电子排布按 Aufbau 原理 + 洪特规则；CPK 配色取 Jmol 方案",
+  "version": "1.1",
+  "source": "IUPAC 2021 原子量；电子排布按 Aufbau 原理 + 洪特规则；CPK 配色取 Jmol 方案；离子半径取 Shannon 1976（R. D. Shannon, Acta Cryst. A32, 751）",
+  "_fieldNotes": {
+    "neutronCount": "最常见同位素的中子数 = 质量数 − 原子序数，不是按原子量四舍五入。Fe 取 Fe-56（丰度 91.75%）→ 56 − 26 = 30。",
+    "block": "由最后被填充的亚层决定（s/p/d/f）。写死在数据里而不在代码里推算，因为 Cr(3d5 4s1)、Cu(3d10 4s1) 这类排布例外会让推算出错。",
+    "commonIons[].radiusPm": "Shannon 1976 六配位（CN=6）高自旋离子半径，单位 pm。0 表示该价态在六配位下没有可靠值（通常只以含氧酸根形式存在，如 CrO4^2-、MnO4^-），不是漏填。",
+    "commonIons[].nameZh": "离子中文名。同一元素有多个价态时用罗马数字区分，如 钛离子(Ⅲ) / 钛离子(Ⅳ)。"
+  },
   "elements": [
     {
       "symbol": "H",
@@ -9,12 +15,17 @@
       "nameZh": "氢",
       "atomicNumber": 1,
       "atomicMass": 1.008,
+      "neutronCount": 0,
       "period": 1,
       "group": 1,
       "category": "nonmetal",
       "cpkColor": [0.96, 0.96, 0.96],
+      "block": "s",
       "subshells": [ { "n": 1, "l": 0, "e": 1 } ],
-      "commonIons": [1, -1]
+      "commonIons": [
+        { "charge": 1, "radiusPm": 0, "nameZh": "氢离子" },
+        { "charge": -1, "radiusPm": 154, "nameZh": "氢负离子" }
+      ]
     },
     {
       "symbol": "He",
@@ -22,10 +33,12 @@
       "nameZh": "氦",
       "atomicNumber": 2,
       "atomicMass": 4.0026,
+      "neutronCount": 2,
       "period": 1,
       "group": 18,
       "category": "noble-gas",
       "cpkColor": [0.85, 1.00, 1.00],
+      "block": "s",
       "subshells": [ { "n": 1, "l": 0, "e": 2 } ],
       "commonIons": []
     },
@@ -35,12 +48,16 @@
       "nameZh": "锂",
       "atomicNumber": 3,
       "atomicMass": 6.94,
+      "neutronCount": 4,
       "period": 2,
       "group": 1,
       "category": "alkali-metal",
       "cpkColor": [0.80, 0.50, 1.00],
+      "block": "s",
       "subshells": [ { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 1 } ],
-      "commonIons": [1]
+      "commonIons": [
+        { "charge": 1, "radiusPm": 76, "nameZh": "锂离子" }
+      ]
     },
     {
       "symbol": "Be",
@@ -48,12 +65,16 @@
       "nameZh": "铍",
       "atomicNumber": 4,
       "atomicMass": 9.0122,
+      "neutronCount": 5,
       "period": 2,
       "group": 2,
       "category": "alkaline-earth-metal",
       "cpkColor": [0.76, 1.00, 0.00],
+      "block": "s",
       "subshells": [ { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 } ],
-      "commonIons": [2]
+      "commonIons": [
+        { "charge": 2, "radiusPm": 45, "nameZh": "铍离子" }
+      ]
     },
     {
       "symbol": "B",
@@ -61,12 +82,16 @@
       "nameZh": "硼",
       "atomicNumber": 5,
       "atomicMass": 10.81,
+      "neutronCount": 6,
       "period": 2,
       "group": 13,
       "category": "metalloid",
       "cpkColor": [1.00, 0.71, 0.71],
+      "block": "p",
       "subshells": [ { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 1 } ],
-      "commonIons": [3]
+      "commonIons": [
+        { "charge": 3, "radiusPm": 27, "nameZh": "硼离子" }
+      ]
     },
     {
       "symbol": "C",
@@ -74,10 +99,12 @@
       "nameZh": "碳",
       "atomicNumber": 6,
       "atomicMass": 12.011,
+      "neutronCount": 6,
       "period": 2,
       "group": 14,
       "category": "nonmetal",
       "cpkColor": [0.56, 0.56, 0.56],
+      "block": "p",
       "subshells": [ { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 2 } ],
       "commonIons": []
     },
@@ -87,12 +114,16 @@
       "nameZh": "氮",
       "atomicNumber": 7,
       "atomicMass": 14.007,
+      "neutronCount": 7,
       "period": 2,
       "group": 15,
       "category": "nonmetal",
       "cpkColor": [0.19, 0.31, 0.97],
+      "block": "p",
       "subshells": [ { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 3 } ],
-      "commonIons": [-3]
+      "commonIons": [
+        { "charge": -3, "radiusPm": 146, "nameZh": "氮离子" }
+      ]
     },
     {
       "symbol": "O",
@@ -100,12 +131,16 @@
       "nameZh": "氧",
       "atomicNumber": 8,
       "atomicMass": 15.999,
+      "neutronCount": 8,
       "period": 2,
       "group": 16,
       "category": "nonmetal",
       "cpkColor": [1.00, 0.05, 0.05],
+      "block": "p",
       "subshells": [ { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 4 } ],
-      "commonIons": [-2]
+      "commonIons": [
+        { "charge": -2, "radiusPm": 140, "nameZh": "氧离子" }
+      ]
     },
     {
       "symbol": "F",
@@ -113,12 +148,16 @@
       "nameZh": "氟",
       "atomicNumber": 9,
       "atomicMass": 18.998,
+      "neutronCount": 10,
       "period": 2,
       "group": 17,
       "category": "halogen",
       "cpkColor": [0.56, 0.88, 0.31],
+      "block": "p",
       "subshells": [ { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 5 } ],
-      "commonIons": [-1]
+      "commonIons": [
+        { "charge": -1, "radiusPm": 133, "nameZh": "氟离子" }
+      ]
     },
     {
       "symbol": "Ne",
@@ -126,10 +165,12 @@
       "nameZh": "氖",
       "atomicNumber": 10,
       "atomicMass": 20.180,
+      "neutronCount": 10,
       "period": 2,
       "group": 18,
       "category": "noble-gas",
       "cpkColor": [0.70, 0.89, 0.96],
+      "block": "p",
       "subshells": [ { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 } ],
       "commonIons": []
     },
@@ -139,15 +180,19 @@
       "nameZh": "钠",
       "atomicNumber": 11,
       "atomicMass": 22.990,
+      "neutronCount": 12,
       "period": 3,
       "group": 1,
       "category": "alkali-metal",
       "cpkColor": [0.67, 0.36, 0.95],
+      "block": "s",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 1 }
       ],
-      "commonIons": [1]
+      "commonIons": [
+        { "charge": 1, "radiusPm": 102, "nameZh": "钠离子" }
+      ]
     },
     {
       "symbol": "Mg",
@@ -155,15 +200,19 @@
       "nameZh": "镁",
       "atomicNumber": 12,
       "atomicMass": 24.305,
+      "neutronCount": 12,
       "period": 3,
       "group": 2,
       "category": "alkaline-earth-metal",
       "cpkColor": [0.54, 1.00, 0.00],
+      "block": "s",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }
       ],
-      "commonIons": [2]
+      "commonIons": [
+        { "charge": 2, "radiusPm": 72, "nameZh": "镁离子" }
+      ]
     },
     {
       "symbol": "Al",
@@ -171,15 +220,19 @@
       "nameZh": "铝",
       "atomicNumber": 13,
       "atomicMass": 26.982,
+      "neutronCount": 14,
       "period": 3,
       "group": 13,
       "category": "post-transition-metal",
       "cpkColor": [0.75, 0.65, 0.65],
+      "block": "p",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 1 }
       ],
-      "commonIons": [3]
+      "commonIons": [
+        { "charge": 3, "radiusPm": 53.5, "nameZh": "铝离子" }
+      ]
     },
     {
       "symbol": "Si",
@@ -187,15 +240,19 @@
       "nameZh": "硅",
       "atomicNumber": 14,
       "atomicMass": 28.085,
+      "neutronCount": 14,
       "period": 3,
       "group": 14,
       "category": "metalloid",
       "cpkColor": [0.94, 0.78, 0.63],
+      "block": "p",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 2 }
       ],
-      "commonIons": [4]
+      "commonIons": [
+        { "charge": 4, "radiusPm": 40, "nameZh": "硅离子" }
+      ]
     },
     {
       "symbol": "P",
@@ -203,15 +260,19 @@
       "nameZh": "磷",
       "atomicNumber": 15,
       "atomicMass": 30.974,
+      "neutronCount": 16,
       "period": 3,
       "group": 15,
       "category": "nonmetal",
       "cpkColor": [1.00, 0.50, 0.00],
+      "block": "p",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 3 }
       ],
-      "commonIons": [-3]
+      "commonIons": [
+        { "charge": -3, "radiusPm": 212, "nameZh": "磷离子" }
+      ]
     },
     {
       "symbol": "S",
@@ -219,15 +280,19 @@
       "nameZh": "硫",
       "atomicNumber": 16,
       "atomicMass": 32.06,
+      "neutronCount": 16,
       "period": 3,
       "group": 16,
       "category": "nonmetal",
       "cpkColor": [1.00, 0.78, 0.20],
+      "block": "p",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 4 }
       ],
-      "commonIons": [-2]
+      "commonIons": [
+        { "charge": -2, "radiusPm": 184, "nameZh": "硫离子" }
+      ]
     },
     {
       "symbol": "Cl",
@@ -235,15 +300,19 @@
       "nameZh": "氯",
       "atomicNumber": 17,
       "atomicMass": 35.45,
+      "neutronCount": 18,
       "period": 3,
       "group": 17,
       "category": "halogen",
       "cpkColor": [0.20, 0.90, 0.20],
+      "block": "p",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 5 }
       ],
-      "commonIons": [-1]
+      "commonIons": [
+        { "charge": -1, "radiusPm": 181, "nameZh": "氯离子" }
+      ]
     },
     {
       "symbol": "Ar",
@@ -251,10 +320,12 @@
       "nameZh": "氩",
       "atomicNumber": 18,
       "atomicMass": 39.948,
+      "neutronCount": 22,
       "period": 3,
       "group": 18,
       "category": "noble-gas",
       "cpkColor": [0.50, 0.82, 0.89],
+      "block": "p",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }
@@ -267,16 +338,20 @@
       "nameZh": "钾",
       "atomicNumber": 19,
       "atomicMass": 39.098,
+      "neutronCount": 20,
       "period": 4,
       "group": 1,
       "category": "alkali-metal",
       "cpkColor": [0.56, 0.25, 0.83],
+      "block": "s",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 },
         { "n": 4, "l": 0, "e": 1 }
       ],
-      "commonIons": [1]
+      "commonIons": [
+        { "charge": 1, "radiusPm": 138, "nameZh": "钾离子" }
+      ]
     },
     {
       "symbol": "Ca",
@@ -284,16 +359,20 @@
       "nameZh": "钙",
       "atomicNumber": 20,
       "atomicMass": 40.078,
+      "neutronCount": 20,
       "period": 4,
       "group": 2,
       "category": "alkaline-earth-metal",
       "cpkColor": [0.24, 1.00, 0.00],
+      "block": "s",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 },
         { "n": 4, "l": 0, "e": 2 }
       ],
-      "commonIons": [2]
+      "commonIons": [
+        { "charge": 2, "radiusPm": 100, "nameZh": "钙离子" }
+      ]
     },
     {
       "symbol": "Sc",
@@ -301,16 +380,20 @@
       "nameZh": "钪",
       "atomicNumber": 21,
       "atomicMass": 44.956,
+      "neutronCount": 24,
       "period": 4,
       "group": 3,
       "category": "transition-metal",
       "cpkColor": [0.90, 0.90, 0.90],
+      "block": "d",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 1 },
         { "n": 4, "l": 0, "e": 2 }
       ],
-      "commonIons": [3]
+      "commonIons": [
+        { "charge": 3, "radiusPm": 74.5, "nameZh": "钪离子" }
+      ]
     },
     {
       "symbol": "Ti",
@@ -318,16 +401,21 @@
       "nameZh": "钛",
       "atomicNumber": 22,
       "atomicMass": 47.867,
+      "neutronCount": 26,
       "period": 4,
       "group": 4,
       "category": "transition-metal",
       "cpkColor": [0.75, 0.76, 0.78],
+      "block": "d",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 2 },
         { "n": 4, "l": 0, "e": 2 }
       ],
-      "commonIons": [3, 4]
+      "commonIons": [
+        { "charge": 3, "radiusPm": 67, "nameZh": "钛离子(Ⅲ)" },
+        { "charge": 4, "radiusPm": 60.5, "nameZh": "钛离子(Ⅳ)" }
+      ]
     },
     {
       "symbol": "V",
@@ -335,16 +423,21 @@
       "nameZh": "钒",
       "atomicNumber": 23,
       "atomicMass": 50.942,
+      "neutronCount": 28,
       "period": 4,
       "group": 5,
       "category": "transition-metal",
       "cpkColor": [0.65, 0.65, 0.67],
+      "block": "d",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 3 },
         { "n": 4, "l": 0, "e": 2 }
       ],
-      "commonIons": [3, 5]
+      "commonIons": [
+        { "charge": 3, "radiusPm": 64, "nameZh": "钒离子(Ⅲ)" },
+        { "charge": 5, "radiusPm": 54, "nameZh": "钒离子(Ⅴ)" }
+      ]
     },
     {
       "symbol": "Cr",
@@ -352,16 +445,21 @@
       "nameZh": "铬",
       "atomicNumber": 24,
       "atomicMass": 51.996,
+      "neutronCount": 28,
       "period": 4,
       "group": 6,
       "category": "transition-metal",
       "cpkColor": [0.54, 0.60, 0.78],
+      "block": "d",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 5 },
         { "n": 4, "l": 0, "e": 1 }
       ],
-      "commonIons": [3, 6]
+      "commonIons": [
+        { "charge": 3, "radiusPm": 61.5, "nameZh": "铬离子(Ⅲ)" },
+        { "charge": 6, "radiusPm": 0, "nameZh": "铬离子(Ⅵ)" }
+      ]
     },
     {
       "symbol": "Mn",
@@ -369,16 +467,21 @@
       "nameZh": "锰",
       "atomicNumber": 25,
       "atomicMass": 54.938,
+      "neutronCount": 30,
       "period": 4,
       "group": 7,
       "category": "transition-metal",
       "cpkColor": [0.61, 0.48, 0.78],
+      "block": "d",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 5 },
         { "n": 4, "l": 0, "e": 2 }
       ],
-      "commonIons": [2, 7]
+      "commonIons": [
+        { "charge": 2, "radiusPm": 83, "nameZh": "锰离子(Ⅱ)" },
+        { "charge": 7, "radiusPm": 0, "nameZh": "锰离子(Ⅶ)" }
+      ]
     },
     {
       "symbol": "Fe",
@@ -386,16 +489,21 @@
       "nameZh": "铁",
       "atomicNumber": 26,
       "atomicMass": 55.845,
+      "neutronCount": 30,
       "period": 4,
       "group": 8,
       "category": "transition-metal",
       "cpkColor": [0.88, 0.40, 0.20],
+      "block": "d",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 6 },
         { "n": 4, "l": 0, "e": 2 }
       ],
-      "commonIons": [2, 3]
+      "commonIons": [
+        { "charge": 2, "radiusPm": 78, "nameZh": "亚铁离子" },
+        { "charge": 3, "radiusPm": 64.5, "nameZh": "铁离子" }
+      ]
     },
     {
       "symbol": "Co",
@@ -403,16 +511,21 @@
       "nameZh": "钴",
       "atomicNumber": 27,
       "atomicMass": 58.933,
+      "neutronCount": 32,
       "period": 4,
       "group": 9,
       "category": "transition-metal",
       "cpkColor": [0.94, 0.56, 0.63],
+      "block": "d",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 7 },
         { "n": 4, "l": 0, "e": 2 }
       ],
-      "commonIons": [2, 3]
+      "commonIons": [
+        { "charge": 2, "radiusPm": 74.5, "nameZh": "钴离子(Ⅱ)" },
+        { "charge": 3, "radiusPm": 61, "nameZh": "钴离子(Ⅲ)" }
+      ]
     },
     {
       "symbol": "Ni",
@@ -420,16 +533,20 @@
       "nameZh": "镍",
       "atomicNumber": 28,
       "atomicMass": 58.693,
+      "neutronCount": 30,
       "period": 4,
       "group": 10,
       "category": "transition-metal",
       "cpkColor": [0.31, 0.82, 0.31],
+      "block": "d",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 8 },
         { "n": 4, "l": 0, "e": 2 }
       ],
-      "commonIons": [2]
+      "commonIons": [
+        { "charge": 2, "radiusPm": 69, "nameZh": "镍离子" }
+      ]
     },
     {
       "symbol": "Cu",
@@ -437,16 +554,21 @@
       "nameZh": "铜",
       "atomicNumber": 29,
       "atomicMass": 63.546,
+      "neutronCount": 34,
       "period": 4,
       "group": 11,
       "category": "transition-metal",
       "cpkColor": [0.78, 0.50, 0.20],
+      "block": "d",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 10 },
         { "n": 4, "l": 0, "e": 1 }
       ],
-      "commonIons": [1, 2]
+      "commonIons": [
+        { "charge": 1, "radiusPm": 77, "nameZh": "亚铜离子" },
+        { "charge": 2, "radiusPm": 73, "nameZh": "铜离子" }
+      ]
     },
     {
       "symbol": "Zn",
@@ -454,16 +576,20 @@
       "nameZh": "锌",
       "atomicNumber": 30,
       "atomicMass": 65.380,
+      "neutronCount": 34,
       "period": 4,
       "group": 12,
       "category": "transition-metal",
       "cpkColor": [0.49, 0.50, 0.69],
+      "block": "d",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 10 },
         { "n": 4, "l": 0, "e": 2 }
       ],
-      "commonIons": [2]
+      "commonIons": [
+        { "charge": 2, "radiusPm": 74, "nameZh": "锌离子" }
+      ]
     },
     {
       "symbol": "Ga",
@@ -471,16 +597,20 @@
       "nameZh": "镓",
       "atomicNumber": 31,
       "atomicMass": 69.723,
+      "neutronCount": 38,
       "period": 4,
       "group": 13,
       "category": "post-transition-metal",
       "cpkColor": [0.76, 0.56, 0.56],
+      "block": "p",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 10 },
         { "n": 4, "l": 0, "e": 2 }, { "n": 4, "l": 1, "e": 1 }
       ],
-      "commonIons": [3]
+      "commonIons": [
+        { "charge": 3, "radiusPm": 62, "nameZh": "镓离子" }
+      ]
     },
     {
       "symbol": "Ge",
@@ -488,16 +618,20 @@
       "nameZh": "锗",
       "atomicNumber": 32,
       "atomicMass": 72.630,
+      "neutronCount": 42,
       "period": 4,
       "group": 14,
       "category": "metalloid",
       "cpkColor": [0.40, 0.56, 0.56],
+      "block": "p",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 10 },
         { "n": 4, "l": 0, "e": 2 }, { "n": 4, "l": 1, "e": 2 }
       ],
-      "commonIons": [4]
+      "commonIons": [
+        { "charge": 4, "radiusPm": 53, "nameZh": "锗离子" }
+      ]
     },
     {
       "symbol": "As",
@@ -505,16 +639,22 @@
       "nameZh": "砷",
       "atomicNumber": 33,
       "atomicMass": 74.922,
+      "neutronCount": 42,
       "period": 4,
       "group": 15,
       "category": "metalloid",
       "cpkColor": [0.74, 0.50, 0.89],
+      "block": "p",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 10 },
         { "n": 4, "l": 0, "e": 2 }, { "n": 4, "l": 1, "e": 3 }
       ],
-      "commonIons": [-3, 3, 5]
+      "commonIons": [
+        { "charge": -3, "radiusPm": 222, "nameZh": "砷离子" },
+        { "charge": 3, "radiusPm": 0, "nameZh": "砷离子(Ⅲ)" },
+        { "charge": 5, "radiusPm": 46, "nameZh": "砷离子(Ⅴ)" }
+      ]
     },
     {
       "symbol": "Se",
@@ -522,16 +662,22 @@
       "nameZh": "硒",
       "atomicNumber": 34,
       "atomicMass": 78.971,
+      "neutronCount": 46,
       "period": 4,
       "group": 16,
       "category": "nonmetal",
       "cpkColor": [1.00, 0.63, 0.00],
+      "block": "p",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 10 },
         { "n": 4, "l": 0, "e": 2 }, { "n": 4, "l": 1, "e": 4 }
       ],
-      "commonIons": [-2, 4, 6]
+      "commonIons": [
+        { "charge": -2, "radiusPm": 198, "nameZh": "硒离子" },
+        { "charge": 4, "radiusPm": 50, "nameZh": "硒离子(Ⅳ)" },
+        { "charge": 6, "radiusPm": 0, "nameZh": "硒离子(Ⅵ)" }
+      ]
     },
     {
       "symbol": "Br",
@@ -539,16 +685,20 @@
       "nameZh": "溴",
       "atomicNumber": 35,
       "atomicMass": 79.904,
+      "neutronCount": 44,
       "period": 4,
       "group": 17,
       "category": "halogen",
       "cpkColor": [0.65, 0.16, 0.16],
+      "block": "p",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 10 },
         { "n": 4, "l": 0, "e": 2 }, { "n": 4, "l": 1, "e": 5 }
       ],
-      "commonIons": [-1]
+      "commonIons": [
+        { "charge": -1, "radiusPm": 196, "nameZh": "溴离子" }
+      ]
     },
     {
       "symbol": "Kr",
@@ -556,10 +706,12 @@
       "nameZh": "氪",
       "atomicNumber": 36,
       "atomicMass": 83.798,
+      "neutronCount": 48,
       "period": 4,
       "group": 18,
       "category": "noble-gas",
       "cpkColor": [0.36, 0.72, 0.82],
+      "block": "p",
       "subshells": [
         { "n": 1, "l": 0, "e": 2 }, { "n": 2, "l": 0, "e": 2 }, { "n": 2, "l": 1, "e": 6 },
         { "n": 3, "l": 0, "e": 2 }, { "n": 3, "l": 1, "e": 6 }, { "n": 3, "l": 2, "e": 10 },

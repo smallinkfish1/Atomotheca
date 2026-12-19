@@ -25,6 +25,10 @@ bool loadElementDatabase(std::string* error);
 // 不做完整的忽略大小写比较：元素符号只有 1–2 个字母，首字母大写 + 其余小写就够了。
 const orbital::Element* findElementLoose(const std::string& symbol);
 
+// ---------- Crystal database（assets/data/crystals/index.json）----------
+// 第 25 天：只读清单里列出的晶体，不扫目录（顺序确定，Web 上也不依赖 fs 遍历）。
+bool loadCrystalDatabase(std::string* error);
+
 // ---------- 分子 ----------
 // 解析失败时不会破坏当前正在显示的分子的任何状态（先解析到临时对象）。
 bool loadMoleculeFile(const std::string& path);
@@ -47,8 +51,8 @@ glm::vec3 atomWorldPos(const Atom& atom);
 
 bool isSelected(int idx);
 
-// 分子现在被三处「看别的物体」的功能临时隐藏：
-//   轨道形状外壳 / 电子云 / 第 24 天的 3D 原子模型。
+// 分子现在被四处「看别的物体」的功能临时隐藏：
+//   轨道形状外壳 / 电子云 / 第 24 天的 3D 原子模型 / 第 25 天的离子晶体。
 // 判断条件必须只有一份：拾取、标签、不透明渲染三处各写一遍，
 // 早晚会出现「画面上没有原子、却能选中它」这种前后不一致的状态。
 bool moleculeHidden();

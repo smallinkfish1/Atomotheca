@@ -32,6 +32,19 @@ bool loadElementDatabase(std::string* error)
     return g_elements.loadFromFile(path, error);
 }
 
+bool loadCrystalDatabase(std::string* error)
+{
+    const std::string path =
+        pathutil::resolveResource("assets/data/crystals/index.json");
+    if (path.empty())
+    {
+        *error = "找不到 assets/data/crystals/index.json"
+                 "（已尝试：工作目录 / 可执行文件目录 / 可执行文件上级目录）";
+        return false;
+    }
+    return g_crystals.loadFromIndex(path, error);
+}
+
 const orbital::Element* findElementLoose(const std::string& symbol)
 {
     const orbital::Element* element = g_elements.find(symbol);
@@ -141,9 +154,11 @@ bool moleculeHidden()
 {
     // 第 24 天加上第三条：3D 原子模型和分子都摆在原点、尺寸同一量级，
     // 同时画只会看到一堆互相穿插的球。切到原子模型就等于「换了个物体在看」。
+    // 第 25 天的离子晶体同理（第四条）。
     return (g_orbital.visible && g_orbital.hideMolecule) ||
            (g_cloud.visible   && g_cloud.hideMolecule) ||
-           g_atom.atomModelActive();
+           g_atom.atomModelActive() ||
+           ionicActive();
 }
 
 glm::mat4 makeBondModel(const glm::vec3& a, const glm::vec3& b)

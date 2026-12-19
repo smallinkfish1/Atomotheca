@@ -144,6 +144,12 @@ static void renderFrame()
     if (atomModel)
         render::syncAtomScene();
 
+    // 第 25 天：离子晶体。同样是「逐帧调用、内部比对」，
+    // 比对 (哪个晶体, 复制次数, 球半径缩放, 目标尺寸) 四个量。
+    const bool ionic = ionicActive();
+    if (ionic)
+        render::syncIonicScene();
+
     // ---------- 相机 ----------
     // 注意：必须放在面板之后。
     // 面板里可能刚加载了新分子（改了 g_radius / g_app.molR），
@@ -181,6 +187,10 @@ static void renderFrame()
     // 壳层透明（跟轨道外壳同一阶段，排在它后面）。
     if (atomModel)
         render::drawAtomSceneSolid(view, projection, lightPos, fillLightPos, fillColor);
+
+    // 第 25 天的离子晶体：全不透明，一批画完（一次 draw call）。
+    if (ionic)
+        render::drawIonicSolid(view, projection, lightPos, fillLightPos, fillColor);
 
     if (g_cloud.visible)
         render::drawCloud(view, projection);
@@ -220,6 +230,10 @@ int main(int argc, char** argv)
     std::string dbError;
     if (!scene::loadElementDatabase(&dbError))
         std::cerr << "[错误] 元素数据库加载失败: " << dbError << std::endl;
+
+    // 第 25 天：晶体清单同理。失败只影响晶体面板，不影响分子查看器。
+    if (!scene::loadCrystalDatabase(&dbError))
+        std::cerr << "[错误] 晶体数据库加载失败: " << dbError << std::endl;
 #else
     const cli::Options opt = cli::parse(argc, argv);
     if (opt.exitNow)

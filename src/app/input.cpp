@@ -232,8 +232,15 @@ void key_callback(GLFWwindow* window, int key, int /*scancode*/, int action, int
         // 第 24 天：3D 玻尔模型总开关。
         // 打开时顺手切到 3D —— 否则在 2D 视图里按 A 什么都不会发生，
         // 用户只会以为按键坏了。关掉时不切视图：关掉一个东西不该把你带走。
-        g_atom.showAtom3D = !g_atom.showAtom3D;
-        if (g_atom.showAtom3D) g_atom.view = app::ViewMode::Atom3D;
+        // 第 25 天起「打开 A」还要把晶体让位，所以走 app_state 里的统一入口。
+        setAtomModelVisible(!g_atom.showAtom3D);
+    }
+    else if (key == GLFW_KEY_I)
+    {
+        // 第 25 天：离子晶体。和 A 互斥（同一个入口里处理）。
+        // 数据没加载成功时按了也不动：否则会出现「面板亮着、画面什么都没有」。
+        if (!g_crystals.empty())
+            setIonicVisible(!g_ionic.visible);
     }
     else if (key == GLFW_KEY_N)
     {

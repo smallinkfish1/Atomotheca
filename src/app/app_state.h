@@ -13,6 +13,8 @@
 #pragma once
 
 #include "app/atom_state.h"
+#include "app/ionic_state.h"
+#include "data/crystal_loader.h"
 #include "molecule.h"
 #include "orbital/cloud.h"
 #include "orbital/element.h"
@@ -97,8 +99,49 @@ inline orbital::ElementDatabase g_elements;
 // 键盘 +/- 改电荷、周期表点格子换元素、V 切视图，全部只写这一个对象。
 inline app::AtomState g_atom;
 
+// 第 25 天：晶体数据库（assets/data/crystals/index.json 里列出的全部晶体）。
+// 和 g_elements 一样，加载失败不影响分子查看器本身，只是晶体面板暂时不可用。
+inline data::CrystalDatabase g_crystals;
+
+// 第 25 天：离子晶体视图（看不看、看哪个、复制几次、球多大）。
+inline app::IonicState g_ionic;
+
 inline ui::PeriodicTableState g_periodic;
 inline ui::EnergyDiagramState g_energy;
+
+// ==================== 「一次只看一个物体」的互斥规则 ====================
+// 分子、3D 原子模型、离子晶体都摆在原点、尺寸同一量级。
+// 同时画的结果是一堆互相穿插的球，谁也看不清。
+//
+// 这三条规则必须只有一份实现：如果按键、面板勾选框、命令行各写一遍，
+// 迟早出现「按 A 打开了原子模型、晶体还亮着」这种半状态。
+//
+// 注意：晶体和原子模型都是「换了个物体在看」，所以互相排斥；
+// 分子不需要显式关闭 —— 它由 scene::moleculeHidden() 统一让位。
+inline bool ionicActive()
+{
+    return g_ionic.visible && !g_crystals.empty();
+}
+
+inline void setIonicVisible(bool on)
+{
+    g_ionic.visible = on;
+    if (on)
+    {
+        g_atom.showAtom3D = false;          // 原子模型让位
+        g_atom.view       = app::ViewMode::Atom3D;   // 2D 玻尔视图里看不到晶体
+    }
+}
+
+inline void setAtomModelVisible(bool on)
+{
+    g_atom.showAtom3D = on;
+    if (on)
+    {
+        g_ionic.visible = false;            // 晶体让位
+        g_atom.view     = app::ViewMode::Atom3D;
+    }
+}
 
 // 轨道形状（|Y| 外壳）与电子云（|ψ|² 点云）并列但互不影响，可以同时开。
 inline ui::OrbitalState g_orbital;
@@ -152,6 +195,12 @@ constexpr float CLOUD_RADIUS_FACTOR = 1.70f;
 // 取 1.05：比分子半径略大一点点。分子半径是「最远原子中心 + 球半径」，
 // 所以壳层正好能把分子整个包住 —— 切到原子模型时不会觉得原子比分子还小。
 constexpr float ATOM_SHELL_FACTOR = 1.05f;
+
+// 第 25 天：离子晶体的包围半径 = 分子半径 × 这个系数。
+// 理由和 ATOM_SHELL_FACTOR 一样：晶体替换了分子在画面上的位置，
+// 尺寸也该差不多，否则一切换就像镜头拉远/拉近了。
+// 注意它只约束「位点中心」的包围半径，离子球半径另外叠加（真实比例）。
+constexpr float CRYSTAL_RADIUS_FACTOR = 1.00f;
 
 // ==================== 相机 ====================
 // 球坐标：yaw 绕 y 轴、pitch 抬降、radius 距离。原点固定看分子中心。

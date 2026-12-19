@@ -71,6 +71,20 @@ void drawAtomSceneSolid(const glm::mat4& view, const glm::mat4& projection,
 void drawAtomSceneShells(const glm::mat4& view, const glm::mat4& projection,
                          const glm::vec3& lightPos);
 
+// ============================================================
+//  第 25 天：离子晶体（NaCl 一类的球堆积）
+//
+//  和原子模型同构：一份实例缓冲 + 共用球网格，1 次 draw call 画完。
+//  离子是不透明的，所以只有一批，画在不透明阶段。
+//  参数（哪个晶体 / 复制几次 / 球多大 / 分子尺度）没变就不重建。
+// ============================================================
+void syncIonicScene();
+
+// 不透明批次：全部离子球。实例数由 syncIonicScene() 决定。
+void drawIonicSolid(const glm::mat4& view, const glm::mat4& projection,
+                    const glm::vec3& lightPos, const glm::vec3& fillLightPos,
+                    const glm::vec3& fillColor);
+
 // 透明阶段：轨道形状外壳（按瓣心从远到近，每瓣分背面/正面两次画）
 void drawOrbitals(const glm::mat4& view, const glm::mat4& projection,
                   const glm::vec3& lightPos);

@@ -19,6 +19,7 @@
 #include "orbital/shape.h"
 #include "path_utils.h"
 #include "scene/atom_scene.h"
+#include "scene/ionic_scene.h"
 #include "shader.h"
 #include "sphere.h"
 
@@ -108,6 +109,22 @@ struct Resources
     bool  atomBuiltShells  = false;
     float atomBuiltRadius  = 0.0f;
 
+    // ---------- 第 25 天：离子晶体 ----------
+    // 和原子模型完全同构：一份实例缓冲 + 共用球网格。
+    // 之所以不共用 atomInstanceVBO，是因为两种场景可能被同时请求
+    // （这一帧勾了晶体、下一帧按 A 切回原子），共用一份缓冲就要
+    // 每帧互相踩；两份 VAO 指向同一个 sphereVBO，显存只多几 KB。
+    unsigned int ionVAO           = 0;
+    unsigned int ionInstanceVBO   = 0;
+    GLsizei      ionInstanceCount = 0;
+
+    scene::IonicScene ionicScene;
+
+    int   ionBuiltCrystal      = -1;    // g_crystals 下标
+    int   ionBuiltRepeat       = -1;
+    float ionBuiltRadiusScale  = -1.0f;
+    float ionBuiltTargetRadius = -1.0f;
+
     // 原子的远→近绘制顺序。放这里当渲染期的暂存缓冲，
     // 每帧 clear + push_back 复用容量，不产生新的分配。
     std::vector<std::pair<float, int>> drawOrder;
@@ -192,18 +209,23 @@ void setupMeshes()
     uploadMesh(r.cylVAO, r.cylVBO, r.cylEBO, cylVerts, cylIdx);
 }
 
-// 第 24 天：核子/电子的实例化 VAO。
+// ============================================================
+//  实例化球的一对 VAO + 实例缓冲
 //
-// 关键点：它**共用** sphereVBO / sphereEBO，不复制网格。
-// VAO 记录的是「哪个缓冲绑在哪个属性上」，所以两个 VAO 指向同一份顶点数据，
-// 一个按普通方式画（分子），一个按实例方式画（核）。
-// 副作用是：sphereVBO 的显存不会被重复占用，改球的分辨率也只改一处。
-void setupAtomVAO()
+//  关键点：它**共用** sphereVBO / sphereEBO，不复制网格。
+//  VAO 记录的是「哪个缓冲绑在哪个属性上」，所以多个 VAO 可以指向同一份顶点数据：
+//  一个按普通方式画（分子），其余按实例方式画（核子/电子、离子）。
+//  副作用是：sphereVBO 的显存不会被重复占用，改球的分辨率也只改一处。
+//
+//  第 25 天从 setupAtomVAO() 里抽出来，因为晶体场景要用同一套绑定 ——
+//  复制一份的话，以后改实例属性布局必须记得改两处。
+// ============================================================
+void setupInstanceVAO(unsigned int& vao, unsigned int& instanceVBO)
 {
     Resources& r = gpu();
 
-    glGenVertexArrays(1, &r.atomVAO);
-    glBindVertexArray(r.atomVAO);
+    glGenVertexArrays(1, &vao);
+    glBindVertexArray(vao);
 
     // 属性 0/1：共用球网格（和 sphereVAO 完全相同的两份指针）
     glBindBuffer(GL_ARRAY_BUFFER, r.sphereVBO);
@@ -218,8 +240,8 @@ void setupAtomVAO()
 
     // 属性 2/3：每实例数据。divisor = 1 表示「每个实例前进一格」，
     // 这是实例化和普通顶点属性唯一的区别。
-    glGenBuffers(1, &r.atomInstanceVBO);
-    glBindBuffer(GL_ARRAY_BUFFER, r.atomInstanceVBO);
+    glGenBuffers(1, &instanceVBO);
+    glBindBuffer(GL_ARRAY_BUFFER, instanceVBO);
 
     glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(scene::SphereInstance),
                           reinterpret_cast<void*>(
@@ -442,7 +464,10 @@ bool init(std::string* error)
         return false;
 
     setupMeshes();
-    setupAtomVAO();        // 依赖 setupMeshes() 建好的 sphereVBO / sphereEBO
+    // 两个实例化批次（核子/电子、离子）依赖 setupMeshes() 建好的 sphereVBO / sphereEBO：
+    // 它们的 VAO 只是「指向同一份球网格 + 各自的实例缓冲」。
+    setupInstanceVAO(gpu().atomVAO, gpu().atomInstanceVBO);
+    setupInstanceVAO(gpu().ionVAO,  gpu().ionInstanceVBO);
     setupOrbitalMeshes();
     return true;
 }
@@ -475,6 +500,13 @@ void shutdown()
     r.atomVAO         = 0;
     r.atomInstanceVBO = 0;
     r.atomInstanceCount = 0;
+
+    // 第 25 天：离子实例 VAO，同样只删 VAO 与实例缓冲
+    glDeleteVertexArrays(1, &r.ionVAO);
+    glDeleteBuffers(1, &r.ionInstanceVBO);
+    r.ionVAO            = 0;
+    r.ionInstanceVBO    = 0;
+    r.ionInstanceCount  = 0;
     r.atomScene = scene::AtomScene{};
 
     for (int i = 0; i < orbital::SHAPE_COUNT; ++i)
@@ -566,6 +598,65 @@ void syncAtomScene()
                  static_cast<GLsizeiptr>(r.atomScene.solids.size() *
                                          sizeof(scene::SphereInstance)),
                  r.atomScene.solids.empty() ? nullptr : r.atomScene.solids.data(),
+                 GL_DYNAMIC_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
+// ============================================================
+//  第 25 天：离子晶体的同步
+//
+//  和 syncAtomScene 完全同一个套路：逐帧调用，比对四个量
+//  （哪个晶体 / 复制几次 / 球多大 / 目标尺寸），变了才重建。
+//
+//  为什么目标尺寸也进比对键：它来自 g_app.molR，换分子后会变；
+//  晶体若沿用旧比例，就会显得比分子大一圈或小一圈。
+//
+//  为什么把 buildIonicScene 的结果整份留着：
+//  壳层/离子的颜色在画的时候还要用，重建一次要遍历几百个位点，
+//  没必要为了「省几 KB」每帧算两遍。
+// ============================================================
+void syncIonicScene()
+{
+    Resources& r = gpu();
+
+    const float target = std::max(g_app.molR, 0.35f) * CRYSTAL_RADIUS_FACTOR;
+
+    if (r.ionBuiltCrystal == g_ionic.crystalIndex &&
+        r.ionBuiltRepeat == g_ionic.repeat &&
+        std::abs(r.ionBuiltRadiusScale - g_ionic.radiusScale) < 1e-6f &&
+        std::abs(r.ionBuiltTargetRadius - target) < 1e-6f)
+    {
+        return;
+    }
+
+    r.ionBuiltCrystal      = g_ionic.crystalIndex;
+    r.ionBuiltRepeat       = g_ionic.repeat;
+    r.ionBuiltRadiusScale  = g_ionic.radiusScale;
+    r.ionBuiltTargetRadius = target;
+
+    r.ionicScene       = scene::IonicScene{};
+    r.ionInstanceCount = 0;
+
+    const std::vector<data::Crystal>& list = g_crystals.crystals();
+    if (g_ionic.crystalIndex >= 0 &&
+        g_ionic.crystalIndex < static_cast<int>(list.size()))
+    {
+        scene::IonicSceneParams params;
+        params.targetRadius = target;
+        params.radiusScale  = g_ionic.radiusScale;
+        params.repeat       = g_ionic.repeat;
+
+        r.ionicScene = scene::buildIonicScene(list[static_cast<std::size_t>(
+                                                  g_ionic.crystalIndex)],
+                                              g_elements, params);
+        r.ionInstanceCount = static_cast<GLsizei>(r.ionicScene.ions.size());
+    }
+
+    glBindBuffer(GL_ARRAY_BUFFER, r.ionInstanceVBO);
+    glBufferData(GL_ARRAY_BUFFER,
+                 static_cast<GLsizeiptr>(r.ionicScene.ions.size() *
+                                         sizeof(scene::SphereInstance)),
+                 r.ionicScene.ions.empty() ? nullptr : r.ionicScene.ions.data(),
                  GL_DYNAMIC_DRAW);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
@@ -861,12 +952,19 @@ void drawCloud(const glm::mat4& view, const glm::mat4& projection)
 //  为什么不排序：这些都是不透明的，深度测试会给出正确遮挡，
 //  而且核子彼此紧密堆在一起，排序反而会在等高面上出现闪动的边界。
 // ============================================================
-void drawAtomSceneSolid(const glm::mat4& view, const glm::mat4& projection,
-                        const glm::vec3& lightPos, const glm::vec3& fillLightPos,
-                        const glm::vec3& fillColor)
+// ============================================================
+//  实例化球的一次批量绘制（原子模型与离子晶体共用）
+//
+//  第 25 天抽出来：两个场景的差别只有「哪个 VAO、多少个实例」，
+//  光照参数一模一样。复制一份意味着以后调光照要改两处。
+// ============================================================
+void drawInstanceBatch(unsigned int vao, GLsizei count,
+                       const glm::mat4& view, const glm::mat4& projection,
+                       const glm::vec3& lightPos, const glm::vec3& fillLightPos,
+                       const glm::vec3& fillColor)
 {
     Resources& r = gpu();
-    if (r.atomShader == nullptr || r.atomInstanceCount <= 0) return;
+    if (r.atomShader == nullptr || count <= 0) return;
 
     // 和轨道/点云同一个自动旋转矩阵：转分子时核也跟着转，不会「漂」在原地。
     const glm::mat4 model        = g_spinMatrix;
@@ -886,10 +984,35 @@ void drawAtomSceneSolid(const glm::mat4& view, const glm::mat4& projection,
     glUniform1f(r.a_specular, g_ui.specularStrength);
     glUniform1f(r.a_shiny,    g_ui.shininess);
 
-    glBindVertexArray(r.atomVAO);
+    glBindVertexArray(vao);
     glDrawElementsInstanced(GL_TRIANGLES, r.sphereIndexCount, GL_UNSIGNED_INT,
-                            0, r.atomInstanceCount);
+                            0, count);
     glBindVertexArray(0);
+}
+
+void drawAtomSceneSolid(const glm::mat4& view, const glm::mat4& projection,
+                        const glm::vec3& lightPos, const glm::vec3& fillLightPos,
+                        const glm::vec3& fillColor)
+{
+    drawInstanceBatch(gpu().atomVAO, gpu().atomInstanceCount,
+                      view, projection, lightPos, fillLightPos, fillColor);
+}
+
+// ============================================================
+//  第 25 天：离子晶体 · 一次 draw call
+//
+//  和原子模型完全同构，只是实例缓冲来自 scene::IonicScene。
+//  离子都是不透明的，深度测试给出正确遮挡，不需要排序。
+//  晶体还会在边界上重复（2×2×2 里相邻胞共享顶点上的离子），
+//  但那只是「同一个位置画了两颗完全相同的球」，视觉上无差别 ——
+//  真正要做周期去重的是 D28 的晶体库，不是今天。
+// ============================================================
+void drawIonicSolid(const glm::mat4& view, const glm::mat4& projection,
+                    const glm::vec3& lightPos, const glm::vec3& fillLightPos,
+                    const glm::vec3& fillColor)
+{
+    drawInstanceBatch(gpu().ionVAO, gpu().ionInstanceCount,
+                      view, projection, lightPos, fillLightPos, fillColor);
 }
 
 // ============================================================

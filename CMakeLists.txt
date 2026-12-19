@@ -19,7 +19,7 @@
 
 cmake_minimum_required(VERSION 3.16)
 
-project(MoleculeViewer VERSION 0.3.1 LANGUAGES C CXX)
+project(MoleculeViewer VERSION 0.3.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -152,6 +152,7 @@ add_executable(molecule_viewer
     src/app/scene.cpp            # 第 21 天：分子加载、元素库、几何工具
     src/app/input.cpp            # 第 21 天：GLFW 回调 + 鼠标拾取
     src/app/excitation.cpp       # 第 26 天：电子跃迁演示状态机（吸收 → 回落）
+    src/app/window.cpp           # 第 27 天：窗口 / ImGui 生命周期 + Web 预加载
 
     # ---- render 层：唯一调用 OpenGL 的地方 ----
     src/render/renderer.cpp      # 第 21 天：着色器、网格上传、三阶段绘制
@@ -361,3 +362,13 @@ message(STATUS " Build type : ${CMAKE_BUILD_TYPE}")
 message(STATUS " Compiler   : ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
 message(STATUS " System     : ${CMAKE_SYSTEM_NAME}")
 message(STATUS "----------------------------------------------------")
+
+# ============================================================
+#  第 27 天：数据层单元测试（CTest）
+#  include(CTest) 定义 BUILD_TESTING（默认 ON）；Emscripten 不跑测试。
+#  测试 target 只链 data/ 与 orbital/element.cpp，不链 GL / GLFW / ImGui。
+# ============================================================
+include(CTest)
+if(BUILD_TESTING AND NOT EMSCRIPTEN)
+    add_subdirectory(tests)
+endif()

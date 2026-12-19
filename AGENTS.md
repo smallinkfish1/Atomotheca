@@ -8,7 +8,7 @@ Atomotheca（原子典）是一个用 C++17 + OpenGL 3.3 手写的分子与原�
 
 - 学习导向的桌面工具，不是工业级产品。不追求渲染百万原子，不做量子化学计算、不做分子动力学。
 - 分子查看器已完成：`.mol`(V2000) / `.pdb` 加载、球棍与空间填充模型、轨道相机、Blinn-Phong 双光源、ImGui 面板、射线拾取、键长键角测量、拖拽与文件对话框、无键表时按共价半径推断化学键。
-- Atomotheca 模块进行中：已完成 JSON 元素库（36 个元素，H–Kr，前四周期完整；含中子数、s/p/d/f 区块、43 条离子记录带 Shannon 六配位半径与中文名）、电子排布、离子推算、元素周期表面板（18 族网格 + 族号表头 + 点击详情 + 离子切换）、2D 能级图（能量顺序 + 洪特规则箭头）、3D 轨道形状（9 个角向形状，半透明 + Fresnel）、电子云点云（径向函数 + 概率撒点 + 相位两色）；待做 2D 玻尔视图、3D 原子核与壳层、f 轨道、点云跟随原子。
+- Atomotheca 模块：**阶段 A（原子与离子补完，D22–D27）已完成并随 `v0.3.2` 发布** —— JSON 元素库（36 个元素 H–Kr；中子数、区块、43 条离子记录带 Shannon 六配位半径与中文名）、周期表面板、2D 能级图、3D 轨道形状（9 个）、电子云点云、2D 玻尔视图（D23）、3D 原子核与电子壳层（D24）、离子晶体 NaCl（D25）、电子跃迁示意（D26）。数据层单测已挂 CTest（D27，`tests/`）。待做：f 轨道、点云跟随原子、阶段 B 的晶体线框/多晶体/跨胞成键等。
 - 化学数据一律放 `assets/data/*.json`，C++ 代码里禁止硬编码大段化学数据。
 - 第 21 天完成架构拆分：`main.cpp` 只做窗口与调度，`app/` `render/` `ui/` `orbital/` 四层，依赖单向向下。
 - **最终形态包含网页版**：同一份 C++ 用 Emscripten 编成 WebAssembly 跑在浏览器里（不是另写一套前端）。
@@ -72,9 +72,14 @@ cmake --build build-web -j$(nproc)
 
 ## 测试与验证
 
-项目没有单元测试框架，验证靠下面几条，全部要真跑：
+第 27 天起数据层有 CTest 单元测试（`tests/`，只链 `orbital/element.cpp` + `data/crystal*.cpp` + json，
+**不链 glad / GLFW / ImGui**，无窗口可跑）；其余验证靠下面的命令，全部要真跑：
 
 ```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j$(nproc)
+ctest --test-dir build --output-on-failure   # 期望 2/2 passed：element_data 867 checks、crystal_data 48 checks
+
 ./build/molecule_viewer --help
 ./build/molecule_viewer --version
 ./build/molecule_viewer --dump Fe     # 期望 1s2 2s2 2p6 3s2 3p6 3d6 4s2；Fe2+/Fe3+ 为 3d6 / 3d5；
@@ -104,6 +109,14 @@ cmake --build build-web -j$(nproc)
 ./build/molecule_viewer --dump-cloud 6s   # 期望 5 个节面、<r> 54.00/54.00、r98 84.4 a0
 ./build/molecule_viewer --dump-cloud 3dz2 # 期望 3 瓣、<cos2> 0.523/0.524、dir trials ≈ 5/point
 ./build/molecule_viewer --dump-cloud 2d   # 期望退出码 255：n=2 没有 l=2
+./build/molecule_viewer --dump-atom3d Fe          # 期望 56 spheres (26 p + 30 n)、82 instances -> 1 draw call
+./build/molecule_viewer --dump-atom3d Fe 2        # 期望 Fe2+ 的 24 个电子、壳层数随之减少
+./build/molecule_viewer --dump-crystal nacl       # 期望 8 sites、Na-Cl 282.000 pm x6、shells 6
+./build/molecule_viewer --dump-crystal nacl 2     # 期望 64 spheres（2x2x2）
+./build/molecule_viewer --dump-crystal nacl 0     # 期望退出码 255：复制次数只能 1..3
+./build/molecule_viewer --dump-transition H       # 期望 1s -> 2s / 2p / 3s（121.6 / 102.6 nm，非可见）
+./build/molecule_viewer --dump-transition H 0 2p 3s  # 期望 656.4 nm  1.889 eV  red  visible（H-alpha，Rydberg）
+./build/molecule_viewer --dump-transition Na      # 期望 2p -> 3s / 3p …（查 transitions.json，589.3 nm yellow）
 ```
 
 - `--dump` 是纯数据层验证，不打开窗口，可在无显卡环境跑。改数据层必须跑这套。
@@ -113,22 +126,14 @@ cmake --build build-web -j$(nproc)
   应恰好返回 3 行（`main.cpp`、`shader.h`、`render/renderer.cpp`）。
   别写成 `grep -rl glad src/`：注释里的「不 include <glad>」也会被命中。
 - 改渲染、UI、交互：编译通过不足以证明正确，必须真的看一眼画面。
-- **沙箱能力在 2026-12-13 变了**：这台机器有 `/dev/dri/card0`、`DISPLAY=:0`，
-  `glfwCreateWindow` 能拿到 `OpenGL 3.3.0 NVIDIA … / GeForce GTX 1650`。
-  所以窗口类改动现在**可以自己截图验证**，不要再一律写「未实机验证」：
-
-  ```bash
-  ./build/molecule_viewer &                                   # 后台启动
-  WID=$(xwininfo -root -tree | grep -i atomotheca | awk '{print $1}')
-  import -window "$WID" /tmp/shot.png                          # 只抓应用窗口
-  ```
-
-  注意两点：① 没有 `xdotool`，改不了运行时状态 —— 要看某个面板，
-  临时把初值改掉、编到独立目录（`cmake-build-shot`）、截完图再改回来，
-  **不要**把临时改动留在源码里；② 屏幕可能被锁屏（`kscreenlocker_greet`
-  在窗口树里就说明锁了），这时 `import -window root` 只会抓到壁纸，
-  但 `import -window <WID>` 仍能抓应用窗口。
-- 拿不到画面时（锁屏 / 无 GPU），涉及窗口的结论写「未实机验证」，不许写成「已验证」。
+- **按用户 2026-12-19 要求：开发过程中不要自动启动 GUI 截图**（会打扰用户）。
+  界面/交互改动把**预期结果**写进当日使用说明并在最终回复里说明，由用户自己启动查看；
+  数据层用 `--dump*` + `ctest` 验证。只有用户明确要求「截个图看看」时才启动窗口。
+- 沙箱有 GPU（2026-12-13 实测：`DISPLAY=:0`、`/dev/dri/card0`、`GLFW` 拿到 `OpenGL 3.3.0 NVIDIA 615.71.09 / GeForce GTX 1650`）。
+  真要截图时：`./build/molecule_viewer &` → `WID=$(xwininfo -root -tree | grep -i atomotheca | awk '{print $1}')`
+  → `import -window "$WID" /tmp/shot.png`（抓 root 会因锁屏只拿到壁纸）。
+  没有 `xdotool`，要看某个面板只能临时改初值 → 编到独立目录（`cmake-build-shot`）→ 截完改回来并 grep 确认无残留。
+- 没有截图/没有 GPU 时，涉及窗口的结论写「未实机验证」，不许写成「已验证」。
 - 一个只有真机能发现的问题：**ImGui 默认字体只有 ASCII**，任何中文字面量
   进了 UI 就渲染成 `???`。`setStatus()` 就踩过（从第 10 天潜伏到第 23 天）。
 - 36 个元素逐个对照课本核对过排布式；新增元素时同样逐个核，不要只看总数。
@@ -173,7 +178,7 @@ cmake --build build-web -j$(nproc)
 
 ```
 src/
-├── main.cpp           412   窗口 / ImGui 初始化 / renderFrame 调度（含 updateExcitation）/ 清理（碰 GL）
+├── main.cpp           244   入口 / 窗口装配 / renderFrame 调度（含 updateExcitation）/ 清理（碰 GL）
 ├── app/                     应用层：不碰 GL，不碰 ImGui（input.cpp 例外：读 ImGui 的 WantCapture）
 │   ├── app_state.h    235   全部全局状态与常量（inline 变量）+ 晶体/原子模型互斥入口 + `g_transitions` / `g_excitation`
 │   ├── atom_state.h    92   当前原子：z / charge / view + 3D 模型三个开关 + select/addCharge/registeredIon
@@ -181,15 +186,17 @@ src/
 │   ├── view_mode.h     31   ViewMode { Atom2D, Atom3D }
 │   ├── excitation.h    82 / .cpp 96   第 26 天：跃迁三相位（Idle/Absorb/Emit）+ displayedShells 副本
 │   ├── camera.h        72   球坐标 → position / viewAt / view / projection / fitToRadius
-│   ├── scene.h         70   分子、元素库、晶体库、跃迁表、几何工具的声明
-│   ├── scene.cpp      234   加载文件、元素库/晶体库/跃迁表、状态提示、原子半径、键模型、邻居与键角、分子隐藏判断
+│   ├── window.h        39   第 27 天：窗口 / ImGui / 三库预加载的声明（不碰 GL）
+│   ├── window.cpp     124   第 27 天：GLFW 初始化与错误文案、窗口创建、ImGui 初始化/销毁、Web 预加载
+│   ├── scene.h         74   分子、元素库、晶体库、跃迁表、几何工具的声明
+│   ├── scene.cpp      247   加载文件、元素库/晶体库/跃迁表、状态提示、原子半径、键模型、邻居与键角、分子隐藏判断、启动摘要打印
 │   ├── input.h         18   input::attach()
 │   ├── input.cpp      319   鼠标 / 滚轮 / 键盘（V / A / N / E / I / + / -）/ 拖拽回调 + 拾取
 │   ├── cli.h           30   cli::Options / cli::parse()
 │   └── cli.cpp        861   --help / --version / 九个 --dump（含 --dump-transition）；全部输出英文 ASCII
 ├── render/                  渲染层：唯一调用 OpenGL 的地方
-│   ├── renderer.h      92   init / shutdown / syncCloud / syncAtomScene / syncIonicScene / cloudStats / 六个 draw
-│   └── renderer.cpp  1127   着色器 + uniform 缓存 + 网格上传 + 三阶段绘制 + 原子/晶体实例批次 + 3D 壳层闪光 + 释放
+│   ├── renderer.h     104   init / shutdown / printContextInfo / drawScene / sync* / cloudStats / 各批次 draw
+│   └── renderer.cpp  1207   初始 GL 状态 + 着色器 + uniform 缓存 + 网格上传 + 三阶段绘制编排 + 原子/晶体实例批次 + 3D 壳层闪光 + 释放
 ├── ui/                      ImGui 层：不碰 GL
 │   ├── control_panel.h 22   主面板与 3D 标签声明
 │   ├── control_panel.cpp 539 主控制面板 + 选择详情 + 键位表 + IONIC CRYSTAL 段 + 3D 标签
@@ -220,6 +227,9 @@ src/
 ├── path_utils.h       105   资源路径三级回退
 ├── file_dialog.h      267   系统文件对话框（Win32 / zenity / osascript）
 └── shaders/                 sphere / cylinder / orbital / cloud / atom（实例化球）的 vert+frag
+
+tests/             第 27 天：CTest 数据层单测（check.h / test_element.cpp / test_crystal.cpp / CMakeLists.txt）
+                   只链 orbital/element.cpp + data/crystal*.cpp + json，不链 glad / GLFW / ImGui
 
 assets/            示例分子 .mol / .pdb，以及 data/elements.json（36 个元素）、
                    data/crystals/{index,nacl}.json、data/transitions.json（7 条示意谱线）
@@ -254,7 +264,7 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 ## 架构铁律
 
 1. **模块化**：不把所有逻辑塞进 `main.cpp`。它只能是入口和主循环调度器；渲染 / 业务 / UI / 数据四层分开。
-   第 21 天已落地：`main.cpp` 368 行，`app/` `render/` `ui/` `orbital/` 四层，依赖只能向下。
+   第 21 天已落地：`main.cpp` 368 行，`app/` `render/` `ui/` `orbital/` 四层，依赖只能向下；第 27 天 244 行（阶段收口上限 ≤300）。
    新功能一律往对应的层里加，**不要**再往 `main.cpp` 里堆。
 2. **为跨平台与重构留后路**：OpenGL 之上保留可抽出的 `Renderer` / `Mesh` 边界；化学模块与渲染后端解耦。
 3. **性能警觉**：渲染循环内禁止动态分配（`new`、`push_back` 扩容），网格与缓冲区在循环外构建；原子球体未来要走向 per-instance 数据，不要每帧重建 VBO。
@@ -292,8 +302,9 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 22 | 元素数据层对齐与补全（`neutronCount` / `block` / 离子半径 + 中文名，11→14 字段，43 条离子记录，5 条新校验） | 完成，已发 `v0.3.1` |
 | Day 23 | `AtomState` 收拢（z / charge / view 唯一来源）+ 2D 玻尔视图 + `electronsByShell()` 统一聚合 + `V` / `+` / `-` + `--dump-shells` | 完成，已发 `v0.3.1`；2D 画面已真机截图验证 |
 | Day 24 | 3D 原子核 + 电子壳层（`data/nucleus_layout`、`scene/atom_scene`、实例化球着色器、壳层两趟透明排序、`A` / `N` / `E`、键位表、`--dump-atom3d`） | 完成，已发 `v0.3.1`（D22–D24 合成一次 Release）；真机截图验证 |
-| Day 25 | 离子晶体（`data/crystal` + `crystal_loader`、`scene/ionic_scene`、`crystals/nacl.json`、`I` 键与原子模型互斥、`--dump-crystal`） | 完成，未发版（`version: pending`）；真机截图 + 负向验证 |
-| Day 26 | 电子跃迁示意（`orbital/element` Rydberg/查表 + 色带 + `excitationTargets`、`app/excitation` 三相位状态机、`transitions.json`、能级图可点击虚拟目标 + 吸收/发射箭头、2D 跳层、3D 壳层闪光、`--dump-transition`、全部控制台输出改英文 ASCII） | 完成，未发版（`version: pending`）；数据层/编译已验，按用户要求未截屏，GUI 预期结果见当日使用说明 |
+| Day 25 | 离子晶体（`data/crystal` + `crystal_loader`、`scene/ionic_scene`、`crystals/nacl.json`、`I` 键与原子模型互斥、`--dump-crystal`） | 完成，随 `v0.3.2` 发布（D27 收口）；真机截图 + 负向验证 |
+| Day 26 | 电子跃迁示意（`orbital/element` Rydberg/查表 + 色带 + `excitationTargets`、`app/excitation` 三相位状态机、`transitions.json`、能级图可点击虚拟目标 + 吸收/发射箭头、2D 跳层、3D 壳层闪光、`--dump-transition`、全部控制台输出改英文 ASCII） | 完成，随 `v0.3.2` 发布（D27 收口）；数据层/编译已验，按用户要求未截屏，GUI 预期结果见当日使用说明 |
+| Day 27 | 阶段 A 收口：`app/window.*` + `render::drawScene/printContextInfo` + `scene::printMoleculeSummary`、`main.cpp` 412→244 行、`tests/`（CTest 2 组 915 断言）、`CMakeLists` 版本 `0.3.2`、D25/D26 回填 `0.3.2`、阶段总览 `devlog/day22-27-原子与离子/` | 完成，**`v0.3.2`**（待用户打 tag）；全新目录 0 warning、ctest 2/2、25 条命令逐字回归（除版本号 2 处）；wasm 未验证（无 emcc / CI 无 wasm job） |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
@@ -311,7 +322,7 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 
 | 问题 | 现状 | 计划 |
 |---|---|---|
-| `renderer.cpp` 1100 行 | 三个 pass 共用一个 `Resources`，拆开需要先把资源变成显式依赖 | 下一步可按 `molecule_pass` / `orbital_pass` / `cloud_pass` 拆，但属于独立重构 |
+| `renderer.cpp` 1207 行 | 三个 pass 共用一个 `Resources`，拆开需要先把资源变成显式依赖 | 下一步可按 `molecule_pass` / `orbital_pass` / `cloud_pass` 拆，但属于独立重构 |
 | `AppState` 与 `UiState` 边界模糊 | `renderMode` 在 `UiState`、`molR` 在 `AppState`，目前按历史习惯分 | 判据应为「是不是用户直接拖出来的」；真要整理得一次性对齐所有字段 |
 | `ui::draw*` 全部读全局状态 | ImGui 立即模式天然适合「状态在外面」，所以不打算改成参数化 | 已写进文档，避免后来者误以为是遗漏 |
 | `picking.h` / `molecule.h` / `sphere.h` 仍在 `src/` 根 | 被所有层共用 | 真要整理建议建 `src/core/`，不急 |
@@ -323,7 +334,6 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 | 没有 f 轨道（l = 3） | `ShapeKind` 只到 d；实球谐要补 7 个式子，且 5–7 周期的 f 区布局 `(period, group)` 表达不了 | f 轨道与 f 区布局一起做，不要只补形状 |
 | d 轨道网格固定 96×48 | 没有 LOD，也不按形状自适应（四瓣比 `d_z2` 更吃分辨率） | 目前 9216 三角形/形状完全够用，等 f 轨道或点云时再统一考虑 |
 | `element.cpp` 按值返回 `std::vector<Subshell>` | 能级图已在 `EnergyDiagramState` 里按「元素 + 电荷」缓存，不再每帧重建 | 其它调用点频率低，保持现状 |
-| 3D 侧还没有原子画面 | `ViewMode::Atom3D` 目前等于「不画 2D 窗口」；D23 只做了 2D 那一半 | D24 加 `scene/atom_scene`：核（Z + N 个球）+ 半透明壳层，复用 `electronsByShell()` |
 | 2D 视图在小窗口下会压住周期表 | 800×600 时屏幕已被控制面板(340) + 周期表(652) 占满，周期表自己就压着控制面板 | 属既有布局限制；2D 窗口可拖动。真要解决得做停靠布局（ImGui docking 分支），不急 |
 | 轨道形状 / 电子云的「看哪个轨道」不在 `AtomState` 里 | 它们是形状选择器（带 alpha / 点数 / 种子），不是「看哪个原子」 | 若将来要「按元素的 n 约束可选轨道」，再考虑把 n 提进 `AtomState` |
 | `elements.json` 只到 Kr（Z=36） | 5–7 周期未收录，f 区完全没有 | 界面按 `maxPeriod` 自适应，会显示 5 行淡框「未收录」；要扩需同时设计镧系锕系的行外摆放 |
@@ -332,7 +342,7 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 | 中文 UI 缺字形 | ImGui 默认字体不含中文 | 面板标签暂用英文；要中文得加载字体文件 |
 | 跃迁参考波长是示意值 | `transitions.json` 只有 7 条，非精确光谱；类氢走 13.6 eV Rydberg 近似（Hα 算 656.4 而非 656.28） | 只用于教学演示；要精确需接光谱数据库，不在计划内 |
 | 界面只能从 HOMO 激发 | 点击规则固定为「HOMO → 上方空亚层」，不支持从已激发亚层再跳 | 按计划「只允许单电子跃迁」；Hα 2p→3s 用 `--dump-transition H 0 2p 3s` 查或用 Li 2s→2p 看红色 |
-| 能级图/2D/3D 的跃迁联动没有自动测试 | 仅数据层命令与结构推理验证；D26 按用户要求未截屏 | D27 可挂 CTest 测状态机（变纯函数后）；GUI 视觉项待用户自查 |
+| 跃迁状态机没有直接单测 | D27 的 CTest 覆盖数据层（元素/跃迁计算/晶体）；`app/excitation.cpp` 的时间相位依赖 `glfwGetTime()`，未纳入测试 | 若要测，可把 `updateExcitation(now)` 改成纯函数传时间；当前 GUI 视觉项由用户自查 |
 
 ## 已知问题与排错
 
@@ -402,6 +412,9 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 | Na+ 的目标行从 3p 开始、缺 3s | `excitationTargets()` 旧实现按「亚层行是否存在」筛选，把 0 电子的 3s 跳过 | 判据改为「有电子（electrons > 0）才跳过」；`--dump-transition Na 1` 应首行 `2p -> 3s` |
 | 吸收阶段目标虚拟行没有电子箭头 | 虚拟目标行走 `dim` 分支被整个跳过 | 当前 `toRow` 在 Absorb 阶段不按 `dim` 画（右侧计数 1/6 才有对应箭头） |
 | 控制台/CI 日志里报错变成 `?` 或乱码 | 字符串字面量里写了中文，接收端按非 UTF-8 解码 | 一律改英文 ASCII；`nameZh` 只留数据不打印；扫描源码字符串字面量非 ASCII 应为 0 |
+| `ctest` 报 `No tests were found` 或测试没被编译 | 没重新配置 CMake（`include(CTest)` 与 `add_subdirectory(tests)` 是 D27 才加的），或设了 `-DBUILD_TESTING=OFF` | 重新 `cmake -S . -B build`；测试在非 Emscripten 下默认开启；`ctest --test-dir build -N` 应列出 `element_data` / `crystal_data` |
+| 测试报 `cannot open .../assets/data/elements.json` | `MV_SOURCE_DIR` 是配置期写进编译器的路径，源码目录移动后旧 build 里的路径失效 | 重新配置 CMake；测试不用工作目录相对路径 |
+| 窗口启动时 `[error]` 后只有一行 `GLFW init failed!` 提示丢失 | `app::createMainWindow()` 返回的 `winError` 含换行，main 一次性 `std::cerr << "[error] " << winError << std::endl;` | 这是 D27 搬迁后的格式；若缺行检查 `src/app/window.cpp` 的错误串是否被截断 |
 
 ## 安全与注意事项
 

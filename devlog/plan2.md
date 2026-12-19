@@ -88,6 +88,9 @@
 | D26 数据 | 「类氢 Rydberg；其他查表」 | 查表只存**吸收方向**（Madelung 键 `(n+l,n)` 严格递增），发射反向读同一条；`note` 必填；loader 拒绝反向/重复/缺 note/非正波长等 8 类错误 | 同一对能级吸收/发射同波长，分两条存迟早对不上；错误必须定位到 `transitions[k]` |
 | D26 全局（用户要求） | 计划未规定控制台语言 | **所有控制台/报错/对话框输出改为英文 ASCII**；`nameZh` 只留数据不再打印；源码字符串字面量非 ASCII 扫描为 0 | 终端 / CI / Windows 编码不一致会导致中文乱码；属于对既有 `--dump*` 文本的破坏性变化，已写进 D26 releasenote |
 | D26 验证方式（用户要求） | 真机截图验证 | 本日**不启动 GUI 截图**（避免打扰用户）；数据层命令 + 全新构建 + 结构推理验证，GUI 项在当天使用说明 §五.7 写明预期结果 | 用户 2026-12-19 明确要求后续不自动截图，最后口头汇报预期结果 |
+| D27 做法 1–2 | 「把核网格/壳层/离子场景搬进 `scene/atom_scene`」「main 只保留读输入→更新原子→调 atom_scene→画面板」 | 这些已在 D24/D25 抽完；D27 实际搬的是 **`app/window.*`**（窗口/ImGui 生命周期 + Web 预加载）、**`render::printContextInfo/drawScene`**（版本行与三阶段编排）、**`scene::printMoleculeSummary`**；`main.cpp` 412→244 行 | 计划写作时 D24/D25 尚未实施；D26 结束时 main 里剩下的是窗口/ImGui/GL 状态样板与绘制编排 |
+| D27 做法 3 验收 | 「`makeIon(Fe,+8)` 返回错误」 | 真实接口 `Ion makeIon(int) const` 无 error 参数；范围校验在 `app::AtomState::addCharge()`（clamp `[-4, Z]`）与 CLI（`charge > Z \|\| charge < MIN_CHARGE` 退出 255）。测试改为断言 `makeIon(Fe,+2)=24`、夹紧边界、`makeIon(Fe,+27)` 不为负；`--dump-shells Fe 27` 已在既有回归里 | D23 定接口时已删掉 error 参数；计划该句沿用旧草案。测试按真实接口写，差异记于此 |
+| D27 验收 5 | 三平台 CI 绿、出 Release；收口日跑 wasm 编译 | 代码 / 版本 / 说明已就位（D25–D27 三份 `releasenote.md` 均 `0.3.2`，CMake `0.3.2`），tag 由用户打；**wasm 编译未执行**（沙箱无 emcc，`build.yml` 也无 wasm job） | 环境限制；命令写在使用说明 §五.7 / §六.4 |
 
 ---
 
@@ -1001,20 +1004,21 @@ tag 名、`releasenote.md` 的 `version` 都必须与它一致，否则 CI 拼�
 | 2 | 确认 `v0.3.1` 的 Release 正文正确 | 应拼成三段（`## 第 22 天` / `第 23 天` / `第 24 天`，`---` 分隔）；正文为空说明 `version` 匹配失败，回来改三份 `releasenote.md` |
 | 3 | 需要时再定：CI 是否加 wasm job / Web 版定位 | 见 §17.5，D50 之前定即可 |
 | 4 | D25 / D26 的 GUI 视觉自查 | 用户 2026-12-19 要求不再自动截图；晶体界面、能级图点击/2D 跳层/3D 闪光由用户自行打开查看，预期结果见 `devlog/day26-电子跃迁/使用说明-第26天-电子跃迁.md` §五.7 |
+| 5 | 打 tag `v0.3.2` 并确认 Release 正文 | `git tag --sort=-v:refname \| head -3` 应显示 `v0.3.2`；正文应拼成三段（第 25 / 26 / 27 天，`---` 分隔）；为空说明三份 `releasenote.md` 的 `version` 不匹配 |
 
 > 现状快照（每次复核时更新这一节，不要另开文件）：
-> 最新 tag = **`v0.3.1`**（D24 收尾）、`CMakeLists` 版本 = `0.3.1`、`main.cpp` = 412 行、
-> `cli.cpp` = 861 行、`element.cpp` = 1107 行、`renderer.cpp` = 1127 行（`wc -l` 2026-12-19 复核）。
-> **D22–D24 已完成并一起发布 `v0.3.1`**（元素数据补全 / `AtomState` + 2D 玻尔视图 /
-> 3D 核与电子壳层），三份 `releasenote.md` 的 `version` 均为 `0.3.1`。
-> **D25 已完成、尚未发版**（NaCl 离子晶体：`data/crystal*` loader + `scene/ionic_scene` +
-> `render::drawIonicSolid` + `I` 键），`releasenote.md` 填的是 `pending`。
-> **D26 已完成、尚未发版**（电子跃迁示意：`app/excitation` 三相位状态机 + `transitions.json` +
-> 能级图可点击虚拟目标行/吸收-发射箭头 + 2D 跳层 + 3D 壳层闪光 + `--dump-transition`；
-> 同日按用户要求把全部控制台输出改为英文 ASCII），`releasenote.md` 填的是 `pending`；
-> 数据层 / 全新构建 / ASCII 扫描已验证，**按用户要求未截屏**。
-> **计划在 D27 收口时把 D25 + D26 两份 `releasenote.md` 一起回填 `0.3.2` 并打 `v0.3.2`**；
-> 下一天是 D27（阶段 A 收口：抽离原子场景 + 挂 CTest + 发版）。
+> 最新 tag = `v0.3.1`（D24 收尾）—— **待用户打 `v0.3.2`**；`CMakeLists` 版本 = `0.3.2`、
+> `main.cpp` = 244 行、`app/window.cpp` = 124 行、`renderer.cpp` = 1207 行、`cli.cpp` = 861 行、
+> `element.cpp` = 1107 行、`tests/`（`check.h` 90 + `test_element.cpp` 280 + `test_crystal.cpp` 144）（`wc -l` 2026-12-19 复核）。
+> **D22–D27 已完成**：D25 NaCl 离子晶体、D26 电子跃迁（+ 控制台全英文 ASCII）、
+> D27 阶段 A 收口（`app/window.*`、`render::drawScene/printContextInfo`、`scene::printMoleculeSummary`、
+> `tests/` CTest 2 组 915 断言、`main.cpp` 412→244、`CMakeLists` 升 `0.3.2`）。
+> D25 / D26 / D27 三份 `releasenote.md` 的 `version` 均为 **`0.3.2`**（D25/D26 原 `pending` 已回填）。
+> 本地已验证：全新目录 0 warning、`ctest` 2/2 passed、25 条 `--dump*` 命令重构前后逐字回归
+> （除 `--help` / `--version` 首行 `0.3.1→0.3.2`）、glad include 恰好 3 行、`data/ scene/` 无 `gl[A-Z]`；
+> **wasm 编译未执行**（沙箱无 emcc，`build.yml` 无 wasm job）且按用户要求未启动 GUI 截图。
+> 下一天是 **D28（阶段 B 第 1 天：晶体数据格式补全与加载器加固）**；
+> 用户已说明后续会调整开发计划、朝**原子 / 结构化学**方向继续完善 —— 改计划前先读 §0.1 与本节。
 >
 > **原先挂着的两件事已定（2026-12-12 晚，见 §17.5）**：CI 用独立 `web.yml` 补 wasm 编译验证
 > （**不改 `build.yml`**）；Web 版做**完整版**（保留导入/导出）。日常 Release 不带 wasm。

@@ -89,4 +89,16 @@ void drawIonicSolid(const glm::mat4& view, const glm::mat4& projection,
 void drawOrbitals(const glm::mat4& view, const glm::mat4& projection,
                   const glm::vec3& lightPos);
 
+// ============================================================
+//  第 27 天：从 main.cpp 搬来的上下文与整帧绘制编排
+// ============================================================
+
+// 打印程序版本与 GL / GLES 版本（glad 装载成功之后调用）。
+void printContextInfo();
+
+// 清屏 + 按「不透明 → 点云 → 半透明」三阶段提交本帧全部绘制。
+// 调用方（main）负责相机、ImGui::Render() 与 swap；这里只碰 GL。
+// 光照参数由 g_cameraPos / g_ui / g_app.molR 现算，三阶段顺序和 D20–D26 一致。
+void drawScene(const glm::mat4& view, const glm::mat4& projection);
+
 }   // namespace render

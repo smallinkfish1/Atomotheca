@@ -79,6 +79,19 @@ void setStatus(const std::string& msg, bool isError)
     g_app.statusTime    = glfwGetTime() + (isError ? 12.0 : 5.0);
 }
 
+// 第 27 天：从 main.cpp 搬出的启动摘要，输出逐字不变。
+void printMoleculeSummary()
+{
+    std::cout << "Loaded: " << g_app.fileName << std::endl;
+    std::cout << "  atoms: " << g_app.molecule.atoms.size()
+              << ", bonds: " << g_app.molecule.bonds.size() << std::endl;
+    std::cout << "  elements: ";
+    for (const auto& el : g_app.elements) std::cout << el << " ";
+    std::cout << std::endl;
+    std::cout << "  molecule radius: " << g_app.molR
+              << ", camera distance: " << g_radius << std::endl;
+}
+
 std::string baseName(const std::string& path)
 {
     const std::size_t slash = path.find_last_of("/\\");

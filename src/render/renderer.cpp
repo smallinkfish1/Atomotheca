@@ -460,6 +460,38 @@ bool createShaders(std::string* error)
 
 bool init(std::string* error)
 {
+    // 第 27 天：原来在 main.cpp 里的初始 GL 状态搬到这里 —— main 不再直接设 GL 状态。
+    // 顺序与 D26 的 main 一致：viewport → 深度 → 剔除 → 填充模式 → 点大小。
+    // （framebuffer 尺寸变化的回调仍在 main：它只调 glViewport，是 main 保留 glad 的原因。）
+    //
+    // viewport 必须用**实际 framebuffer 尺寸**：Web 的 canvas 是窗口大小 × devicePixelRatio，
+    // HiDPI 桌面上窗口尺寸也只是逻辑像素；写死 SCR_WIDTH×SCR_HEIGHT 会把 3D 画面
+    // 缩在左下角或裁掉，而 ImGui 仍是全屏 —— 两者比例对不上。
+    int fbW = static_cast<int>(SCR_WIDTH);
+    int fbH = static_cast<int>(SCR_HEIGHT);
+    glfwGetFramebufferSize(g_app.window, &fbW, &fbH);
+    if (fbW > 0 && fbH > 0)
+        glViewport(0, 0, fbW, fbH);
+    else
+        glViewport(0, 0, static_cast<int>(SCR_WIDTH), static_cast<int>(SCR_HEIGHT));
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LESS);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
+    glFrontFace(GL_CCW);
+#ifndef __EMSCRIPTEN__
+    // WebGL2 / GLES3 没有 glPolygonMode（§17.4）；默认就是实心填充，不用调。
+    // 之前漏了这层隔离，桌面从没过这条 Web 分支 —— 首次真编 wasm 时在这里报错。
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+#endif
+
+    // 第 20 天：Core Profile 里 gl_PointSize 默认**不生效** ——
+    // 不开这个开关，所有点都会是最小的 1 像素，点云看起来像一层噪点。
+    // Web（GLES3）不需要也不该调：那边 gl_PointSize 一直有效。
+#ifndef __EMSCRIPTEN__
+    glEnable(GL_PROGRAM_POINT_SIZE);
+#endif
+
     if (!createShaders(error))
         return false;
 
@@ -1122,6 +1154,68 @@ void drawAtomSceneShells(const glm::mat4& view, const glm::mat4& projection,
     glDisable(GL_BLEND);
     glCullFace(GL_BACK);
     glBindVertexArray(0);
+}
+
+// ============================================================
+//  第 27 天：上下文信息与整帧绘制编排（从 main.cpp 搬出，顺序不变）
+// ============================================================
+
+#ifndef APP_VERSION
+#  define APP_VERSION "0.3.0-dev"
+#endif
+
+void printContextInfo()
+{
+#ifdef __EMSCRIPTEN__
+    std::cout << "Molecule Viewer v" << APP_VERSION << " (WebAssembly)" << std::endl;
+    std::cout << "OpenGL ES: " << glGetString(GL_VERSION) << std::endl;
+#else
+    std::cout << "Molecule Viewer v" << APP_VERSION << std::endl;
+    std::cout << "OpenGL: " << glGetString(GL_VERSION)
+              << " | " << glGetString(GL_RENDERER) << std::endl;
+#endif
+}
+
+void drawScene(const glm::mat4& view, const glm::mat4& projection)
+{
+    // 光照随分子尺度缩放：分子大时灯也要拉远，否则大分子只有近处被照亮。
+    const float     lightScale = std::max(1.0f, g_app.molR);
+    const glm::vec3 lightPos     = g_cameraPos + KEY_LIGHT_OFFSET  * lightScale;
+    const glm::vec3 fillLightPos = g_cameraPos + FILL_LIGHT_OFFSET * lightScale;
+    const glm::vec3 fillColor    = FILL_LIGHT_BASE * g_ui.fillStrength;
+
+    // 分子被隐藏时（轨道/云/原子模型/晶体），它的不透明批次和标签都不该出现。
+    // 判断仍然只在 scene::moleculeHidden() 一处（拾取、标签、渲染共用）。
+    const bool moleculeVisible = !scene::moleculeHidden();
+    const bool atomModel       = g_atom.atomModelActive();
+    const bool ionic           = ionicActive();
+
+    glClearColor(g_ui.bgColor[0], g_ui.bgColor[1], g_ui.bgColor[2], 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    // 分三个阶段：先不透明（原子、键），再点云，最后半透明外壳。
+    // 顺序不能颠倒 —— 透明物体必须最后画，否则会被先画的原子盖掉。
+    // 点云排在轨道形状之前：外壳是「包在外面的壳」，让壳压在云上面更符合直觉。
+    if (moleculeVisible)
+        drawMoleculeOpaque(view, projection, lightPos, fillLightPos, fillColor);
+
+    // 第 24 天的原子模型也分两批：核子/电子不透明（跟原子同一阶段），
+    // 壳层透明（跟轨道外壳同一阶段，排在它后面）。
+    if (atomModel)
+        drawAtomSceneSolid(view, projection, lightPos, fillLightPos, fillColor);
+
+    // 第 25 天的离子晶体：全不透明，一批画完（一次 draw call）。
+    if (ionic)
+        drawIonicSolid(view, projection, lightPos, fillLightPos, fillColor);
+
+    if (g_cloud.visible)
+        drawCloud(view, projection);
+
+    if (g_orbital.visible)
+        drawOrbitals(view, projection, lightPos);
+
+    if (atomModel)
+        drawAtomSceneShells(view, projection, lightPos);
 }
 
 }   // namespace render

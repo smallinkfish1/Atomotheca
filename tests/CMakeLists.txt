@@ -1,0 +1,35 @@
+# ============================================================
+#  tests/CMakeLists.txt
+#  第 27 天：数据层单元测试（CTest）
+#
+#  原则：测试只链纯数据源文件（orbital/element.cpp + data/crystal*.cpp），
+#  不链 glad / glfw / imgui / OpenGL —— 没有窗口、没有显卡也能跑，
+#  CI 的 Linux job 和本地沙箱都用同一条命令：
+#
+#    cmake --build build
+#    ctest --test-dir build --output-on-failure
+#
+#  MV_SOURCE_DIR 编译进测试可执行文件：测试直接读 assets/data/*.json，
+#  不依赖运行时工作目录（从 build/ 或项目根运行都一样）。
+# ============================================================
+
+add_library(mv_data STATIC
+    ${CMAKE_SOURCE_DIR}/src/orbital/element.cpp
+    ${CMAKE_SOURCE_DIR}/src/data/crystal.cpp
+    ${CMAKE_SOURCE_DIR}/src/data/crystal_loader.cpp
+)
+target_include_directories(mv_data PUBLIC
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/external/json   # nlohmann/json 单头文件
+)
+
+add_executable(test_element test_element.cpp)
+target_link_libraries(test_element PRIVATE mv_data)
+target_compile_definitions(test_element PRIVATE MV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+add_executable(test_crystal test_crystal.cpp)
+target_link_libraries(test_crystal PRIVATE mv_data)
+target_compile_definitions(test_crystal PRIVATE MV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+add_test(NAME element_data COMMAND test_element)
+add_test(NAME crystal_data COMMAND test_crystal)

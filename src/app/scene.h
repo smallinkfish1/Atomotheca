@@ -37,6 +37,10 @@ bool loadTransitionDatabase(std::string* error);
 // 解析失败时不会破坏当前正在显示的分子的任何状态（先解析到临时对象）。
 bool loadMoleculeFile(const std::string& path);
 
+// 第 27 天：启动时打印分子的规模摘要（Loaded / atoms / bonds / elements / radius）。
+// 从 main.cpp 搬出，格式逐字不变；窗口模式与后续 `--dump` 的终端输出一致可对照。
+void printMoleculeSummary();
+
 // 面板上的一行反馈。错误停留久一点，方便看清原因。
 void setStatus(const std::string& msg, bool isError);
 

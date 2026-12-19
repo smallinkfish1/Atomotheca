@@ -4,7 +4,7 @@
 > 它讲两件事：**数据里的那些数字到底是什么**，以及**为什么这么存**。
 >
 > 对应代码：`assets/data/elements.json`、`src/orbital/element.h`、`src/orbital/element.cpp`。
-> 建议先读 [使用说明](使用说明-第22天-元素数据补全.md) 的第一节，知道今天加了什么。
+> 建议先读 [day22 发布说明](../releasenotes/day22-元素数据补全.md) 的「新增」一节，知道今天加了什么。
 
 ---
 

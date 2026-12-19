@@ -1,70 +1,78 @@
 # devlog · 开发日志
 
-这个分支存**每一天的开发记录与说明文档**（使用说明、实现原理、`releasenote.md` 与截图）。
-代码在 `main` 分支的 `src/`，开发计划与规则在 `main` 的 `devlog/`（`generalplan.md` / `milestone.md` / `dailyplan.md` / `backlog.md`），日志在本分支根目录平铺。
+这个分支存**每一天的实现原理与发布记录**：`principles/`（原理文档）、`screenshots/`（截图）、`releasenotes/`（发布说明）。
+代码在 `main` 分支的 `src/`，开发计划与规则在 `main` 的 `devlog/`（`generalplan.md` / `milestone.md` / `dailyplan.md` / `backlog.md`），本分支根目录只保留这三个文件夹 + `README.md`（索引）+ `.gitignore`。
+
+> 早期的「使用说明」文档已在 2026-12-19 的整理中移除：原理归入 `principles/`、发布说明归入 `releasenotes/`；需要查旧版可 `git log --all -- '*使用说明*'`。
 
 ## 约定
 
-每个开发日一个子目录，命名 `dayNN-主题`：
+目录结构：
 
 ```
 .                                  ← 本分支根目录
 ├── .gitignore                     忽略 *.zip
-├── README.md                      ← 本文，索引
-├── day15-元素数据库/
-│   ├── 使用说明-第15天-元素数据库.md   六段式交付说明 + 改动内容 + commit 建议
-│   ├── 第15天实现功能原理.md           面向零基础的原理推导
-│   ├── releasenote.md                 这个版本的发布说明（CI 直接读它当 Release 正文）
-│   └── README-建议修改版.md           只给建议，不直接覆盖根目录的 README
-├── molecule-viewer-day15.zip      打包结果（已被 .gitignore 忽略）
-└── molecule-viewer-win64-mingw.zip 历史 Windows 包（已被 .gitignore 忽略）
+├── README.md                      ← 本文，索引与约定
+├── principles/                    实现原理（面向零基础）
+│   ├── day15-元素数据库.md
+│   ├── …（day15 – day27，每天一份）
+│   ├── day22-27-阶段A总览.md      阶段总览 / 验收记录
+│   └── day27-wasm编译实现原理.md  D27 补记：WebAssembly 构建原理
+├── screenshots/                   界面截图，按 dayNN-描述 命名
+│   └── day24-负向验证-壳层写深度.png
+└── releasenotes/                  发布说明（CI 直接读它当 Release 正文）
+    ├── day15-元素数据库.md
+    └── day27-阶段A收口.md
 ```
 
 规则：
 
-1. **每个子目录至少两份文档**：`使用说明-第N天-xxx.md`（怎么用、改了什么）和
-   `第N天实现功能原理.md`（为什么这么做）。
-2. **zip 不提交**。本分支根目录的 `.gitignore` 里有 `*.zip`，打包结果随时能重建，
+1. **每天至少一份原理文档** `principles/dayNN-主题.md`：面向零基础解释「为什么这么做」，
+   末尾附可复制的 commit 建议（不再单独写使用说明）。
+2. **每天一份发布说明** `releasenotes/dayNN-主题.md`：front matter 写 `version` / `day` / `title`，
+   正文即 Release 说明（见下面「版本与发版」）。
+3. **截图**放 `screenshots/`，文件名 `dayNN-描述.png`；文档引用用相对路径 `../screenshots/...`。
+4. **zip 不提交**。本分支根目录的 `.gitignore` 里有 `*.zip`，打包结果随时能重建，
    塞进 git 只会让仓库变大。
-3. **文档进 git，代码改动进 commit**。这个分支回答「那天为什么这么改」，
+5. **文档进 git，代码改动进 commit**。这个分支回答「那天为什么这么改」，
    `git log` 回答「那天改了哪些行」，两者互补，不要互相替代。
-4. 文件名保留 `第N天`，因为 [AGENTS.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/AGENTS.md) 的交付约定就是按天编号；
-   目录名用 `dayNN`，排序整齐。
-5. **`使用说明` 的最后一节固定是「今日功能的变化与修改」**，且必须附一段
-   可直接粘贴的 Release 正文。原因见下面「版本与发版」。
+6. 文件名保留 `dayNN-` 天编号，因为 [AGENTS.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/AGENTS.md) 的交付约定就是按天编号；
+   根目录三个文件夹 + 索引，不再按天平铺一堆子目录。
+7. GUI 视觉项的「预期结果」写进原理文档或交付回复，由用户自己启动查看（不自动截屏）。
 
 > 历史说明：Day 15 及更早的文档里提到的 `Prompt.md` 现已改名为 [AGENTS.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/AGENTS.md)。
 > 那些文档是当天的原始记录，不做回溯修改。
 
 ## 索引
 
-| 天 | 主题 | 目录 | 主要产出 | 发布说明 |
+| 天 | 主题 | 原理 | 截图 | 发布说明 |
 |---|---|---|---|---|
-| 15 | 元素数据库（Atomotheca 模块第 1 天） | [day15-元素数据库](day15-元素数据库/) | `src/orbital/element.{h,cpp}`、`assets/data/elements.json`、`--dump` | [releasenote](day15-元素数据库/releasenote.md) |
-| 16 | 元素周期表面板（模块第 2 天） | [day16-元素周期表](day16-元素周期表/) | `src/ui/periodic_table.{h,cpp}`、族号表头、P 键开关、`--dump-table`、元素库补到 36 个 | [releasenote](day16-元素周期表/releasenote.md) |
-| 17 | 2D 能级图（模块第 3 天） | [day17-能级图](day17-能级图/) | `src/ui/energy_diagram.{h,cpp}`、洪特规则箭头、`energySequence()`、`--dump-levels` | [releasenote](day17-能级图/releasenote.md) |
-| 18 | 3D s / p 轨道形状（模块第 4 天） | [day18-轨道形状](day18-轨道形状/) | `src/orbital/shape.{h,cpp}`、`orbital.vert/.frag`、不透明/透明两阶段、`--dump-orbital` | [releasenote](day18-轨道形状/releasenote.md) |
-| 19 | 3D d 轨道（模块第 5 天） | [day19-d轨道](day19-d轨道/) | `ShapeKind` 扩到 9 个、`buildHarmonicShape()`、逐瓣索引区间、体积自检、下拉框、`--dump-orbital` 九种 | [releasenote](day19-d轨道/releasenote.md) |
-| 20 | 电子云点云（模块第 6 天） | [day20-电子云](day20-电子云/) | `orbital/cloud.{h,cpp}`、径向 CDF 反演 + 球面拒绝采样、相位两色、`GL_POINTS` 点云阶段、`--dump-cloud` | [releasenote](day20-电子云/releasenote.md) |
-| 21 | 架构拆分（模块第 7 天） | [day21-架构拆分](day21-架构拆分/) | `app/`（状态/相机/场景/输入/命令行）、`render/`（全部 GL）、`ui/control_panel`、`main.cpp` 2200→368 行、`inline` 全局状态、四处去重 | [releasenote](day21-架构拆分/releasenote.md) |
-| 22 | 元素数据层对齐与补全（阶段 A 第 1 天） | [day22-元素数据补全](day22-元素数据补全/) | `elements.json` 11→14 字段（`neutronCount` / `block` / 离子半径 + 中文名，43 条离子记录）、`IonInfo`、`massNumber()`、5 条新校验、`--dump` 增 3 类信息 | [releasenote](day22-元素数据补全/releasenote.md)（`version: pending`） |
-| 23 | `AtomState` 收拢 + 2D 玻尔视图（阶段 A 第 2 天） | [day23-原子状态与2D视图](day23-原子状态与2D视图/) | `app/atom_state.h`（z/charge/view 唯一来源）、`app/view_mode.h`、`ui/atom_view_2d.*`（ImDrawList 画核与壳层）、`electronsByShell()` 统一聚合、`V` / `+` / `-` 快捷键、`--dump-shells` | [releasenote](day23-原子状态与2D视图/releasenote.md)（`version: pending`） |
-| 24 | 3D 原子核 + 电子壳层（阶段 A 第 3 天） | [day24-原子核与电子壳层](day24-原子核与电子壳层/) | `data/nucleus_layout.*`（六方层堆 + 哈希分质子）、`scene/atom_scene.*`（实例化几何）、`shaders/atom.*`（实例化球）、壳层两趟透明排序、`A` / `N` / `E` 快捷键、键位表、`--dump-atom3d` | [releasenote](day24-原子核与电子壳层/releasenote.md)（`version: pending`） |
-| 25 | 离子晶体：NaCl 与 2×2×2（阶段 A 第 4 天） | [day25-离子晶体](day25-离子晶体/) | `data/crystal.*`（分数坐标 / 周期近邻 / 复制）、`data/crystal_loader.*`（14 类校验）、`scene/ionic_scene.*`、`assets/data/crystals/{index,nacl}.json`、`I` 键与晶体/原子模型互斥、`--dump-crystal` | [releasenote](day25-离子晶体/releasenote.md)（`version: pending`） |
-| 26 | 电子跃迁示意：能级图点击激发 + 三处联动（阶段 A 第 5 天） | [day26-电子跃迁](day26-电子跃迁/) | `orbital/element.*`（Rydberg / 查表跃迁、色带、`excitationTargets`）、`app/excitation.*`（三相位 500 ms 状态机）、`assets/data/transitions.json`、能级图可点击虚拟目标行与箭头、2D 跳层、3D 回落闪光、`--dump-transition`；**全部控制台输出改英文 ASCII** | [releasenote](day26-电子跃迁/releasenote.md)（`version: pending`） |
-| 27 | 阶段 A 收口：main 瘦身 + 首次 CTest + 发版（阶段 A 第 6 天） | [day27-阶段A收口](day27-阶段A收口/) | `src/app/window.*`、`render::printContextInfo/drawScene`、`scene::printMoleculeSummary`、`tests/`（CTest 2 组 915 断言）、`main.cpp` 412→244 行、版本 `0.3.2` | [releasenote](day27-阶段A收口/releasenote.md)（`version: 0.3.2`，与 D25/D26 拼成一次 Release） |
-| 27+ | WebAssembly 构建打通（D27 补记，并入 `0.3.2`） | `wasm-编译支持/`（未提交，见 main 工作树本地目录） | `emcmake` 实际编过（Emscripten 3.1.69，0 告警）、`web/shell.html`、`.github/workflows/web.yml`、无头 Chromium 实测可运行；`build.yml` 未改 | 并入 [day27 releasenote](day27-阶段A收口/releasenote.md) |
+| 15 | 元素数据库（Atomotheca 模块第 1 天） | [principles/day15-元素数据库.md](principles/day15-元素数据库.md) | — | [releasenotes/day15-元素数据库.md](releasenotes/day15-元素数据库.md) |
+| 16 | 元素周期表面板（模块第 2 天） | [principles/day16-元素周期表.md](principles/day16-元素周期表.md) | — | [releasenotes/day16-元素周期表.md](releasenotes/day16-元素周期表.md) |
+| 17 | 2D 能级图（模块第 3 天） | [principles/day17-能级图.md](principles/day17-能级图.md) | — | [releasenotes/day17-能级图.md](releasenotes/day17-能级图.md) |
+| 18 | 3D s / p 轨道形状（模块第 4 天） | [principles/day18-轨道形状.md](principles/day18-轨道形状.md) | — | [releasenotes/day18-轨道形状.md](releasenotes/day18-轨道形状.md) |
+| 19 | 3D d 轨道（模块第 5 天） | [principles/day19-d轨道.md](principles/day19-d轨道.md) | — | [releasenotes/day19-d轨道.md](releasenotes/day19-d轨道.md) |
+| 20 | 电子云点云（模块第 6 天） | [principles/day20-电子云.md](principles/day20-电子云.md) | — | [releasenotes/day20-电子云.md](releasenotes/day20-电子云.md) |
+| 21 | 架构拆分（模块第 7 天） | [principles/day21-架构拆分.md](principles/day21-架构拆分.md) | — | [releasenotes/day21-架构拆分.md](releasenotes/day21-架构拆分.md) |
+| 22 | 元素数据层对齐与补全（阶段 A 第 1 天） | [principles/day22-元素数据补全.md](principles/day22-元素数据补全.md) | — | [releasenotes/day22-元素数据补全.md](releasenotes/day22-元素数据补全.md)（`version: pending`） |
+| 23 | `AtomState` 收拢 + 2D 玻尔视图（阶段 A 第 2 天） | [principles/day23-原子状态与2D视图.md](principles/day23-原子状态与2D视图.md) | [2D视图-铁](screenshots/day23-2D视图-铁.png) | [releasenotes/day23-原子状态与2D视图.md](releasenotes/day23-原子状态与2D视图.md)（`version: pending`） |
+| 24 | 3D 原子核 + 电子壳层（阶段 A 第 3 天） | [principles/day24-原子核与电子壳层.md](principles/day24-原子核与电子壳层.md) | [3D模型-铁](screenshots/day24-3D原子模型-铁.png)、[按键表](screenshots/day24-按键表.png)、[负向验证-壳层写深度](screenshots/day24-负向验证-壳层写深度.png) | [releasenotes/day24-原子核与电子壳层.md](releasenotes/day24-原子核与电子壳层.md)（`version: pending`） |
+| 25 | 离子晶体：NaCl 与 2×2×2（阶段 A 第 4 天） | [principles/day25-离子晶体.md](principles/day25-离子晶体.md) | [1×1×1](screenshots/day25-1x1x1-NaCl.png)、[2×2×2](screenshots/day25-2x2x2-NaCl.png)、[半径0.5](screenshots/day25-半径0.5-看清晶格.png)、[控制面板](screenshots/day25-控制面板-IONIC-CRYSTAL.png)、[负向验证-关闭深度测试](screenshots/day25-负向验证-关闭深度测试.png) | [releasenotes/day25-离子晶体.md](releasenotes/day25-离子晶体.md)（`version: pending`） |
+| 26 | 电子跃迁示意：能级图点击激发 + 三处联动（阶段 A 第 5 天） | [principles/day26-电子跃迁.md](principles/day26-电子跃迁.md) | — | [releasenotes/day26-电子跃迁.md](releasenotes/day26-电子跃迁.md)（`version: pending`） |
+| 27 | 阶段 A 收口：main 瘦身 + 首次 CTest + 发版（阶段 A 第 6 天） | [principles/day27-阶段A收口.md](principles/day27-阶段A收口.md) | — | [releasenotes/day27-阶段A收口.md](releasenotes/day27-阶段A收口.md)（`version: 0.3.2`，与 D25/D26 拼成一次 Release） |
+| 27+ | WebAssembly 构建打通（D27 补记，并入 `0.3.2`） | [principles/day27-wasm编译实现原理.md](principles/day27-wasm编译实现原理.md) | — | 并入 [day27 发布说明](releasenotes/day27-阶段A收口.md) |
 
+阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（目标 / 每天验收记录 / 已知限制）。
 
 ## 阶段总览
 
-| 阶段 | 天数 | 目录 | 内容 |
+| 阶段 | 天数 | 文档 | 内容 |
 |---|---|---|---|
-| A | D22–D27 | [day22-27-原子与离子](day22-27-原子与离子/) | 元素数据补全 → 2D 玻尔视图 → 3D 原子核与壳层 → 离子晶体 → 电子跃迁 → 收口与 CTest；`v0.3.1`（D24 提前）、`v0.3.2`（D27 收口） |
-| B（计划） | D28–D33 | `day28-*` ~ `day33-*` | 化学规则引擎与 118 元素数据；收口 `v0.4.0` |
-| C（计划） | D34–D38 | `day34-*` ~ `day38-*` | 周期表补全（118 格 + 镧系/锕系）与元素详情 / 离子；收口 `v0.5.0` |
-| D（计划） | D39–D42 | `day39-*` ~ `day42-*` | 能级图与轨道面板接入新引擎；收口 `v0.6.0` |
-| E（计划） | D43–D49 | `day43-*` ~ `day49-*` | UI 重做（App Shell / 检查器 / 浮层 / 响应式）；收口 `v0.7.0` |
+| A | D22–D27 | [principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md) | 元素数据补全 → 2D 玻尔视图 → 3D 原子核与壳层 → 离子晶体 → 电子跃迁 → 收口与 CTest；`v0.3.1`（D24 提前）、`v0.3.2`（D27 收口） |
+| B（计划） | D28–D33 | `principles/day28-*.md`、`releasenotes/day28-*.md` | 化学规则引擎与 118 元素数据；收口 `v0.4.0` |
+| C（计划） | D34–D38 | `principles/day34-*.md`、`releasenotes/day34-*.md` | 周期表补全（118 格 + 镧系/锕系）与元素详情 / 离子；收口 `v0.5.0` |
+| D（计划） | D39–D42 | `principles/day39-*.md`、`releasenotes/day39-*.md` | 能级图与轨道面板接入新引擎；收口 `v0.6.0` |
+| E（计划） | D43–D49 | `principles/day43-*.md`、`releasenotes/day43-*.md` | UI 重做（App Shell / 检查器 / 浮层 / 响应式）；收口 `v0.7.0` |
 | 顺延 | D50+ | 待排期 | Web / WebAssembly、晶体与晶胞迭代、分子编辑器、`1.0.0`（见 [backlog.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/backlog.md)） |
 
 ## 计划文档（留在 main 分支的 `devlog/`）
@@ -87,9 +95,9 @@
 
 ## 每天收尾时我会做四件事
 
-1. 在对应 `dayNN-xxx/` 下写两份 md；
-2. 再写一份 `releasenote.md`（front matter 里写 `version`，正文就是这个版本的发布说明）；
-3. 在 `使用说明` 的最后一节写「今日功能的变化与修改」，给你可直接复制的 `git commit` 建议；
+1. 写一份 `principles/dayNN-主题.md`（原理推导 + 改动清单 + 可复制的 commit 建议）；
+2. 写一份 `releasenotes/dayNN-主题.md`（front matter 里写 `version`，正文就是这个版本的发布说明）；
+3. 有截图就放进 `screenshots/dayNN-描述.png`；
 4. 更新上面这张索引表。
 
 ## 版本与发版
@@ -111,13 +119,13 @@
 - push `v*` tag → 两平台编译 + 创建 Release（附两个平台的包）；
 - 手动触发 → 只编译。
 
-**Release 正文现在直接取自本分支根目录的 `dayNN-*/releasenote.md`**（CI 在打 tag 时额外检出 `devlog` 分支到 `devlog-src`）。打 tag 后 CI 会：
+**Release 正文现在直接取自本分支的 `releasenotes/dayNN-主题.md`**（CI 在打 tag 时额外检出 `devlog` 分支到 `devlog-src`，在 `devlog-src/releasenotes/` 下按文件名排序扫描）。打 tag 后 CI 会：
 
 1. 拿 tag 名去掉 `v` 得到版本号（`v0.2.0` → `0.2.0`）；
-2. 找出所有 `version:` 等于这个版本号的 `releasenote.md`，**按天顺序**拼成一篇；
+2. 找出所有 `version:` 等于这个版本号的 `releasenotes/*.md`，**按 `dayNN` 文件名顺序**拼成一篇；
 3. 用它当 Release 正文；一个都没找到才退回 `generate_release_notes`（按 commit 标题生成）。
 
-所以 `releasenote.md` 的 front matter 是硬要求：
+所以 `releasenotes/*.md` 的 front matter 是硬要求：
 
 ```markdown
 ---
@@ -134,11 +142,11 @@ title: 第 18 天 · 3D s / p 轨道形状   ← 在 Release 里作为这一段�
 
 为什么不用 `generate_release_notes` 单独顶着：它只能按 commit 标题聚类，
 回答不了「这一天多了什么能力、什么行为变了、哪里还不能用」。commit 标题给机器看，
-`releasenote.md` 给人看。
+发布说明（`releasenotes/*.md`）给人看。
 
 | tag | 指向 | 覆盖范围 |
 |---|---|---|
-| `v0.1.0` | Day 13 收尾（`85fba71`） | 球棍/填充模型、文件解析、ImGui 面板、原子拾取（当时还没有 `releasenote.md`，正文是自动生成的） |
+| `v0.1.0` | Day 13 收尾（`85fba71`） | 球棍/填充模型、文件解析、ImGui 面板、原子拾取（当时还没有发布说明文件，正文是自动生成的） |
 | `v0.2.0` | Day 18 收尾 + CI 修好（`dad288b`） | 元素数据库、周期表、能级图、s/p 轨道；MinGW job 改用 checkout 拉依赖 |
 | `v0.2.1` | Day 19 收尾后 | 五个 d 轨道、逐瓣索引区间、体积自检 |
 | `v0.2.2` | Day 20 收尾后 | 电子云点云、径向函数、相位染色、四类统计自检 |
@@ -153,12 +161,12 @@ title: 第 18 天 · 3D s / p 轨道形状   ← 在 Release 里作为这一段�
 | `v1.0.0` | 顺延（待定） | 最终收口；原 D49 节点随新计划顺延 |
 
 > 上表从 `v0.3.1` 起按阶段收口发版，不再按「一天一个 tag」；`v0.4.0` 起按 [milestone.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/milestone.md) 与 [dailyplan.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/dailyplan.md) 排。
-> 阶段制的收口日才打 tag，中间的功能日**只写 `releasenote.md` 但 `version` 填 `pending`**，
+> 阶段制的收口日才打 tag，中间的功能日**照写 `releasenotes/dayNN-主题.md` 但 `version` 填 `pending`**，
 > 这样 CI 不会把它们误拼进 Release 正文（详见 [generalplan.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/generalplan.md)「每天固定交付物」）。
 
 
 打 tag 的时机：当天文档写完、编译零告警、用户确认功能没问题之后。
-**`releasenote.md` 要在打 tag 之前提交并 `git push origin devlog`**，否则 tag 指向时 CI 读不到它，
+**`releasenotes/dayNN-主题.md` 要在打 tag 之前提交并 `git push origin devlog`**，否则 tag 指向时 CI 读不到它，
 只能退回自动生成的说明。
 
 版本号的唯一来源是 `CMakeLists.txt` 里的 `project(... VERSION x.y.z)`，

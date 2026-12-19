@@ -1,13 +1,15 @@
 # devlog · 开发日志
 
-这个目录存**每一天的开发记录与说明文档**。代码在 `src/`，文档在这里，两边分开。
+这个分支存**每一天的开发记录与说明文档**（使用说明、实现原理、`releasenote.md` 与截图）。
+代码在 `main` 分支的 `src/`，开发计划与规则在 `main` 的 `devlog/`（`generalplan.md` / `milestone.md` / `dailyplan.md` / `backlog.md`），日志在本分支根目录平铺。
 
 ## 约定
 
 每个开发日一个子目录，命名 `dayNN-主题`：
 
 ```
-devlog/
+.                                  ← 本分支根目录
+├── .gitignore                     忽略 *.zip
 ├── README.md                      ← 本文，索引
 ├── day15-元素数据库/
 │   ├── 使用说明-第15天-元素数据库.md   六段式交付说明 + 改动内容 + commit 建议
@@ -22,16 +24,16 @@ devlog/
 
 1. **每个子目录至少两份文档**：`使用说明-第N天-xxx.md`（怎么用、改了什么）和
    `第N天实现功能原理.md`（为什么这么做）。
-2. **zip 不提交**。`.gitignore` 里有 `devlog/*.zip`，打包结果随时能重建，
+2. **zip 不提交**。本分支根目录的 `.gitignore` 里有 `*.zip`，打包结果随时能重建，
    塞进 git 只会让仓库变大。
-3. **文档进 git，代码改动进 commit**。这个目录回答「那天为什么这么改」，
+3. **文档进 git，代码改动进 commit**。这个分支回答「那天为什么这么改」，
    `git log` 回答「那天改了哪些行」，两者互补，不要互相替代。
-4. 文件名保留 `第N天`，因为 [AGENTS.md](../AGENTS.md) 的交付约定就是按天编号；
+4. 文件名保留 `第N天`，因为 [AGENTS.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/AGENTS.md) 的交付约定就是按天编号；
    目录名用 `dayNN`，排序整齐。
 5. **`使用说明` 的最后一节固定是「今日功能的变化与修改」**，且必须附一段
    可直接粘贴的 Release 正文。原因见下面「版本与发版」。
 
-> 历史说明：Day 15 及更早的文档里提到的 `Prompt.md` 现已改名为 [AGENTS.md](../AGENTS.md)。
+> 历史说明：Day 15 及更早的文档里提到的 `Prompt.md` 现已改名为 [AGENTS.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/AGENTS.md)。
 > 那些文档是当天的原始记录，不做回溯修改。
 
 ## 索引
@@ -51,7 +53,7 @@ devlog/
 | 25 | 离子晶体：NaCl 与 2×2×2（阶段 A 第 4 天） | [day25-离子晶体](day25-离子晶体/) | `data/crystal.*`（分数坐标 / 周期近邻 / 复制）、`data/crystal_loader.*`（14 类校验）、`scene/ionic_scene.*`、`assets/data/crystals/{index,nacl}.json`、`I` 键与晶体/原子模型互斥、`--dump-crystal` | [releasenote](day25-离子晶体/releasenote.md)（`version: pending`） |
 | 26 | 电子跃迁示意：能级图点击激发 + 三处联动（阶段 A 第 5 天） | [day26-电子跃迁](day26-电子跃迁/) | `orbital/element.*`（Rydberg / 查表跃迁、色带、`excitationTargets`）、`app/excitation.*`（三相位 500 ms 状态机）、`assets/data/transitions.json`、能级图可点击虚拟目标行与箭头、2D 跳层、3D 回落闪光、`--dump-transition`；**全部控制台输出改英文 ASCII** | [releasenote](day26-电子跃迁/releasenote.md)（`version: pending`） |
 | 27 | 阶段 A 收口：main 瘦身 + 首次 CTest + 发版（阶段 A 第 6 天） | [day27-阶段A收口](day27-阶段A收口/) | `src/app/window.*`、`render::printContextInfo/drawScene`、`scene::printMoleculeSummary`、`tests/`（CTest 2 组 915 断言）、`main.cpp` 412→244 行、版本 `0.3.2` | [releasenote](day27-阶段A收口/releasenote.md)（`version: 0.3.2`，与 D25/D26 拼成一次 Release） |
-| 27+ | WebAssembly 构建打通（D27 补记，并入 `0.3.2`） | [wasm-编译支持](wasm-编译支持/) | `emcmake` 实际编过（Emscripten 3.1.69，0 告警）、`web/shell.html`、`.github/workflows/web.yml`、无头 Chromium 实测可运行；`build.yml` 未改 | 并入 [day27 releasenote](day27-阶段A收口/releasenote.md) |
+| 27+ | WebAssembly 构建打通（D27 补记，并入 `0.3.2`） | `wasm-编译支持/`（未提交，见 main 工作树本地目录） | `emcmake` 实际编过（Emscripten 3.1.69，0 告警）、`web/shell.html`、`.github/workflows/web.yml`、无头 Chromium 实测可运行；`build.yml` 未改 | 并入 [day27 releasenote](day27-阶段A收口/releasenote.md) |
 
 
 ## 阶段总览
@@ -63,15 +65,18 @@ devlog/
 | C（计划） | D34–D38 | `day34-*` ~ `day38-*` | 周期表补全（118 格 + 镧系/锕系）与元素详情 / 离子；收口 `v0.5.0` |
 | D（计划） | D39–D42 | `day39-*` ~ `day42-*` | 能级图与轨道面板接入新引擎；收口 `v0.6.0` |
 | E（计划） | D43–D49 | `day43-*` ~ `day49-*` | UI 重做（App Shell / 检查器 / 浮层 / 响应式）；收口 `v0.7.0` |
-| 顺延 | D50+ | 待排期 | Web / WebAssembly、晶体与晶胞迭代、分子编辑器、`1.0.0`（见 [backlog.md](backlog.md)） |
-## 计划文档
+| 顺延 | D50+ | 待排期 | Web / WebAssembly、晶体与晶胞迭代、分子编辑器、`1.0.0`（见 [backlog.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/backlog.md)） |
+
+## 计划文档（留在 main 分支的 `devlog/`）
+
+本分支只放每日日志；以下四份计划文档在 `main` 分支的 `devlog/` 里，方便 AI 与协作者随时查看开发计划：
 
 | 文件 | 作用 | 状态 |
 |---|---|---|
-| [generalplan.md](generalplan.md) | **总纲与长期规则**：目标与非目标、基线、架构边界、接口契约、schema v2、验证与清理清单、版本发布、交付规范 | **当前有效**。改代码前查契约 / 数据格式 / 版本规则 |
-| [milestone.md](milestone.md) | **里程碑**：阶段总表、各阶段目标与完成定义、阶段收口门槛、tag 表、进度快照 | **当前有效**。看「现在在哪、下一个版本是什么」 |
-| [dailyplan.md](dailyplan.md) | **逐日计划**：D28–D49 每天的目标、涉及文件、做法、验收、预估 | **当前有效**。开工前读当天条目 |
-| [backlog.md](backlog.md) | **顺延事项（D50+）**：Web / WebAssembly 参考与差异表、晶体与晶胞迭代、分子编辑器、f 轨道、`1.0.0` | **当前有效**。UI 重做收口后从这里重新排期 |
+| [generalplan.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/generalplan.md) | **总纲与长期规则**：目标与非目标、基线、架构边界、接口契约、schema v2、验证与清理清单、版本发布、交付规范 | **当前有效**。改代码前查契约 / 数据格式 / 版本规则 |
+| [milestone.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/milestone.md) | **里程碑**：阶段总表、各阶段目标与完成定义、阶段收口门槛、tag 表、进度快照 | **当前有效**。看「现在在哪、下一个版本是什么」 |
+| [dailyplan.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/dailyplan.md) | **逐日计划**：D28–D49 每天的目标、涉及文件、做法、验收、预估 | **当前有效**。开工前读当天条目 |
+| [backlog.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/backlog.md) | **顺延事项（D50+）**：Web / WebAssembly 参考与差异表、晶体与晶胞迭代、分子编辑器、f 轨道、`1.0.0` | **当前有效**。UI 重做收口后从这里重新排期 |
 
 旧的三份计划 `plan1.md` / `plan2.md` / `plan3.md` 已于 2026-12-19 弃用，内容拆入上面四份文件；
 需要查历史原文用 `git log --all -- devlog/plan2.md` 等命令。
@@ -89,7 +94,7 @@ devlog/
 
 ## 版本与发版
 
-**版本号怎么数**（规则全文见 [generalplan.md](generalplan.md)「版本号规则」；阶段表见 [milestone.md](milestone.md)）：
+**版本号怎么数**（规则全文见 [generalplan.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/generalplan.md)「版本号规则」；阶段表见 [milestone.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/milestone.md)）：
 
 - 第一位 `0`：整个 0.x 阶段都不动，直到**最终收口日**才进 `1.0.0`（原 D49 节点已随 plan3 顺延）；
 - 第二位 = **阶段（板块）**，由计划的阶段表定死：A = `0.3`、B = `0.4`、C = `0.5`、D = `0.6`、
@@ -100,13 +105,13 @@ devlog/
 发版**时机**是灵活的（你说够一次就发），但阶段边界不变、门槛不降；`1.0.0` 只出现在最终收口日。
 发版前用 `git tag --sort=-v:refname | head -5` 核对「下一个未用号」。
 
-发布流程由 [.github/workflows/build.yml](../.github/workflows/build.yml) 负责：
+发布流程由 [.github/workflows/build.yml](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/.github/workflows/build.yml) 负责：
 
 - push 到 `main` → 两平台（Linux + Windows MSVC）编译验证，不发版；
 - push `v*` tag → 两平台编译 + 创建 Release（附两个平台的包）；
 - 手动触发 → 只编译。
 
-**Release 正文现在直接从 `devlog/dayNN-*/releasenote.md` 来**。打 tag 后 CI 会：
+**Release 正文现在直接取自本分支根目录的 `dayNN-*/releasenote.md`**（CI 在打 tag 时额外检出 `devlog` 分支到 `devlog-src`）。打 tag 后 CI 会：
 
 1. 拿 tag 名去掉 `v` 得到版本号（`v0.2.0` → `0.2.0`）；
 2. 找出所有 `version:` 等于这个版本号的 `releasenote.md`，**按天顺序**拼成一篇；
@@ -147,14 +152,14 @@ title: 第 18 天 · 3D s / p 轨道形状   ← 在 Release 里作为这一段�
 | `web-v1.1.0` | 顺延（D50+，待排期） | **Web / WebAssembly 网页版**（独立 workflow，不进桌面发布线）：等 UI 重做完成后再启动 |
 | `v1.0.0` | 顺延（待定） | 最终收口；原 D49 节点随新计划顺延 |
 
-> 上表从 `v0.3.1` 起按阶段收口发版，不再按「一天一个 tag」；`v0.4.0` 起按 [milestone.md](milestone.md) 与 [dailyplan.md](dailyplan.md) 排。
+> 上表从 `v0.3.1` 起按阶段收口发版，不再按「一天一个 tag」；`v0.4.0` 起按 [milestone.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/milestone.md) 与 [dailyplan.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/dailyplan.md) 排。
 > 阶段制的收口日才打 tag，中间的功能日**只写 `releasenote.md` 但 `version` 填 `pending`**，
-> 这样 CI 不会把它们误拼进 Release 正文（详见 [generalplan.md](generalplan.md)「每天固定交付物」）。
+> 这样 CI 不会把它们误拼进 Release 正文（详见 [generalplan.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/generalplan.md)「每天固定交付物」）。
 
 
 打 tag 的时机：当天文档写完、编译零告警、用户确认功能没问题之后。
-**`releasenote.md` 要在打 tag 之前提交**，否则 tag 指向的提交里没有它，
-CI 读不到，只能退回自动生成的说明。
+**`releasenote.md` 要在打 tag 之前提交并 `git push origin devlog`**，否则 tag 指向时 CI 读不到它，
+只能退回自动生成的说明。
 
 版本号的唯一来源是 `CMakeLists.txt` 里的 `project(... VERSION x.y.z)`，
 它经 `APP_VERSION` 编译进程序，`--version` 与窗口启动日志都会打印。
@@ -163,7 +168,7 @@ CI 读不到，只能退回自动生成的说明。
 - 之前 `project(VERSION 0.14.0)`（按天数写的）配 `v0.2.0` 的 tag，
   包里跑起来打印 `v0.14.0`，属于自相矛盾；打完 tag 之后已改成 `0.2.0`。
 - 从此只按语义化版本走：`0.2.0` → 下一个功能版本 `0.3.0`，
-  不再用天数当版本号（天数在 `devlog/` 目录名里已经表达了）。
+  不再用天数当版本号（天数在本分支的目录名里已经表达了）。
 - 发版顺序：改 `project(VERSION)` → 编译 → 提交 → 打 tag → push。
   `main.cpp` 里 `#ifndef APP_VERSION` 的后备值只是给非 CMake 构建兜底，
   也要跟着改，但以 CMake 为准。

@@ -15,6 +15,7 @@
 
 add_library(mv_data STATIC
     ${CMAKE_SOURCE_DIR}/src/orbital/element.cpp
+    ${CMAKE_SOURCE_DIR}/src/chemistry/element_database.cpp
     ${CMAKE_SOURCE_DIR}/src/data/crystal.cpp
     ${CMAKE_SOURCE_DIR}/src/data/crystal_loader.cpp
 )
@@ -31,5 +32,11 @@ add_executable(test_crystal test_crystal.cpp)
 target_link_libraries(test_crystal PRIVATE mv_data)
 target_compile_definitions(test_crystal PRIVATE MV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
+# 第 28 天：chemistry 引擎数据层（schema v2 加载/校验/规则计算）
+add_executable(test_chemistry test_chemistry.cpp)
+target_link_libraries(test_chemistry PRIVATE mv_data)
+target_compile_definitions(test_chemistry PRIVATE MV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 add_test(NAME element_data COMMAND test_element)
 add_test(NAME crystal_data COMMAND test_crystal)
+add_test(NAME chemistry_data COMMAND test_chemistry)

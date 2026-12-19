@@ -136,9 +136,9 @@ ctest --test-dir build --output-on-failure   # 期望 2/2 passed：element_data 
   应恰好返回 3 行（`main.cpp`、`shader.h`、`render/renderer.cpp`）。
   别写成 `grep -rl glad src/`：注释里的「不 include <glad>」也会被命中。
 - 改渲染、UI、交互：编译通过不足以证明正确，必须真的看一眼画面。
-- **按用户 2026-12-19 要求：开发过程中不要自动启动 GUI 截图**（会打扰用户）。
-  界面/交互改动把**预期结果**写进当日原理文档（`principles/dayNN-主题.md`）并在最终回复里说明，由用户自己启动查看；
-  数据层用 `--dump*` + `ctest` 验证。只有用户明确要求「截个图看看」时才启动窗口。
+- **2026-12-19 晚用户追加授权（阶段 B 起）：开发过程中可自行启动 GUI 截图做界面自检**；截完关闭自己启动的进程，
+  不要留后台窗口；截图放 devlog 分支 `screenshots/dayNN-描述.png`。界面/交互改动仍要把**预期结果**写进当日原理文档
+  （`principles/dayNN-主题.md`），数据层用 `--dump*` + `ctest` 验证。未获此类授权时不要自动截图。
 - 沙箱有 GPU（2026-12-13 实测：`DISPLAY=:0`、`/dev/dri/card0`、`GLFW` 拿到 `OpenGL 3.3.0 NVIDIA 615.71.09 / GeForce GTX 1650`）。
   真要截图时：`./build/molecule_viewer &` → `WID=$(xwininfo -root -tree | grep -i atomotheca | awk '{print $1}')`
   → `import -window "$WID" /tmp/shot.png`（抓 root 会因锁屏只拿到壁纸）。
@@ -296,7 +296,8 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 
 ## 开发工作流
 
-- **一次只推进一天**。用户说「开始第 N 天」时，只输出第 N 天，不要顺手把后面几天写了。
+- **默认一次只推进一天**。用户说「开始第 N 天」时，只输出第 N 天，不要顺手把后面几天写了；
+  只有用户明确要求连续推进多天（例如「做完阶段 B」）时，才按天连着做，每天仍独立提交、独立文档与独立记录。
 - 每天的输出固定六段：今日目标 / 核心概念 / 架构建议 / 代码实现（改现有文件要给修改前后对比）/ 编译与验证 / 排错清单。
 - 每天收尾产出四样（写在 **`devlog` 分支**的 worktree `../molecule-viewer-devlog/`；没有就先 `git worktree add ../molecule-viewer-devlog devlog`）：
   - `principles/dayNN-主题.md`（面向零基础的原理推导 + 逐文件「改了什么/为什么改/影响哪些行为」+ 可直接复制的 Git commit 建议 + 用户视角的「今日功能的变化与修改」：能力增量、行为变化、命令行变化、本版不支持什么）
@@ -457,7 +458,8 @@ Web、晶体迭代、分子编辑器、f 轨道形状与 `1.0.0` 都在 [devlog/
 ## 安全与注意事项
 
 - 只读用户数据：不修改 `assets/`、不覆盖用户文件；新增示例分子另存新文件。
-- 不自动执行 `git commit` / `git push`：给出可直接复制的建议命令，等用户确认。用户明确授权时才代执行。
+- **git 提交/推送**：用户已授权（2026-12-19 晚起，阶段 B 及之后）可代执行 `git add`（只列当天文件，禁止 `-A`）/
+  `commit` / `push origin main|devlog`；**不打 tag、不 force push、不改写已推送历史**。未获授权时仍只给命令等用户确认。
 - 不修改 `.github/workflows/build.yml`，除非用户明确要求；改了就说明改了哪几行、怎么验证（本地可用 `GITHUB_REF_NAME=vX.Y.Z` 跑那个 shell 片段）。
 - 不删构建目录（`rm -rf build` 会被安全策略拦），不碰 `~/`、`/etc`、`~/.config` 等个人目录。
 - 不下载或执行二进制文件；不引入需要网络运行时的依赖。
@@ -470,9 +472,9 @@ Web、晶体迭代、分子编辑器、f 轨道形状与 `1.0.0` 都在 [devlog/
 - 一个逻辑改动一个提交；「改代码」与「补文档」分开提交。
 - 提交前必须：`cmake --build build -j$(nproc)` 零告警 + 跑一遍「测试与验证」里的命令。
 - 本项目没有 PR 流程，改动直接进 `main`；但提交前要告诉用户改了哪些文件、验证到什么程度。
-- 发版靠 tag：push `v*` tag 会自动两平台（Linux + Windows MSVC）编译并创建 Release。tag 由用户打（或用户明确授权我打建议命令），我不自行 `git tag` / `git push`。
+- 发版靠 tag：push `v*` tag 会自动两平台（Linux + Windows MSVC）编译并创建 Release。tag 仍由用户打（我不自行 `git tag`）；`git push` 按上方 2026-12-19 晚授权执行（阶段 B 起可代推 main 与 devlog）。
 - tag 只在「当天文档写完 + 编译零告警 + 用户确认功能」之后打；版本号唯一来源是 `CMakeLists.txt` 的 `project(VERSION x.y.z)`（经 `APP_VERSION` 打印），tag 名必须与它一致，别用天数当版本号（`0.14.0` + `v0.2.0` 这种自相矛盾的事不要再出现）。
-- **发版五步（收口日与提前发版都照走）**：① `git tag --sort=-v:refname | head -5` 取「下一个未用号」；② 改 `CMakeLists.txt` 的 `VERSION`；③ 在 `devlog` 分支 worktree（`../molecule-viewer-devlog`）里把这次 Release 覆盖的**所有天**的 `releasenotes/dayNN-主题.md` 的 `version` 从 `pending` 回填成该号，commit 并 `git push origin devlog`；④ 重建零告警 + 跑回归 + 给用户 commit / `git tag -f` / `push` 命令；⑤ 确认 `origin/devlog` 已推送后再打 tag。
+- **发版五步（收口日与提前发版都照走）**：① `git tag --sort=-v:refname | head -5` 取「下一个未用号」；② 改 `CMakeLists.txt` 的 `VERSION`；③ 在 `devlog` 分支 worktree（`../molecule-viewer-devlog`）里把这次 Release 覆盖的**所有天**的 `releasenotes/dayNN-主题.md` 的 `version` 从 `pending` 回填成该号，commit 并 `git push origin devlog`；④ 重建零告警 + 跑回归（授权期内自行 `git add`/`commit`/`push origin main`）；⑤ 确认 `origin/devlog` 与 `origin/main` 已推送后提醒用户打 tag（tag 仍由用户打）。
 - **Release 正文来自 `devlog` 分支的 `releasenotes/dayNN-主题.md`**：CI 在 tag 时额外把 `devlog` 分支检出到 `devlog-src`，取 tag 名去掉 `v` 的版本号，把所有 `version:` 相同的文件按 `dayNN` 文件名顺序拼成一篇；一篇都没匹配到才退回 `generate_release_notes`。所以发布说明必须在打 tag **之前**提交并 push 到 `origin/devlog`，且 `version` 不能写错。`build.yml` 的 release job 里已增加 `检出 devlog 分支（发布说明）` 步骤，`find` 路径为 `devlog-src/releasenotes`。
 - `.github/workflows/build.yml` 归用户维护：只有用户明确要求时才改，改完要把「为什么这样改、怎么本地验证」写进当天文档；CI 挂了先报告根因，不要顺手重写整个 workflow。
 

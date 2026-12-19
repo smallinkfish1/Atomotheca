@@ -9,9 +9,11 @@
 
 #include "app/app_state.h"
 #include "app/scene.h"
+#include "chemistry/element_database.h"
 #include "orbital/cloud.h"
 #include "orbital/element.h"
 #include "orbital/shape.h"
+#include "path_utils.h"
 #include "scene/atom_scene.h"
 #include "scene/ionic_scene.h"
 #include "ui/energy_diagram.h"
@@ -21,6 +23,7 @@
 #include <exception>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -52,6 +55,10 @@ void printHelp()
         << "                   and every common ion (with Shannon CN=6 radius), then exit.\n"
         << "                   verifies the data layer alone; no window is opened.\n\n"
         << "                   e.g. --dump O   --dump Fe\n\n"
+        << "  --dump-element <symbol>  [transitional, D28-D32] print the schema v2 element\n"
+        << "                   record from assets/data/elements.v2.json (missing values shown\n"
+        << "                   as '-'), then exit. Replaced by --dump at D33.\n"
+        << "                   e.g. --dump-element O\n\n"
         << "  --dump-table     print the periodic table as ASCII (18 groups x N periods), then exit.\n"
         << "                   verifies the period/group placement; no GPU needed.\n"
         << "                   '.' marks a real element that is not in the database.\n\n"
@@ -235,6 +242,40 @@ bool isPureInt(const std::string& s)
     return true;
 }
 
+// --dump-element（第 28 天，过渡）：可空数值显示 '-'，氧化态列表用逗号连接。
+std::string formatOptionalFloat(const std::optional<float>& value)
+{
+    if (!value.has_value()) return "-";
+    std::ostringstream oss;
+    oss << *value;
+    return oss.str();
+}
+
+void printChemistryElement(const chemistry::ElementMeta& e)
+{
+    std::cout << "Z=" << e.Z
+              << " period=" << e.period
+              << " group=" << e.group
+              << " block=" << e.block
+              << " en=" << formatOptionalFloat(e.electronegativity)
+              << " cov=" << formatOptionalFloat(e.covalentRadius)
+              << " vdw=" << formatOptionalFloat(e.vdwRadius)
+              << " ox=";
+    if (e.commonOxidationStates.empty())
+    {
+        std::cout << "-";
+    }
+    else
+    {
+        for (std::size_t k = 0; k < e.commonOxidationStates.size(); ++k)
+        {
+            if (k > 0) std::cout << ',';
+            std::cout << e.commonOxidationStates[k];
+        }
+    }
+    std::cout << "\n";
+}
+
 // --dump-transition 的单行输出：from -> to   波长   能量   波段   可见性。
 // 没有参考波长时打印 "(no reference wavelength)" 而不是 0 nm ——
 // 0 会被读成一个波长值，且 0 nm 本身没有物理意义。
@@ -280,6 +321,7 @@ Options parse(int argc, char** argv)
     return opt;
 #else
     std::string dumpSymbol;        // --dump 的目标元素符号，空表示不 dump
+    std::string dumpElementSymbol; // --dump-element（第 28 天，过渡）的目标符号
     bool        dumpTable = false; // --dump-table：打印 ASCII 周期表
     std::string dumpLevelsSymbol;  // --dump-levels 的目标元素符号
     bool        dumpOrbital    = false;
@@ -346,6 +388,20 @@ Options parse(int argc, char** argv)
                 return opt;
             }
             dumpSymbol = argv[++i];
+            continue;
+        }
+
+        // --dump-element <符号>（第 28 天，过渡调试命令：读 elements.v2.json，D33 删除）
+        if (arg == "--dump-element")
+        {
+            if (i + 1 >= argc)
+            {
+                std::cerr << "[error] --dump-element needs an element symbol, e.g. --dump-element O\n";
+                opt.exitNow  = true;
+                opt.exitCode = -1;
+                return opt;
+            }
+            dumpElementSymbol = argv[++i];
             continue;
         }
 
@@ -507,6 +563,41 @@ Options parse(int argc, char** argv)
         }
 
         opt.moleculePath = arg;
+    }
+
+    // ---------- --dump-element（第 28 天，过渡）----------
+    // 读 schema v2 的 elements.v2.json（与旧 UI 仍在读的 elements.json 隔离），
+    // 打印静态字段后退出；不打印旧数据库的摘要行，输出保持单行便于比对。
+    if (!dumpElementSymbol.empty())
+    {
+        opt.exitNow = true;
+        const std::string path = pathutil::resolveResource("assets/data/elements.v2.json");
+        if (path.empty())
+        {
+            std::cerr << "[error] cannot find assets/data/elements.v2.json "
+                         "(tried: working directory / executable directory / parent of executable directory)\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+        chemistry::ElementDatabase v2;
+        std::string loadError;
+        if (!v2.loadFromFile(path, &loadError))
+        {
+            std::cerr << "[error] failed to load elements.v2.json: " << loadError << "\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+        const chemistry::ElementMeta* element = v2.findBySymbol(dumpElementSymbol);
+        if (element == nullptr)
+        {
+            std::cerr << "[error] unknown element: " << dumpElementSymbol
+                      << " (not in elements.v2.json)\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+        printChemistryElement(*element);
+        opt.exitCode = 0;
+        return opt;
     }
 
     // ---------- 元素数据库 ----------

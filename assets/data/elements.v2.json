@@ -1,0 +1,341 @@
+{
+  "_comment": "Atomotheca elements schema v2 (D28 transitional subset: 10 representative elements; D32 regenerated with all 118 by .dev/build_elements.py). All chemistry data lives here, not in C++ code.",
+  "schemaVersion": 2,
+  "elements": [
+    {
+      "Z": 1,
+      "symbol": "H",
+      "name_en": "Hydrogen",
+      "name_cn": "氢",
+      "period": 1,
+      "group": 1,
+      "block": "s",
+      "atomic_mass": 1.008,
+      "neutron_count": 0,
+      "cpk_color": [
+        0.96,
+        0.96,
+        0.96
+      ],
+      "electronegativity": 2.2,
+      "covalent_radius": 0.31,
+      "vdw_radius": 1.2,
+      "common_oxidation_states": [
+        -1,
+        1
+      ],
+      "common_ions": [
+        {
+          "charge": 1,
+          "radius_pm": 0,
+          "name_zh": "氢离子"
+        },
+        {
+          "charge": -1,
+          "radius_pm": 154,
+          "name_zh": "氢负离子"
+        }
+      ]
+    },
+    {
+      "Z": 2,
+      "symbol": "He",
+      "name_en": "Helium",
+      "name_cn": "氦",
+      "period": 1,
+      "group": 18,
+      "block": "s",
+      "atomic_mass": 4.0026,
+      "neutron_count": 2,
+      "cpk_color": [
+        0.85,
+        1.0,
+        1.0
+      ],
+      "electronegativity": null,
+      "covalent_radius": 0.28,
+      "vdw_radius": 1.4,
+      "common_oxidation_states": [],
+      "common_ions": []
+    },
+    {
+      "Z": 6,
+      "symbol": "C",
+      "name_en": "Carbon",
+      "name_cn": "碳",
+      "period": 2,
+      "group": 14,
+      "block": "p",
+      "atomic_mass": 12.011,
+      "neutron_count": 6,
+      "cpk_color": [
+        0.56,
+        0.56,
+        0.56
+      ],
+      "electronegativity": 2.55,
+      "covalent_radius": 0.76,
+      "vdw_radius": 1.7,
+      "common_oxidation_states": [
+        -4,
+        4
+      ],
+      "common_ions": []
+    },
+    {
+      "Z": 7,
+      "symbol": "N",
+      "name_en": "Nitrogen",
+      "name_cn": "氮",
+      "period": 2,
+      "group": 15,
+      "block": "p",
+      "atomic_mass": 14.007,
+      "neutron_count": 7,
+      "cpk_color": [
+        0.19,
+        0.31,
+        0.97
+      ],
+      "electronegativity": 3.04,
+      "covalent_radius": 0.71,
+      "vdw_radius": 1.55,
+      "common_oxidation_states": [
+        -3,
+        3,
+        5
+      ],
+      "common_ions": [
+        {
+          "charge": -3,
+          "radius_pm": 146,
+          "name_zh": "氮离子"
+        }
+      ]
+    },
+    {
+      "Z": 8,
+      "symbol": "O",
+      "name_en": "Oxygen",
+      "name_cn": "氧",
+      "period": 2,
+      "group": 16,
+      "block": "p",
+      "atomic_mass": 15.999,
+      "neutron_count": 8,
+      "cpk_color": [
+        1.0,
+        0.05,
+        0.05
+      ],
+      "electronegativity": 3.44,
+      "covalent_radius": 0.66,
+      "vdw_radius": 1.52,
+      "common_oxidation_states": [
+        -2,
+        -1
+      ],
+      "common_ions": [
+        {
+          "charge": -2,
+          "radius_pm": 140,
+          "name_zh": "氧离子"
+        }
+      ]
+    },
+    {
+      "Z": 11,
+      "symbol": "Na",
+      "name_en": "Sodium",
+      "name_cn": "钠",
+      "period": 3,
+      "group": 1,
+      "block": "s",
+      "atomic_mass": 22.99,
+      "neutron_count": 12,
+      "cpk_color": [
+        0.67,
+        0.36,
+        0.95
+      ],
+      "electronegativity": 0.93,
+      "covalent_radius": 1.66,
+      "vdw_radius": 2.27,
+      "common_oxidation_states": [
+        1
+      ],
+      "common_ions": [
+        {
+          "charge": 1,
+          "radius_pm": 102,
+          "name_zh": "钠离子"
+        }
+      ]
+    },
+    {
+      "Z": 17,
+      "symbol": "Cl",
+      "name_en": "Chlorine",
+      "name_cn": "氯",
+      "period": 3,
+      "group": 17,
+      "block": "p",
+      "atomic_mass": 35.45,
+      "neutron_count": 18,
+      "cpk_color": [
+        0.2,
+        0.9,
+        0.2
+      ],
+      "electronegativity": 3.16,
+      "covalent_radius": 1.02,
+      "vdw_radius": 1.75,
+      "common_oxidation_states": [
+        -1,
+        1,
+        3,
+        5,
+        7
+      ],
+      "common_ions": [
+        {
+          "charge": -1,
+          "radius_pm": 181,
+          "name_zh": "氯离子"
+        }
+      ]
+    },
+    {
+      "Z": 24,
+      "symbol": "Cr",
+      "name_en": "Chromium",
+      "name_cn": "铬",
+      "period": 4,
+      "group": 6,
+      "block": "d",
+      "atomic_mass": 51.996,
+      "neutron_count": 28,
+      "cpk_color": [
+        0.54,
+        0.6,
+        0.78
+      ],
+      "electronegativity": 1.66,
+      "covalent_radius": 1.39,
+      "vdw_radius": 2.04,
+      "common_oxidation_states": [
+        2,
+        3,
+        6
+      ],
+      "common_ions": [
+        {
+          "charge": 3,
+          "radius_pm": 61.5,
+          "name_zh": "铬离子(Ⅲ)"
+        },
+        {
+          "charge": 6,
+          "radius_pm": 0,
+          "name_zh": "铬离子(Ⅵ)"
+        }
+      ]
+    },
+    {
+      "Z": 26,
+      "symbol": "Fe",
+      "name_en": "Iron",
+      "name_cn": "铁",
+      "period": 4,
+      "group": 8,
+      "block": "d",
+      "atomic_mass": 55.845,
+      "neutron_count": 30,
+      "cpk_color": [
+        0.88,
+        0.4,
+        0.2
+      ],
+      "electronegativity": 1.83,
+      "covalent_radius": 1.32,
+      "vdw_radius": 2.04,
+      "common_oxidation_states": [
+        2,
+        3
+      ],
+      "common_ions": [
+        {
+          "charge": 2,
+          "radius_pm": 78,
+          "name_zh": "亚铁离子"
+        },
+        {
+          "charge": 3,
+          "radius_pm": 64.5,
+          "name_zh": "铁离子"
+        }
+      ]
+    },
+    {
+      "Z": 29,
+      "symbol": "Cu",
+      "name_en": "Copper",
+      "name_cn": "铜",
+      "period": 4,
+      "group": 11,
+      "block": "d",
+      "atomic_mass": 63.546,
+      "neutron_count": 34,
+      "cpk_color": [
+        0.78,
+        0.5,
+        0.2
+      ],
+      "electronegativity": 1.9,
+      "covalent_radius": 1.32,
+      "vdw_radius": 1.96,
+      "common_oxidation_states": [
+        1,
+        2
+      ],
+      "common_ions": [
+        {
+          "charge": 1,
+          "radius_pm": 77,
+          "name_zh": "亚铜离子"
+        },
+        {
+          "charge": 2,
+          "radius_pm": 73,
+          "name_zh": "铜离子"
+        }
+      ]
+    }
+  ],
+  "exceptions": {
+    "24": [
+      {
+        "n": 3,
+        "l": 2,
+        "electrons": 5
+      },
+      {
+        "n": 4,
+        "l": 0,
+        "electrons": 1
+      }
+    ],
+    "29": [
+      {
+        "n": 3,
+        "l": 2,
+        "electrons": 10
+      },
+      {
+        "n": 4,
+        "l": 0,
+        "electrons": 1
+      }
+    ]
+  }
+}

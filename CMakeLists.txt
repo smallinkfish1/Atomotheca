@@ -158,6 +158,7 @@ add_executable(molecule_viewer
     src/render/renderer.cpp      # 第 21 天：着色器、网格上传、三阶段绘制
 
     # ---- 数据层：纯数学 / 化学，不碰 OpenGL ----
+    src/chemistry/element_database.cpp  # 第 28 天：schema v2 元素数据库（加载/校验/查询）
     src/orbital/element.cpp      # 第 15 天：元素数据库
     src/orbital/shape.cpp        # 第 18 天：s / p / d 轨道网格
     src/orbital/cloud.cpp        # 第 20 天：电子云采样

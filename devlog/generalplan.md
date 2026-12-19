@@ -362,7 +362,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 |---|---|---|
 | 数据层 | 不依赖 OpenGL 的独立测试程序 + 断言（CTest） | 改 `chemistry/` / `data/` / `orbital/element` / molfile |
 | 场景层 | 纯函数输出比对（`--dump*` 的实例/球/壳层数量、坐标） | 改 `scene/*` 或数据 |
-| 渲染层 | 窗口画面由用户自查（**不自动启动 GUI 截图**）；预期结果写进当日原理文档 | 改渲染状态、着色器、UI |
+| 渲染层 | 2026-12-19 晚授权后可自行启动 GUI 截图自检（截完关进程，图存 devlog `screenshots/`）；预期结果仍写进当日原理文档 | 改渲染状态、着色器、UI |
 
 ### 每日收工前检查
 
@@ -429,7 +429,8 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 
 跳过第 2 步，就会出现「以为是这个原因，改完看起来好了，其实只是换了种坏法」。
 
-**明确不做的验证**：GPU 单元测试（跨驱动不可靠）、UI 自动化点击（ImGui 无稳定测试接口）、覆盖率数字、自动启动可见 GUI 截图。
+**明确不做的验证**：GPU 单元测试（跨驱动不可靠）、UI 自动化点击（ImGui 无稳定测试接口）、覆盖率数字。
+（2026-12-19 晚授权后，开发期截图做界面自检不再禁止。）
 
 ---
 
@@ -505,7 +506,8 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 - **版本号唯一来源是 `CMakeLists.txt` 的 `project(VERSION x.y.z)`**（经 `APP_VERSION` 打印），
   绝不拿天数当版本号（历史坑：`0.14.0` 配 `v0.2.0`）。
 - 门槛不降：CI 两平台绿、本地编译零告警、GUI 预期结果写清、文档与 `releasenotes/dayNN-主题.md` 已提交（且在打 tag 之前）。
-- **不代用户执行 `git commit` / `git tag` / `git push`**，只给命令；`build.yml` 归用户维护，只有用户明确要求才改，
+- **git 权限（2026-12-19 晚更新）**：阶段 B 起用户授权代执行 `git add`（只列当天文件，禁止 `-A`）/ `commit` /
+  `push origin main|devlog`；**tag 仍由用户打**，不 force push、不改写已推送历史。`build.yml` 归用户维护，只有用户明确要求才改，
   改完说明改了哪几行与本地验证法。
 
 ### 两条发布线（不能混）
@@ -537,7 +539,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
   非发版日 `version: pending`；收口日把上次发版后全部天数的 `version` 统一回填成目标版本号。
 - 提交粒度：每天至少一条 `feat(chemistry): ...` / `feat(ui): ...` 在 main；文档单独一条 `docs(devlog): ...` 在 `devlog` 分支；
   收口日一条 `refactor(...)`；tag 打在 main 发版日最后一个 commit 上，且**该 commit 对应的版本说明必须已提交并 push 到 `origin/devlog`**（CI 打 tag 时从 `devlog` 分支读 `releasenotes/*.md`）。
-- 不自动启动可见 GUI 截图（会打扰用户）；需要无头验证时只能无可见窗口。
+- 2026-12-19 晚起授权开发期可启动 GUI 截图自检（用完关进程）；截图存 devlog 分支 `screenshots/`。
 
 ### 工作树冻结项（D28–D49 不提交、不修改）
 
@@ -559,4 +561,5 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
    若想要更接近网页 dashboard 的布局、或允许引入 docking 分支/字体，请在 D43 前说。
 2. **D50+ 顺序**：默认「UI 重做解冻后优先 Web」，晶体 / 分子编辑器暂缓；想先回到晶体/结构化学也可以调整。
 3. **f 轨道形状**：本轮只做数据与能级/轨道列表（支持 s/p/d 既有 9 形状）；7 个 f 形状不在 D28–D49，需要另排。
-4. **D28 的起点**：说「开始第 28 天」，按「一次只推进一天」交付 D28（v2 schema + `ElementDatabase` + 9 条代表元素）。
+4. **D28 的起点**：说「开始第 28 天」，按「一次只推进一天」交付 D28（v2 schema + `ElementDatabase` + 代表元素）；
+   2026-12-19 晚用户要求连续推进阶段 B（D28–D33），每天仍独立提交与文档。

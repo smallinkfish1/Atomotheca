@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <sstream>
 #include <utility>
@@ -43,6 +44,36 @@ char subshellLetter(int l)
 std::string subshellName(const Subshell& s)
 {
     return std::to_string(s.n) + subshellLetter(s.l);
+}
+
+bool parseSubshell(const std::string& text, Subshell* out)
+{
+    if (out == nullptr || text.size() < 2 || text.size() > 3) return false;
+
+    int l = -1;
+    switch (text.back())
+    {
+    case 's': l = 0; break;
+    case 'p': l = 1; break;
+    case 'd': l = 2; break;
+    case 'f': l = 3; break;
+    default:  return false;
+    }
+
+    // 最后一位已是字母，前面必须全是数字（1..7 由下面的范围检查兜底）
+    int n = 0;
+    for (std::size_t i = 0; i + 1 < text.size(); ++i)
+    {
+        const char c = text[i];
+        if (c < '0' || c > '9') return false;
+        n = n * 10 + (c - '0');
+    }
+    if (n < 1 || n > 7 || l >= n) return false;
+
+    out->n         = n;
+    out->l         = l;
+    out->electrons = 0;
+    return true;
 }
 
 bool isFull(const Subshell& s)
@@ -261,22 +292,22 @@ bool readSubshell(const json& node, Subshell* out, std::string* error)
 {
     if (!node.is_object())
     {
-        *error = "subshells 里的元素必须是对象";
+        *error = "every entry of subshells must be an object";
         return false;
     }
     if (!node.contains("n") || !node["n"].is_number_integer())
     {
-        *error = "subshell 缺少整数 n";
+        *error = "subshell is missing integer n";
         return false;
     }
     if (!node.contains("l") || !node["l"].is_number_integer())
     {
-        *error = "subshell 缺少整数 l";
+        *error = "subshell is missing integer l";
         return false;
     }
     if (!node.contains("e") || !node["e"].is_number_integer())
     {
-        *error = "subshell 缺少整数 e（电子数）";
+        *error = "subshell is missing integer e (electron count)";
         return false;
     }
 
@@ -286,23 +317,24 @@ bool readSubshell(const json& node, Subshell* out, std::string* error)
 
     if (out->n < 1 || out->n > 7)
     {
-        *error = "n 必须在 1..7 之间，实际 " + std::to_string(out->n);
+        *error = "n must be within 1..7, got " + std::to_string(out->n);
         return false;
     }
     if (out->l < 0 || out->l > 3)
     {
-        *error = "l 必须在 0..3 之间，实际 " + std::to_string(out->l);
+        *error = "l must be within 0..3, got " + std::to_string(out->l);
         return false;
     }
     if (out->l >= out->n)
     {
-        *error = "不存在 " + subshellName(*out) + " 这种亚层（要求 l < n）";
+        *error = "no such subshell: " + subshellName(*out) + " (requires l < n)";
         return false;
     }
     if (out->electrons < 0 || out->electrons > subshellCapacity(out->l))
     {
-        *error = subshellName(*out) + " 的电子数 " + std::to_string(out->electrons) +
-                 " 超出容量 " + std::to_string(subshellCapacity(out->l));
+        *error = "electron count " + std::to_string(out->electrons) + " of " +
+                 subshellName(*out) + " exceeds capacity " +
+                 std::to_string(subshellCapacity(out->l));
         return false;
     }
     return true;
@@ -333,10 +365,10 @@ std::string ionRadiusText(double pm)
 std::string validateElement(const Element& e)
 {
     if (e.atomicNumber < 1 || e.atomicNumber > 118)
-        return "atomicNumber 必须在 1..118 之间";
+        return "atomicNumber must be within 1..118";
 
     if (e.subshells.empty())
-        return "subshells 不能为空";
+        return "subshells must not be empty";
 
     // 同一元素里不能出现两个相同的 (n, l)
     for (std::size_t i = 0; i < e.subshells.size(); ++i)
@@ -345,63 +377,63 @@ std::string validateElement(const Element& e)
         {
             if (e.subshells[i].n == e.subshells[j].n &&
                 e.subshells[i].l == e.subshells[j].l)
-                return "亚层重复: " + subshellName(e.subshells[i]);
+                return "duplicate subshell: " + subshellName(e.subshells[i]);
         }
     }
 
     // 电子总数必须等于质子数，这一条能抓出绝大多数手写数据错误
     const int total = countElectrons(e.subshells);
     if (total != e.atomicNumber)
-        return "亚层电子总数 " + std::to_string(total) +
-               " 与原子序数 " + std::to_string(e.atomicNumber) + " 不符";
+        return "subshell electron total " + std::to_string(total) +
+               " does not match atomicNumber " + std::to_string(e.atomicNumber);
 
     // ---- D22 新增：中子数与区块 ----
     // 中子数不能为负。上限不校验：氢 0、氦 2 是合法的，而「中子数离谱地大」
     // 只可能是把质量数写成了原子量（55.845），那会被下面的整数解析先挡掉。
     if (e.neutronCount < 0)
-        return "neutronCount 不能为负，得到 " + std::to_string(e.neutronCount);
+        return "neutronCount must not be negative, got " + std::to_string(e.neutronCount);
 
     // block 只认四个值。注意这里【不】用 subshells 反推 block：
     //   「最后被填充的亚层」要先排序再由 l 映射，而排布例外（Cr 3d5 4s1、Cu 3d10 4s1）
     //   正好是最容易推错的地方 —— 用推算去校验手写数据，等于拿同一套假设验自己。
     //   JSON 是唯一来源，代码只检查它是不是四个合法值之一。
     if (e.block != "s" && e.block != "p" && e.block != "d" && e.block != "f")
-        return "block 必须是 s / p / d / f 之一，得到 \"" + e.block + "\"";
+        return "block must be one of s / p / d / f, got \"" + e.block + "\"";
 
     // ---- 常见离子：合理性 + 半径 + 推算结果自检 ----
     for (std::size_t i = 0; i < e.commonIons.size(); ++i)
     {
         const IonInfo& info = e.commonIons[i];
-        const std::string at = "commonIons[" + std::to_string(i) + "]（" +
-                               ionLabel(e.symbol, info.charge) + "）";
+        const std::string at = "commonIons[" + std::to_string(i) + "] (" +
+                               ionLabel(e.symbol, info.charge) + ")";
 
         // H+ 是裸质子（0 个电子），合法；所以边界是 q > Z 才算剥空
         if (info.charge > e.atomicNumber)
-            return at + " 电荷 +" + std::to_string(info.charge) + " 大于电子数，电子不够剥";
+            return at + ": charge +" + std::to_string(info.charge) + " exceeds the electron count";
         if (info.charge < 0 && -info.charge > 14)
-            return at + " 电荷 " + std::to_string(info.charge) + " 过小，超出单原子阴离子的合理范围";
+            return at + ": charge " + std::to_string(info.charge) + " is too negative for a monatomic anion";
 
         // 半径为 0 表示「六配位下无可靠值」，合法；负数说明写错了。
         // 这条阈值不是吹毛求疵：离子半径最大的是 P3- / As3- 那一档（212 / 222 pm），
         // 若有人把 Å 当 pm 填（0.53 而不是 53），上面那条 < 0 抓不到，
         // 所以再加一条下限：除 0 以外不得小于 1 pm。
         if (info.radiusPm < 0.0 || (info.radiusPm > 0.0 && info.radiusPm < 1.0))
-            return at + " 的 radiusPm 应为 0（无可靠值）或 ≥ 1，得到 " +
+            return at + ": radiusPm must be 0 (no reliable value) or >= 1, got " +
                    std::to_string(info.radiusPm);
 
         // 电价不能重复，否则周期表的离子按钮会出现两个一模一样的
         for (std::size_t j = 0; j < i; ++j)
         {
             if (e.commonIons[j].charge == info.charge)
-                return at + " 与 commonIons[" + std::to_string(j) + "] 电价重复";
+                return at + " duplicates the charge of commonIons[" + std::to_string(j) + "]";
         }
 
         // 推算出的电子数必须正好等于 Z - q；不等说明 makeIon 的逻辑坏了
         const Ion ion = e.makeIon(info.charge);
         const int expected = e.atomicNumber - info.charge;
         if (ion.electronCount() != expected)
-            return at + " 推算得 " + std::to_string(ion.electronCount()) +
-                   " 个电子，应为 " + std::to_string(expected);
+            return at + ": derived " + std::to_string(ion.electronCount()) +
+                   " electrons, expected " + std::to_string(expected);
     }
 
     return {};
@@ -418,7 +450,7 @@ bool ElementDatabase::loadFromFile(const std::string& path, std::string* error)
     std::ifstream file(path);
     if (!file.is_open())
     {
-        *err = "打不开文件: " + path;
+        *err = "cannot open file: " + path;
         return false;
     }
 
@@ -430,20 +462,20 @@ bool ElementDatabase::loadFromFile(const std::string& path, std::string* error)
     catch (const json::parse_error& e)
     {
         // e.byte 是出错位置（字节偏移），大文件靠它定位
-        *err = "JSON 解析失败（字节偏移 " + std::to_string(e.byte) + "）: " + e.what();
+        *err = "JSON parse failed (byte offset " + std::to_string(e.byte) + "): " + e.what();
         return false;
     }
 
     if (!root.is_object() || !root.contains("elements") || !root["elements"].is_array())
     {
-        *err = "JSON 顶层必须是对象，且含一个数组字段 \"elements\"";
+        *err = "JSON top level must be an object with an array field \"elements\"";
         return false;
     }
 
     const json& arr = root["elements"];
     if (arr.empty())
     {
-        *err = "\"elements\" 数组是空的";
+        *err = "the \"elements\" array is empty";
         return false;
     }
 
@@ -457,19 +489,19 @@ bool ElementDatabase::loadFromFile(const std::string& path, std::string* error)
         const json& node = arr[i];
         // 报错定位：「第 26 个元素（Fe，下标 25）」。
         // 两个数字都留：序号给人数的，下标给 grep / 脚本用的（JSON 数组下标从 0 起）。
-        const std::string where = "第 " + std::to_string(i + 1) + " 个元素";
+        const std::string where = "element #" + std::to_string(i + 1);
         const std::string index = std::to_string(i);
 
         if (!node.is_object())
         {
-            *err = where + "（下标 " + index + "）不是对象";
+            *err = where + " (index " + index + ") is not an object";
             return false;
         }
 
         // 解析出 symbol 之后的报错统一走这个，省得每处手拼括号
         const auto at = [&](const std::string& symbol)
         {
-            return where + "（" + symbol + "，下标 " + index + "）";
+            return where + " (" + symbol + ", index " + index + ")";
         };
 
         Element e;
@@ -477,7 +509,7 @@ bool ElementDatabase::loadFromFile(const std::string& path, std::string* error)
         {
             if (!node.contains("symbol") || !node["symbol"].is_string())
             {
-                *err = where + " 缺少字符串字段 symbol";
+                *err = where + " is missing string field symbol";
                 return false;
             }
             e.symbol       = node["symbol"].get<std::string>();
@@ -495,14 +527,14 @@ bool ElementDatabase::loadFromFile(const std::string& path, std::string* error)
             // 而 0 是氢的合法值，校验抓不到，错误会一路潜伏到 3D 原子核画面上。
             if (!node.contains("neutronCount") || !node["neutronCount"].is_number_integer())
             {
-                *err = at(e.symbol) + " 缺少整数字段 neutronCount";
+                *err = at(e.symbol) + " is missing integer field neutronCount";
                 return false;
             }
             e.neutronCount = node["neutronCount"].get<int>();
 
             if (!node.contains("block") || !node["block"].is_string())
             {
-                *err = at(e.symbol) + " 缺少字符串字段 block";
+                *err = at(e.symbol) + " is missing string field block";
                 return false;
             }
             e.block = node["block"].get<std::string>();
@@ -516,7 +548,7 @@ bool ElementDatabase::loadFromFile(const std::string& path, std::string* error)
 
             if (!node.contains("subshells") || !node["subshells"].is_array())
             {
-                *err = at(e.symbol) + " 缺少数组字段 subshells";
+                *err = at(e.symbol) + " is missing array field subshells";
                 return false;
             }
             for (const json& s : node["subshells"])
@@ -525,7 +557,7 @@ bool ElementDatabase::loadFromFile(const std::string& path, std::string* error)
                 std::string reason;
                 if (!readSubshell(s, &sub, &reason))
                 {
-                    *err = at(e.symbol) + " 的亚层有误: " + reason;
+                    *err = at(e.symbol) + " has a bad subshell: " + reason;
                     return false;
                 }
                 e.subshells.push_back(sub);
@@ -536,21 +568,21 @@ bool ElementDatabase::loadFromFile(const std::string& path, std::string* error)
             {
                 // 空数组是合法的（稀有气体），但字段本身必须存在：
                 // 「没写」和「写了空」是两件事，前者通常是漏改。
-                *err = at(e.symbol) + " 缺少数组字段 commonIons（没有常见离子就写 []）";
+                *err = at(e.symbol) + " is missing array field commonIons (write [] when there are no common ions)";
                 return false;
             }
             for (std::size_t k = 0; k < node["commonIons"].size(); ++k)
             {
                 const json& ionNode = node["commonIons"][k];
-                const std::string ionAt = at(e.symbol) + " 的 commonIons[" +
+                const std::string ionAt = at(e.symbol) + " commonIons[" +
                                           std::to_string(k) + "]";
 
                 if (!ionNode.is_object() ||
                     !ionNode.contains("charge")   || !ionNode["charge"].is_number_integer() ||
                     !ionNode.contains("radiusPm") || !ionNode["radiusPm"].is_number())
                 {
-                    *err = ionAt + " 必须是对象，且含整数 charge 与数 radiusPm，例如 "
-                                   "{ \"charge\": 2, \"radiusPm\": 78, \"nameZh\": \"亚铁离子\" }";
+                    *err = ionAt + " must be an object with integer charge and number radiusPm, e.g. "
+                                   "{ \"charge\": 2, \"radiusPm\": 78, \"nameZh\": \"...\" }";
                     return false;
                 }
 
@@ -561,7 +593,7 @@ bool ElementDatabase::loadFromFile(const std::string& path, std::string* error)
 
                 if (info.nameZh.empty())
                 {
-                    *err = ionAt + " 缺少 nameZh（中文名，如「亚铁离子」）";
+                    *err = ionAt + " is missing nameZh (Chinese display name)";
                     return false;
                 }
                 e.commonIons.push_back(std::move(info));
@@ -571,14 +603,14 @@ bool ElementDatabase::loadFromFile(const std::string& path, std::string* error)
         {
             // 字段类型写错了（比如 atomicNumber 写成了字符串）。
             // 这里不用 at()：异常发生时 symbol 可能还没解析出来，写了就是空括号。
-            *err = where + "（下标 " + index + "）字段类型错误: " + ex.what();
+            *err = where + " (index " + index + ") has a wrong field type: " + ex.what();
             return false;
         }
 
         const std::string problem = validateElement(e);
         if (!problem.empty())
         {
-            *err = at(e.symbol) + " 校验失败: " + problem;
+            *err = at(e.symbol) + " failed validation: " + problem;
             return false;
         }
 
@@ -587,12 +619,12 @@ bool ElementDatabase::loadFromFile(const std::string& path, std::string* error)
         {
             if (prev.symbol == e.symbol)
             {
-                *err = "元素符号重复: " + e.symbol;
+                *err = "duplicate element symbol: " + e.symbol;
                 return false;
             }
             if (prev.atomicNumber == e.atomicNumber)
             {
-                *err = "原子序数重复: " + std::to_string(e.atomicNumber);
+                *err = "duplicate atomic number: " + std::to_string(e.atomicNumber);
                 return false;
             }
         }
@@ -636,12 +668,10 @@ std::string describe(const Element& e)
 {
     std::ostringstream out;
 
-    out << e.name << " (" << e.symbol << ")";
-    if (!e.nameZh.empty()) out << "  " << e.nameZh;
-    out << "\n";
+    out << e.name << " (" << e.symbol << ")\n";
     out << "  atomic number : " << e.atomicNumber << "\n";
     out << "  neutron count : " << e.neutronCount
-        << "   (最常见同位素，质量数 A = " << e.massNumber() << ")\n";
+        << "   (most common isotope, mass number A = " << e.massNumber() << ")\n";
     out << "  atomic mass   : " << e.atomicMass << "\n";
     out << "  period / group: " << e.period << " / " << e.group << "\n";
     out << "  category      : " << e.category << "\n";
@@ -654,7 +684,7 @@ std::string describe(const Element& e)
     const std::vector<Subshell> byEnergy = e.energyOrderedSubshells();
     const std::string energyText = formatConfigOrdered(byEnergy);
     if (energyText != e.configString())
-        out << "  energy order  : " << energyText << "   (填充次序，4s 在 3d 之前)\n";
+        out << "  energy order  : " << energyText << "   (fill order, 4s before 3d)\n";
 
     out << "  subshells     :\n";
     for (const Subshell& s : e.subshells)
@@ -682,8 +712,7 @@ std::string describe(const Element& e)
                 << padRight(ionRadiusText(info.radiusPm), 9)
                 << "electrons=" << ion.electronCount()
                 << "  " << ion.configString()
-                << "  shells=" << formatShells(electronsByShell(ion.subshells))
-                << "  " << info.nameZh << "\n";
+                << "  shells=" << formatShells(electronsByShell(ion.subshells)) << "\n";
         }
     }
 
@@ -701,7 +730,7 @@ std::string describeShells(const Element& e, int charge)
     const std::array<int, 8> shells = electronsByShell(ion.subshells);
     const int shellCount = highestShell(shells);
 
-    out << ion.label(e.symbol) << "  (" << e.name << ", " << e.nameZh << ")\n";
+    out << ion.label(e.symbol) << "  (" << e.name << ")\n";
 
     // 核：质子数来自 Z，中子数来自 D22 补的 neutronCount。
     // 这一行同时是第 24 天 3D 核的验收依据（Fe 必须是 26 红 + 30 灰）。
@@ -724,4 +753,355 @@ std::string describeShells(const Element& e, int charge)
     return out.str();
 }
 
+
+// ============================================================
+//  第 26 天：电子跃迁（示意）
+// ============================================================
+
+namespace
+{
+
+// 手算常数：E_n = -13.6 eV * Z^2 / n^2，hc = 1239.84 eV*nm。
+// 和课本上「13.6 * (1/4 - 1/9) = 1.889 eV → 656 nm」这套算法逐位对得上，
+// 不用更精确的 Rydberg 频率只是为了让手算能被复现（差 0.05 nm）。
+constexpr double kRydbergEv = 13.6;
+constexpr double kHcEvNm    = 1239.841984;
+
+bool finitePositive(double v)
+{
+    return std::isfinite(v) && v > 0.0;
+}
+
+// 能量次序的键：Madelung 的 n+l，平手看 n。和 sortByEnergy 一致。
+std::pair<int, int> energyKey(int n, int l)
+{
+    return { n + l, n };
+}
+
+// 读 from / to 里的 { n, l }，带定位与范围检查
+bool readLevel(const json& node, const std::string& where, int* n, int* l,
+               std::string* error)
+{
+    if (!node.is_object())
+    {
+        *error = where + " must be an object with integer n and l";
+        return false;
+    }
+    if (!node.contains("n") || !node["n"].is_number_integer() ||
+        !node.contains("l") || !node["l"].is_number_integer())
+    {
+        *error = where + " needs integer n and l";
+        return false;
+    }
+    *n = node["n"].get<int>();
+    *l = node["l"].get<int>();
+    if (*n < 1 || *n > 7 || *l < 0 || *l > 3 || *l >= *n)
+    {
+        *error = where + " is not a valid subshell (n " + std::to_string(*n) +
+                 ", l " + std::to_string(*l) + ")";
+        return false;
+    }
+    return true;
+}
+
+} // namespace
+
+bool isHydrogenLike(const Element& e, int charge)
+{
+    // 净电子数恰好为 1：H、He+、Li2+ …… 能量只依赖 n 与 Z，可以用 Rydberg。
+    return e.atomicNumber - charge == 1;
+}
+
+double hydrogenWavelengthNm(int z, int nFrom, int nTo)
+{
+    if (z < 1 || nFrom < 1 || nTo < 1 || nFrom >= nTo) return 0.0;
+
+    const double nf = static_cast<double>(nFrom);
+    const double nt = static_cast<double>(nTo);
+    const double zz = static_cast<double>(z) * static_cast<double>(z);
+
+    // E = -Ry * Z^2 / n^2  =>  dE = Ry * Z^2 * (1/nf^2 - 1/nt^2)
+    const double dE = kRydbergEv * zz * (1.0 / (nf * nf) - 1.0 / (nt * nt));
+    if (dE <= 0.0) return 0.0;
+    return kHcEvNm / dE;
+}
+
+double transitionWavelengthNm(const Element& e, int charge,
+                              int fromN, int fromL, int toN, int toL,
+                              const TransitionDatabase& db)
+{
+    (void)fromL;
+    (void)toL;
+    if (isHydrogenLike(e, charge))
+        return hydrogenWavelengthNm(e.atomicNumber, fromN, toN);
+
+    const Transition* t = db.find(e.atomicNumber, fromN, fromL, toN, toL);
+    return (t != nullptr) ? t->wavelengthNm : 0.0;
+}
+
+bool isVisibleWavelength(double nm)
+{
+    return finitePositive(nm) && nm >= 380.0 && nm <= 780.0;
+}
+
+const char* wavelengthBandName(double nm)
+{
+    if (!finitePositive(nm)) return "n/a";
+    if (nm < 380.0)  return "ultraviolet";
+    if (nm > 780.0)  return "infrared";
+    if (nm < 450.0)  return "violet";
+    if (nm < 495.0)  return "blue";
+    if (nm < 570.0)  return "green";
+    if (nm < 590.0)  return "yellow";
+    if (nm < 620.0)  return "orange";
+    return "red";                       // 645..780 是纯红，656 nm 落在这里
+}
+
+std::array<float, 3> wavelengthToRgb(double nm)
+{
+    // 不可见（<380 / >780）返回白色：白色不代表任何光谱色，
+    // 是在说「这里没有颜色可看」，配合 "ultraviolet" / "infrared" 的文字。
+    if (!isVisibleWavelength(nm)) return { 1.0f, 1.0f, 1.0f };
+
+    // 分段线性近似。节点按肉眼能分出的色带定，645 nm 起就是纯红 ——
+    // H-alpha 656 nm 必须落在「红」而不是橙红。
+    struct Stop { double nm; float r, g, b; };
+    static const Stop kStops[] = {
+        { 380.0, 0.30f, 0.00f, 0.55f },   // 紫
+        { 440.0, 0.05f, 0.00f, 1.00f },   // 蓝紫
+        { 490.0, 0.00f, 0.80f, 1.00f },   // 青蓝
+        { 510.0, 0.00f, 1.00f, 0.25f },   // 绿
+        { 580.0, 1.00f, 0.95f, 0.00f },   // 黄
+        { 620.0, 1.00f, 0.35f, 0.00f },   // 橙
+        { 645.0, 1.00f, 0.00f, 0.00f },   // 红
+        { 780.0, 0.70f, 0.00f, 0.00f },   // 深红
+    };
+    constexpr int kN = static_cast<int>(sizeof(kStops) / sizeof(kStops[0]));
+
+    for (int i = 0; i + 1 < kN; ++i)
+    {
+        if (nm <= kStops[i + 1].nm)
+        {
+            const double span = kStops[i + 1].nm - kStops[i].nm;
+            const float  u    = (span > 0.0) ? static_cast<float>((nm - kStops[i].nm) / span)
+                                             : 0.0f;
+            return {
+                kStops[i].r + (kStops[i + 1].r - kStops[i].r) * u,
+                kStops[i].g + (kStops[i + 1].g - kStops[i].g) * u,
+                kStops[i].b + (kStops[i + 1].b - kStops[i].b) * u,
+            };
+        }
+    }
+    return { 0.70f, 0.00f, 0.00f };
+}
+
+bool highestOccupied(const Ion& ion, Subshell* out)
+{
+    bool found = false;
+    std::pair<int, int> bestKey { 0, 0 };
+    Subshell best;
+
+    for (const Subshell& s : ion.subshells)
+    {
+        if (s.electrons <= 0) continue;
+        const std::pair<int, int> key = energyKey(s.n, s.l);
+        if (!found || key > bestKey)
+        {
+            found   = true;
+            bestKey = key;
+            best    = s;
+        }
+    }
+    if (!found) return false;
+    if (out != nullptr) *out = best;
+    return true;
+}
+
+std::vector<Subshell> excitationTargets(const Ion& ion, int count)
+{
+    std::vector<Subshell> targets;
+    if (count <= 0) return targets;
+
+    Subshell homo;
+    if (!highestOccupied(ion, &homo)) return targets;   // 没有电子就没法激发
+    const std::pair<int, int> homoKey = energyKey(homo.n, homo.l);
+
+    for (const auto& nl : energySequence())
+    {
+        const std::pair<int, int> key = energyKey(nl.first, nl.second);
+        if (key <= homoKey) continue;
+
+        // 「没有电子」而不是「行不存在」：阳离子剥电子后原亚层会留在表里
+        // （Na+ 的 3s = 0），它仍是 HOMO 之上第一个空亚层，不能跳过。
+        bool occupied = false;
+        for (const Subshell& s : ion.subshells)
+        {
+            if (s.n == nl.first && s.l == nl.second && s.electrons > 0)
+            {
+                occupied = true;
+                break;
+            }
+        }
+        if (occupied) continue;
+
+        Subshell t;
+        t.n = nl.first;
+        t.l = nl.second;
+        t.electrons = 0;
+        targets.push_back(t);
+        if (static_cast<int>(targets.size()) >= count) break;
+    }
+    return targets;
+}
+
+// ------------------------------------------------------------
+//  transitions.json
+// ------------------------------------------------------------
+
+const Transition* TransitionDatabase::find(int z, int fromN, int fromL,
+                                           int toN, int toL) const
+{
+    for (const Transition& t : list_)
+    {
+        if (t.z == z && t.fromN == fromN && t.fromL == fromL &&
+            t.toN == toN && t.toL == toL)
+            return &t;
+    }
+    return nullptr;
+}
+
+void TransitionDatabase::clear()
+{
+    list_.clear();
+}
+
+bool TransitionDatabase::loadFromFile(const std::string& path, std::string* error)
+{
+    std::string dummy;
+    std::string* err = error ? error : &dummy;
+    err->clear();
+
+    std::ifstream file(path);
+    if (!file.is_open())
+    {
+        *err = "cannot open transition file: " + path;
+        return false;
+    }
+
+    json root;
+    try
+    {
+        file >> root;
+    }
+    catch (const json::parse_error& e)
+    {
+        *err = "JSON parse failed (byte offset " + std::to_string(e.byte) + "): " + e.what();
+        return false;
+    }
+
+    if (!root.is_object() || !root.contains("transitions") ||
+        !root["transitions"].is_array())
+    {
+        *err = "transition file top level must be an object with an array field \"transitions\"";
+        return false;
+    }
+    const json& arr = root["transitions"];
+    if (arr.empty())
+    {
+        *err = "the \"transitions\" array is empty";
+        return false;
+    }
+
+    // 先解析到临时表，全部通过再替换（和元素库、晶体库同一个原则）。
+    std::vector<Transition> parsed;
+    parsed.reserve(arr.size());
+
+    for (std::size_t i = 0; i < arr.size(); ++i)
+    {
+        const std::string where = "transitions[" + std::to_string(i) + "]";
+        const json& node = arr[i];
+
+        if (!node.is_object())
+        {
+            *err = where + " is not an object";
+            return false;
+        }
+        if (!node.contains("z") || !node["z"].is_number_integer())
+        {
+            *err = where + " is missing integer field z";
+            return false;
+        }
+
+        Transition t;
+        t.z = node["z"].get<int>();
+        if (t.z < 1 || t.z > 118)
+        {
+            *err = where + " z must be within 1..118, got " + std::to_string(t.z);
+            return false;
+        }
+
+        if (!node.contains("from") || !node.contains("to"))
+        {
+            *err = where + " needs object fields from and to";
+            return false;
+        }
+        std::string reason;
+        if (!readLevel(node["from"], where + " from", &t.fromN, &t.fromL, &reason) ||
+            !readLevel(node["to"],   where + " to",   &t.toN,   &t.toL,   &reason))
+        {
+            *err = reason;
+            return false;
+        }
+
+        // 只收「低能 → 高能」的吸收方向；写成反向会在查找时找不到，
+        // 也会让「这到底是激发还是发射」说不清 —— 发射用同一条记录反过来读。
+        if (energyKey(t.toN, t.toL) <= energyKey(t.fromN, t.fromL))
+        {
+            *err = where + " from must be lower in energy than to (Madelung order); "
+                   "store the absorption direction only";
+            return false;
+        }
+
+        if (!node.contains("wavelengthNm") || !node["wavelengthNm"].is_number())
+        {
+            *err = where + " is missing number field wavelengthNm";
+            return false;
+        }
+        t.wavelengthNm = node["wavelengthNm"].get<double>();
+        if (!finitePositive(t.wavelengthNm))
+        {
+            *err = where + " wavelengthNm must be a finite positive number, got " +
+                   std::to_string(t.wavelengthNm);
+            return false;
+        }
+
+        // note 必填：每条都是「示意」，来源/谱线名要跟着数据走，
+        // 不然下一个人会把示意值当成精确光谱数据引用。
+        if (!node.contains("note") || !node["note"].is_string() ||
+            node["note"].get<std::string>().empty())
+        {
+            *err = where + " is missing non-empty string field note";
+            return false;
+        }
+        t.note = node["note"].get<std::string>();
+
+        for (const Transition& prev : parsed)
+        {
+            if (prev.z == t.z && prev.fromN == t.fromN && prev.fromL == t.fromL &&
+                prev.toN == t.toN && prev.toL == t.toL)
+            {
+                *err = where + " duplicates an earlier " + std::to_string(t.z) + " " +
+                       subshellName(Subshell{ t.fromN, t.fromL, 0 }) + " -> " +
+                       subshellName(Subshell{ t.toN, t.toL, 0 });
+                return false;
+            }
+        }
+        parsed.push_back(std::move(t));
+    }
+
+    list_.swap(parsed);
+    return true;
+}
+
 } // namespace orbital
+

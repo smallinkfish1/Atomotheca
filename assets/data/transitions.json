@@ -1,0 +1,61 @@
+{
+  "version": "1.0",
+  "_fieldNotes": [
+    "示意数据：每条只用于 D26 的电子跃迁演示，不是光谱数据库。",
+    "from -> to 只写吸收方向（低能 -> 高能，按 Madelung 顺序比较）；发射用同一条记录反过来读。",
+    "wavelengthNm 取对应谱线的常用近似值；note 里写明是示意图 / 哪条谱线，免得被当成精确值引用。",
+    "类氢体系（净电子数 = 1：H、He+、Li2+）不在这里登记，由 Rydberg 公式现算。",
+    "同一条 (z, from, to) 只能出现一次；缺 note、反向、非正波长都会被 loader 拒绝。"
+  ],
+  "transitions": [
+    {
+      "z": 2,
+      "from": { "n": 1, "l": 0 },
+      "to": { "n": 2, "l": 1 },
+      "wavelengthNm": 58.4,
+      "note": "He resonance line 58.4 nm (schematic, far UV -> non-visible)"
+    },
+    {
+      "z": 3,
+      "from": { "n": 2, "l": 0 },
+      "to": { "n": 2, "l": 1 },
+      "wavelengthNm": 670.8,
+      "note": "Li 670.8 nm resonance doublet (schematic, red)"
+    },
+    {
+      "z": 8,
+      "from": { "n": 2, "l": 1 },
+      "to": { "n": 3, "l": 0 },
+      "wavelengthNm": 777.4,
+      "note": "O I 777.4 nm triplet (schematic, deep red)"
+    },
+    {
+      "z": 11,
+      "from": { "n": 3, "l": 0 },
+      "to": { "n": 3, "l": 1 },
+      "wavelengthNm": 589.3,
+      "note": "Na D lines 589.0 / 589.6 nm (schematic, yellow)"
+    },
+    {
+      "z": 12,
+      "from": { "n": 3, "l": 0 },
+      "to": { "n": 3, "l": 1 },
+      "wavelengthNm": 285.2,
+      "note": "Mg 285.2 nm resonance line (schematic, UV -> non-visible)"
+    },
+    {
+      "z": 19,
+      "from": { "n": 4, "l": 0 },
+      "to": { "n": 4, "l": 1 },
+      "wavelengthNm": 766.5,
+      "note": "K 766.5 / 769.9 nm resonance doublet (schematic, red)"
+    },
+    {
+      "z": 20,
+      "from": { "n": 4, "l": 0 },
+      "to": { "n": 4, "l": 1 },
+      "wavelengthNm": 422.7,
+      "note": "Ca 422.7 nm line (schematic, violet)"
+    }
+  ]
+}

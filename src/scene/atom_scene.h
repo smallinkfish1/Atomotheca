@@ -17,6 +17,7 @@
 #pragma once
 
 #include "orbital/element.h"
+#include "scene/sphere_instance.h"
 
 #include <glm/glm.hpp>
 
@@ -27,16 +28,9 @@
 namespace scene
 {
 
-// 一个球实例。核子和电子共用同一种表示，所以它们能进同一个 draw call。
-//
-// ★ 字段布局是渲染层的约定（renderer.cpp 里按偏移取属性），改这里必须同步改那边：
-//   offsetof(centerRadius) → 顶点属性 2（vec4：xyz 球心，w 半径）
-//   offsetof(color)        → 顶点属性 3（vec3）
-struct SphereInstance
-{
-    glm::vec4 centerRadius { 0.0f, 0.0f, 0.0f, 1.0f };
-    glm::vec3 color        { 1.0f };
-};
+// 一个球实例（定义在 scene/sphere_instance.h）：
+// 核子、电子、离子共用同一种表示，所以它们能进同一个 draw call。
+// 第 25 天晶体场景出现后，这个结构从本文件搬到了共用头。
 
 // 一层电子壳（半透明球面）。半径按「核外一点 → 最外层」等距分布，
 // 和 2D 玻尔视图用的是同一个公式，所以两边的层间距看起来一致。

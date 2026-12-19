@@ -253,7 +253,10 @@ void drawControlPanel(const orbital::CloudStats& stats)
         }
         else
         {
-            ImGui::Checkbox("Show 3D atom model  (A)", &g_atom.showAtom3D);
+            // 走统一入口：第 25 天起「打开原子模型」要把离子晶体让位。
+            bool showAtom = g_atom.showAtom3D;
+            if (ImGui::Checkbox("Show 3D atom model  (A)", &showAtom))
+                setAtomModelVisible(showAtom);
 
             if (g_atom.showAtom3D)
             {
@@ -284,6 +287,85 @@ void drawControlPanel(const orbital::CloudStats& stats)
 
                 if (g_atom.view != app::ViewMode::Atom3D)
                     ImGui::TextDisabled("press V to switch to the 3D view");
+            }
+        }
+        ImGui::Spacing();
+
+        // 第 25 天：离子晶体。和原子模型互斥（同一个入口 setIonicVisible 里处理），
+        // 因为两者都摆在原点、尺寸同一量级，同时画只会互相穿插。
+        ImGui::TextColored(ImVec4(0.55f, 0.80f, 1.0f, 1.0f), "IONIC CRYSTAL");
+        ImGui::Separator();
+
+        if (g_crystals.empty())
+        {
+            bool never = false;
+            ImGui::BeginDisabled();
+            ImGui::Checkbox("Show ionic crystal  (I)", &never);
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::TextDisabled("no data");
+        }
+        else
+        {
+            bool showCrystal = g_ionic.visible;
+            if (ImGui::Checkbox("Show ionic crystal  (I)", &showCrystal))
+                setIonicVisible(showCrystal);
+
+            if (g_ionic.visible)
+            {
+                const std::vector<data::Crystal>& list = g_crystals.crystals();
+                g_ionic.crystalIndex =
+                    std::clamp(g_ionic.crystalIndex, 0,
+                               static_cast<int>(list.size()) - 1);
+
+                // 下拉框的标签每帧现拼：名字 + 结构类型。
+                // 不用 nameZh —— ImGui 默认字体没有中文字形，会渲染成「???」。
+                std::vector<std::string> labels;
+                labels.reserve(list.size());
+                for (const data::Crystal& c : list)
+                    labels.push_back(c.name +
+                                     (c.structure.empty() ? "" : "  " + c.structure));
+
+                std::vector<const char*> items;
+                items.reserve(labels.size());
+                for (const std::string& s : labels) items.push_back(s.c_str());
+
+                ImGui::Combo("Crystal", &g_ionic.crystalIndex,
+                             items.data(), static_cast<int>(items.size()));
+
+                // 复制次数：1 = 一个胞（8 个离子），2 = 2×2×2（64 个）。
+                // 格式串只吃一个 int，所以把「n×n×n」写进标签，不写进 format。
+                ImGui::SliderInt("Repeat (n x n x n)", &g_ionic.repeat, 1, 3);
+
+                // 1.0 = 真实 Shannon 半径比（Na⁺ 102 : Cl⁻ 181）。调小才能看进晶格内部。
+                ImGui::SliderFloat("Ion radius", &g_ionic.radiusScale,
+                                   0.35f, 1.10f, "%.2f x");
+
+                // 摘要：和 --dump-crystal 打的是同一份数（同一个 neighborShells）
+                const data::Crystal& crystal = list[static_cast<std::size_t>(
+                    g_ionic.crystalIndex)];
+                const int cells = g_ionic.repeat * g_ionic.repeat * g_ionic.repeat;
+                const int ions  = static_cast<int>(crystal.sites.size()) * cells;
+                ImGui::TextDisabled("%d ions (%d cell%s)  ->  1 draw call",
+                                    ions, cells, cells == 1 ? "" : "s");
+
+                const std::vector<data::NeighborShell> shells =
+                    data::neighborShells(crystal, 0, 1);
+                if (!shells.empty() && !crystal.sites.empty())
+                {
+                    const data::CrystalSite& center = crystal.sites[0];
+                    std::string others;
+                    for (const data::NeighborKind& kind : shells[0].kinds)
+                    {
+                        if (!others.empty()) others += " / ";
+                        others += orbital::ionLabel(kind.element, kind.charge);
+                    }
+                    ImGui::TextDisabled("nearest %s - %s  %.0f pm  x%d",
+                                        orbital::ionLabel(center.element,
+                                                          center.charge).c_str(),
+                                        others.c_str(),
+                                        shells[0].distancePm, shells[0].count);
+                }
             }
         }
         ImGui::Spacing();
@@ -386,6 +468,7 @@ void drawControlPanel(const orbital::CloudStats& stats)
                 row("A",          "3D atom model (nucleus + shells)");
                 row("N",          "nucleus only");
                 row("E",          "electron shells only");
+                row("I",          "ionic crystal (NaCl ...)");
                 row("+ / -",      "ion charge +1 / -1");
 #ifndef __EMSCRIPTEN__
                 row("Ctrl+O",     "open file");

@@ -173,30 +173,31 @@ cmake --build build-web -j$(nproc)
 
 ```
 src/
-├── main.cpp           403   窗口 / ImGui 初始化 / renderFrame 调度 / 清理（碰 GL）
+├── main.cpp           412   窗口 / ImGui 初始化 / renderFrame 调度（含 updateExcitation）/ 清理（碰 GL）
 ├── app/                     应用层：不碰 GL，不碰 ImGui（input.cpp 例外：读 ImGui 的 WantCapture）
-│   ├── app_state.h    227   全部全局状态与常量（inline 变量）+ 晶体/原子模型互斥入口
+│   ├── app_state.h    235   全部全局状态与常量（inline 变量）+ 晶体/原子模型互斥入口 + `g_transitions` / `g_excitation`
 │   ├── atom_state.h    92   当前原子：z / charge / view + 3D 模型三个开关 + select/addCharge/registeredIon
 │   ├── ionic_state.h   34   离子晶体：visible / crystalIndex / repeat / radiusScale
 │   ├── view_mode.h     31   ViewMode { Atom2D, Atom3D }
+│   ├── excitation.h    82 / .cpp 96   第 26 天：跃迁三相位（Idle/Absorb/Emit）+ displayedShells 副本
 │   ├── camera.h        72   球坐标 → position / viewAt / view / projection / fitToRadius
-│   ├── scene.h         66   分子、元素库、晶体库、几何工具的声明
-│   ├── scene.cpp      222   加载文件、元素库/晶体库、状态提示、原子半径、键模型、邻居与键角、分子隐藏判断
+│   ├── scene.h         70   分子、元素库、晶体库、跃迁表、几何工具的声明
+│   ├── scene.cpp      234   加载文件、元素库/晶体库/跃迁表、状态提示、原子半径、键模型、邻居与键角、分子隐藏判断
 │   ├── input.h         18   input::attach()
 │   ├── input.cpp      319   鼠标 / 滚轮 / 键盘（V / A / N / E / I / + / -）/ 拖拽回调 + 拾取
 │   ├── cli.h           30   cli::Options / cli::parse()
-│   └── cli.cpp        669   --help / --version / 八个 --dump
+│   └── cli.cpp        861   --help / --version / 九个 --dump（含 --dump-transition）；全部输出英文 ASCII
 ├── render/                  渲染层：唯一调用 OpenGL 的地方
 │   ├── renderer.h      92   init / shutdown / syncCloud / syncAtomScene / syncIonicScene / cloudStats / 六个 draw
-│   └── renderer.cpp  1100   着色器 + uniform 缓存 + 网格上传 + 三阶段绘制 + 原子/晶体实例批次 + 释放
+│   └── renderer.cpp  1127   着色器 + uniform 缓存 + 网格上传 + 三阶段绘制 + 原子/晶体实例批次 + 3D 壳层闪光 + 释放
 ├── ui/                      ImGui 层：不碰 GL
 │   ├── control_panel.h 22   主面板与 3D 标签声明
 │   ├── control_panel.cpp 539 主控制面板 + 选择详情 + 键位表 + IONIC CRYSTAL 段 + 3D 标签
 │   ├── periodic_table.h 42 / .cpp 371   18 族网格 + 族号表头 + 详情区 + 键位提示 + ASCII（只当 AtomState 的编辑器）
-│   ├── energy_diagram.h 66 / .cpp 354   洪特分配、方框与自旋箭头、ASCII
+│   ├── energy_diagram.h 70 / .cpp 616   洪特分配、方框与自旋箭头、可点击虚拟目标行、吸收/发射箭头与光子行、ASCII
 │   ├── orbital_panel.h 41 / .cpp 56     轨道形状下拉框
 │   ├── cloud_panel.h   47 / .cpp 88     电子云控件（n / 角向 / 点数 / 点径 / 不透明度）
-│   └── atom_view_2d.h  31 / .cpp 290    2D 玻尔视图：密堆质子 + 同心壳层 + 电子点（ImDrawList）
+│   └── atom_view_2d.h  31 / .cpp 332    2D 玻尔视图：密堆质子 + 同心壳层 + 电子点（含跃迁跳层高亮）
 ├── data/                    纯数据 / 纯数学：不碰 GL、不碰 ImGui、**连 glm 都不碰**
 │   ├── nucleus_layout.h 55 / .cpp 137  核内核子格点（六方层堆 + 距离排序 + 哈希分质子/中子）
 │   ├── crystal.h      116 / .cpp 183   晶格矢量 + 分数坐标 + 复制 + 周期近邻壳层
@@ -207,7 +208,7 @@ src/
 │   ├── ion_species.h   45 / .cpp 43     (元素, 电荷) → 半径 + 颜色
 │   └── ionic_scene.h   79 / .cpp 248    晶体位点 → SphereInstance + `--dump-crystal` 报告
 ├── orbital/                 化学数据与几何：纯数学 / 化学，不碰 GL、不碰 ImGui
-│   ├── element.h 201 / .cpp 727   JSON 解析、校验、电子排布、离子推算、壳层聚合、Madelung 序列
+│   ├── element.h 275 / .cpp 1107  JSON 解析、校验、电子排布、离子推算、壳层聚合、Madelung 序列、跃迁/色带/TransitionDatabase
 │   ├── shape.h   105 / .cpp 719   s/p 球拼 + d 球谐变形 + 梯度法线 + 体积自检 + ASCII
 │   └── cloud.h   102 / .cpp 777   径向函数 + 实球谐 + CDF 反演 + 球面拒绝 + 四类自检
 ├── shader.h           178   着色器编译与 uniform 封装（碰 GL）
@@ -220,7 +221,8 @@ src/
 ├── file_dialog.h      267   系统文件对话框（Win32 / zenity / osascript）
 └── shaders/                 sphere / cylinder / orbital / cloud / atom（实例化球）的 vert+frag
 
-assets/            示例分子 .mol / .pdb，以及 data/elements.json（36 个元素）
+assets/            示例分子 .mol / .pdb，以及 data/elements.json（36 个元素）、
+                   data/crystals/{index,nacl}.json、data/transitions.json（7 条示意谱线）
 devlog/dayNN-主题/  每日交付文档（md 进 git，zip 不进）
 external/          glad、json、glm 随仓库；imgui、glfw 由使用者 clone
 ```
@@ -245,6 +247,9 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
   `app/*`、`ui/*`、`orbital/*`、`molecule.h`、`molfile.h` 一律不许碰 OpenGL。
   需要 GPU 数据的 UI 用参数注入（`main` 传 `render::cloudStats()` 进去），不要让 ui include render。
 - 平台相关代码只能出现在 `path_utils.h`、`file_dialog.h` 这类适配文件里，并且用 `#ifdef` 隔离。
+- **控制台输出只能用英文 ASCII**（D26 起）：`std::cout` / `std::cerr` / `printf` / 报错串 / 文件对话框标题
+  一律英文，不打印 `nameZh`。原因是终端/CI 编码不一致会造成乱码；中文只进注释、文档和 JSON 数据。
+  改完用字符串字面量扫描确认零非 ASCII（见当日文档）。
 
 ## 架构铁律
 
@@ -288,6 +293,7 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 23 | `AtomState` 收拢（z / charge / view 唯一来源）+ 2D 玻尔视图 + `electronsByShell()` 统一聚合 + `V` / `+` / `-` + `--dump-shells` | 完成，已发 `v0.3.1`；2D 画面已真机截图验证 |
 | Day 24 | 3D 原子核 + 电子壳层（`data/nucleus_layout`、`scene/atom_scene`、实例化球着色器、壳层两趟透明排序、`A` / `N` / `E`、键位表、`--dump-atom3d`） | 完成，已发 `v0.3.1`（D22–D24 合成一次 Release）；真机截图验证 |
 | Day 25 | 离子晶体（`data/crystal` + `crystal_loader`、`scene/ionic_scene`、`crystals/nacl.json`、`I` 键与原子模型互斥、`--dump-crystal`） | 完成，未发版（`version: pending`）；真机截图 + 负向验证 |
+| Day 26 | 电子跃迁示意（`orbital/element` Rydberg/查表 + 色带 + `excitationTargets`、`app/excitation` 三相位状态机、`transitions.json`、能级图可点击虚拟目标 + 吸收/发射箭头、2D 跳层、3D 壳层闪光、`--dump-transition`、全部控制台输出改英文 ASCII） | 完成，未发版（`version: pending`）；数据层/编译已验，按用户要求未截屏，GUI 预期结果见当日使用说明 |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
@@ -324,6 +330,9 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 | Web / WASM 未实机验证 | 只有编译级结论 | 后续在 CI 或本地补 |
 | Windows MSVC 产物未实机验证 | CI 编过，未双击运行 | 需要一台 Windows |
 | 中文 UI 缺字形 | ImGui 默认字体不含中文 | 面板标签暂用英文；要中文得加载字体文件 |
+| 跃迁参考波长是示意值 | `transitions.json` 只有 7 条，非精确光谱；类氢走 13.6 eV Rydberg 近似（Hα 算 656.4 而非 656.28） | 只用于教学演示；要精确需接光谱数据库，不在计划内 |
+| 界面只能从 HOMO 激发 | 点击规则固定为「HOMO → 上方空亚层」，不支持从已激发亚层再跳 | 按计划「只允许单电子跃迁」；Hα 2p→3s 用 `--dump-transition H 0 2p 3s` 查或用 Li 2s→2p 看红色 |
+| 能级图/2D/3D 的跃迁联动没有自动测试 | 仅数据层命令与结构推理验证；D26 按用户要求未截屏 | D27 可挂 CTest 测状态机（变纯函数后）；GUI 视觉项待用户自查 |
 
 ## 已知问题与排错
 
@@ -387,6 +396,12 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 | `frac` 写成 1.2 却没报错 | loader 悄悄夹到 1.0 / 取模 | 只允许 `[0,1]`（1.0 允许，等价于下一个胞的 0），越界报 `sites[k]` 并拒载 |
 | `--dump-crystal nacl 0` 静默用了默认值 | 复制次数的哨兵值用了 `0` | 哨兵改为 `-1`（未给）；显式 `0` 报「只能取 1..3」 |
 | 切到 3D 只看到分子、看不到核 | `A` 只改了 `showAtom3D`，没切视图；或分子没隐藏 | `A` 打开时同时 `view = Atom3D`；隐藏判断统一在 `scene::moleculeHidden()` |
+| 能级图点空框只提示 `no reference wavelength` | 该跃迁不在 `transitions.json`，或元素不是类氢（H/He+/Li2+） | 类氢走 Rydberg 不查表；其他元素补记录到 `assets/data/transitions.json` 后重新编译（拷进 build/assets） |
+| 想点 H 的 2p→3s 却找不到该起点 | 界面点击源永远是 HOMO；中性 H 的 HOMO 是 1s | 用 `--dump-transition H 0 2p 3s` 核对 656.4 nm red；界面红色示例用 Li 2s→2p（670.8 nm） |
+| `--dump-transition H 2p 3s` 报错 | 第二个词不是整数电荷，被当作第一个亚层名，只给了 1 个 | 电荷省略/整数写清：`--dump-transition H 0 2p 3s`；可选电荷只认整词整数 |
+| Na+ 的目标行从 3p 开始、缺 3s | `excitationTargets()` 旧实现按「亚层行是否存在」筛选，把 0 电子的 3s 跳过 | 判据改为「有电子（electrons > 0）才跳过」；`--dump-transition Na 1` 应首行 `2p -> 3s` |
+| 吸收阶段目标虚拟行没有电子箭头 | 虚拟目标行走 `dim` 分支被整个跳过 | 当前 `toRow` 在 Absorb 阶段不按 `dim` 画（右侧计数 1/6 才有对应箭头） |
+| 控制台/CI 日志里报错变成 `?` 或乱码 | 字符串字面量里写了中文，接收端按非 UTF-8 解码 | 一律改英文 ASCII；`nameZh` 只留数据不打印；扫描源码字符串字面量非 ASCII 应为 0 |
 
 ## 安全与注意事项
 

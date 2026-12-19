@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.4.0
 day: 29
 title: 化学规则引擎第 2 天：AufbauOrder 与 rank
 ---

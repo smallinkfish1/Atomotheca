@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.4.0
 day: 30
 title: 化学规则引擎第 3 天：电子填充、例外补丁与壳层汇总
 ---

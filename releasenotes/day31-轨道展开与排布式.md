@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.4.0
 day: 31
 title: 化学规则引擎第 4 天：轨道展开（泡利 + 洪特）与 ASCII 排布式
 ---

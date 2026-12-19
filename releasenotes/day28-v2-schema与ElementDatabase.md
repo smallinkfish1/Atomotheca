@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.4.0
 day: 28
 title: 化学规则引擎起步：schema v2 与 ElementDatabase
 ---

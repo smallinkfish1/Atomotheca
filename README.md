@@ -15,14 +15,15 @@
 ├── README.md                      ← 本文，索引与约定
 ├── principles/                    实现原理（面向零基础）
 │   ├── day15-元素数据库.md
-│   ├── …（day15 – day27，每天一份）
+│   ├── …（day15 – day33，每天一份）
 │   ├── day22-27-阶段A总览.md      阶段总览 / 验收记录
-│   └── day27-wasm编译实现原理.md  D27 补记：WebAssembly 构建原理
+│   ├── day27-wasm编译实现原理.md  D27 补记：WebAssembly 构建原理
+│   └── day28-33-化学引擎.md       阶段 B 总览 / 验收记录
 ├── screenshots/                   界面截图，按 dayNN-描述 命名
 │   └── day24-负向验证-壳层写深度.png
 └── releasenotes/                  发布说明（CI 直接读它当 Release 正文）
     ├── day15-元素数据库.md
-    └── day27-阶段A收口.md
+    └── day33-旧模块切换与阶段B收口.md
 ```
 
 规则：
@@ -61,20 +62,21 @@
 | 26 | 电子跃迁示意：能级图点击激发 + 三处联动（阶段 A 第 5 天） | [principles/day26-电子跃迁.md](principles/day26-电子跃迁.md) | — | [releasenotes/day26-电子跃迁.md](releasenotes/day26-电子跃迁.md)（`version: pending`） |
 | 27 | 阶段 A 收口：main 瘦身 + 首次 CTest + 发版（阶段 A 第 6 天） | [principles/day27-阶段A收口.md](principles/day27-阶段A收口.md) | — | [releasenotes/day27-阶段A收口.md](releasenotes/day27-阶段A收口.md)（`version: 0.3.2`，与 D25/D26 拼成一次 Release） |
 | 27+ | WebAssembly 构建打通（D27 补记，并入 `0.3.2`） | [principles/day27-wasm编译实现原理.md](principles/day27-wasm编译实现原理.md) | — | 并入 [day27 发布说明](releasenotes/day27-阶段A收口.md) |
-| 28 | 化学规则引擎第 1 天：schema v2 与 `ElementDatabase`（阶段 B 第 1 天） | [principles/day28-v2-schema与ElementDatabase.md](principles/day28-v2-schema与ElementDatabase.md) | — | [releasenotes/day28-v2-schema与ElementDatabase.md](releasenotes/day28-v2-schema与ElementDatabase.md)（`version: pending`） |
-| 29 | 化学规则引擎第 2 天：`AufbauOrder` 与 rank | [principles/day29-AufbauOrder与rank.md](principles/day29-AufbauOrder与rank.md) | — | [releasenotes/day29-AufbauOrder与rank.md](releasenotes/day29-AufbauOrder与rank.md)（`version: pending`） |
-| 30 | 化学规则引擎第 3 天：电子填充、例外补丁与壳层汇总 | [principles/day30-电子填充与例外补丁.md](principles/day30-电子填充与例外补丁.md) | — | [releasenotes/day30-电子填充与例外补丁.md](releasenotes/day30-电子填充与例外补丁.md)（`version: pending`） |
-| 31 | 化学规则引擎第 4 天：轨道展开（泡利 + 洪特）与 ASCII 排布式 | [principles/day31-轨道展开与排布式.md](principles/day31-轨道展开与排布式.md) | — | [releasenotes/day31-轨道展开与排布式.md](releasenotes/day31-轨道展开与排布式.md)（`version: pending`） |
-| 32 | 化学规则引擎第 5 天：完整 118 个元素数据与 20 条例外 | [principles/day32-118元素数据.md](principles/day32-118元素数据.md) | — | [releasenotes/day32-118元素数据.md](releasenotes/day32-118元素数据.md)（`version: pending`） |
+| 28 | 化学规则引擎第 1 天：schema v2 与 `ElementDatabase`（阶段 B 第 1 天） | [principles/day28-v2-schema与ElementDatabase.md](principles/day28-v2-schema与ElementDatabase.md) | — | [releasenotes/day28-v2-schema与ElementDatabase.md](releasenotes/day28-v2-schema与ElementDatabase.md)（`version: 0.4.0`） |
+| 29 | 化学规则引擎第 2 天：`AufbauOrder` 与 rank | [principles/day29-AufbauOrder与rank.md](principles/day29-AufbauOrder与rank.md) | — | [releasenotes/day29-AufbauOrder与rank.md](releasenotes/day29-AufbauOrder与rank.md)（`version: 0.4.0`） |
+| 30 | 化学规则引擎第 3 天：电子填充、例外补丁与壳层汇总 | [principles/day30-电子填充与例外补丁.md](principles/day30-电子填充与例外补丁.md) | — | [releasenotes/day30-电子填充与例外补丁.md](releasenotes/day30-电子填充与例外补丁.md)（`version: 0.4.0`） |
+| 31 | 化学规则引擎第 4 天：轨道展开（泡利 + 洪特）与 ASCII 排布式 | [principles/day31-轨道展开与排布式.md](principles/day31-轨道展开与排布式.md) | — | [releasenotes/day31-轨道展开与排布式.md](releasenotes/day31-轨道展开与排布式.md)（`version: 0.4.0`） |
+| 32 | 化学规则引擎第 5 天：完整 118 个元素数据与 20 条例外 | [principles/day32-118元素数据.md](principles/day32-118元素数据.md) | — | [releasenotes/day32-118元素数据.md](releasenotes/day32-118元素数据.md)（`version: 0.4.0`） |
+| 33 | 旧模块切换与阶段 B 收口：全调用点迁移到 `chemistry/`、删除旧模块与过渡命令、`elements.json` 转正、发版 `0.4.0` | [principles/day33-旧模块切换与阶段B收口.md](principles/day33-旧模块切换与阶段B收口.md) | — | [releasenotes/day33-旧模块切换与阶段B收口.md](releasenotes/day33-旧模块切换与阶段B收口.md)（`version: 0.4.0`，与 D28–D32 拼成一次 Release） |
 
-阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（目标 / 每天验收记录 / 已知限制）。
+阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（阶段 A）、[principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md)（阶段 B）；均含目标 / 每天验收记录 / 已知限制。
 
 ## 阶段总览
 
 | 阶段 | 天数 | 文档 | 内容 |
 |---|---|---|---|
 | A | D22–D27 | [principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md) | 元素数据补全 → 2D 玻尔视图 → 3D 原子核与壳层 → 离子晶体 → 电子跃迁 → 收口与 CTest；`v0.3.1`（D24 提前）、`v0.3.2`（D27 收口） |
-| B（计划） | D28–D33 | `principles/day28-*.md`、`releasenotes/day28-*.md` | 化学规则引擎与 118 元素数据；收口 `v0.4.0` |
+| B | D28–D33 | [principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md) | 化学规则引擎与 118 元素数据 → 全调用点切换与收口；`v0.4.0`（D33 收口，待用户打 tag） |
 | C（计划） | D34–D38 | `principles/day34-*.md`、`releasenotes/day34-*.md` | 周期表补全（118 格 + 镧系/锕系）与元素详情 / 离子；收口 `v0.5.0` |
 | D（计划） | D39–D42 | `principles/day39-*.md`、`releasenotes/day39-*.md` | 能级图与轨道面板接入新引擎；收口 `v0.6.0` |
 | E（计划） | D43–D49 | `principles/day43-*.md`、`releasenotes/day43-*.md` | UI 重做（App Shell / 检查器 / 浮层 / 响应式）；收口 `v0.7.0` |
@@ -158,7 +160,7 @@ title: 第 18 天 · 3D s / p 轨道形状   ← 在 Release 里作为这一段�
 | `v0.3.0` | Day 21 收尾后（`3e652e4`，**已发**） | 架构拆分：四层目录、`main.cpp` 2200→368 行、行为不变 |
 | `v0.3.1` | Day 24 收尾后（2026-12-13，**已发**） | 原子视觉补完：元素数据补全（D22）、`AtomState` + 2D 玻尔视图（D23）、3D 核与电子壳层（D24）——三天合成一篇 Release |
 | `v0.3.2` | Day 27 收尾后（**已发**） | 阶段 A 收口：离子化合物、电子跃迁、原子场景抽离 + CTest |
-| `v0.4.0` | Day 33 收尾后（计划） | 阶段 B 化学规则引擎：v2 数据、Aufbau/ElectronConfig、118 元素、旧模块切换 |
+| `v0.4.0` | Day 33 收尾后（待用户打 tag） | 阶段 B 化学规则引擎：v2 数据、Aufbau/ElectronConfig、118 元素、旧模块切换 |
 | `v0.5.0` | Day 38 收尾后（计划） | 阶段 C 周期表补全：118 格 + 镧系/锕系、元素详情、离子排布、缓存 |
 | `v0.6.0` | Day 42 收尾后（计划） | 阶段 D 能级图与轨道面板接入新引擎（全部元素、能级交错、滚动） |
 | `v0.7.0` | Day 49 收尾后（计划） | 阶段 E UI 重做：App Shell、检查器、周期表/能级图浮层、响应式与 HiDPI |

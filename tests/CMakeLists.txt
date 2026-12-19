@@ -16,6 +16,7 @@
 add_library(mv_data STATIC
     ${CMAKE_SOURCE_DIR}/src/orbital/element.cpp
     ${CMAKE_SOURCE_DIR}/src/chemistry/element_database.cpp
+    ${CMAKE_SOURCE_DIR}/src/chemistry/aufbau_order.cpp
     ${CMAKE_SOURCE_DIR}/src/data/crystal.cpp
     ${CMAKE_SOURCE_DIR}/src/data/crystal_loader.cpp
 )

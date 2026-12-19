@@ -16,6 +16,7 @@
 
 #include "check.h"
 
+#include "chemistry/aufbau_order.h"
 #include "chemistry/element_database.h"
 
 #include <nlohmann/json.hpp>
@@ -314,6 +315,82 @@ int main()
     }
 
     fs::remove_all(tempDir);
+
+    // ============================================================
+    //  3. Aufbau 顺序（第 29 天）：顺序由规则生成，不手写
+    // ============================================================
+    {
+        const std::vector<chemistry::Subshell>& order = chemistry::aufbauSubshells();
+        CHECK_EQ(static_cast<int>(order.size()), 19);
+
+        // 前 10 项固定为 1s 2s 2p 3s 3p 4s 3d 4p 5s 4d
+        const int expectedN[10] = { 1, 2, 2, 3, 3, 4, 3, 4, 5, 4 };
+        const int expectedL[10] = { 0, 0, 1, 0, 1, 0, 2, 1, 0, 2 };
+        for (int i = 0; i < 10; ++i)
+        {
+            CHECK_EQ(order[i].n, expectedN[i]);
+            CHECK_EQ(order[i].l, expectedL[i]);
+        }
+
+        int sumCapacity = 0;
+        for (int i = 0; i < 19; ++i)
+        {
+            CHECK_EQ(order[i].rank, i);
+            CHECK_EQ(order[i].capacity(), chemistry::capacityOfL(order[i].l));
+            sumCapacity += order[i].capacity();
+            if (i > 0)
+            {
+                const chemistry::Subshell& a = order[i - 1];
+                const chemistry::Subshell& b = order[i];
+                const bool sorted = (a.n + a.l < b.n + b.l) ||
+                                    (a.n + a.l == b.n + b.l &&
+                                     (a.n < b.n || (a.n == b.n && a.l < b.l)));
+                CHECK(sorted);
+            }
+        }
+        CHECK_EQ(sumCapacity, 118);
+
+        int rank4s = -1;
+        int rank3d = -1;
+        for (const chemistry::Subshell& s : order)
+        {
+            if (s.n == 4 && s.l == 0) rank4s = s.rank;
+            if (s.n == 3 && s.l == 2) rank3d = s.rank;
+        }
+        CHECK(rank4s >= 0);
+        CHECK(rank3d >= 0);
+        CHECK(rank4s < rank3d);
+
+        // 末项 7p，容量 6 正好收满 118
+        CHECK_EQ(order.back().n, 7);
+        CHECK_EQ(order.back().l, 1);
+
+        // 连续 1000 次调用返回同一地址（函数内静态缓存，不重新分配）
+        const chemistry::Subshell* addr = order.data();
+        bool sameAddress = true;
+        for (int i = 0; i < 1000; ++i)
+        {
+            if (chemistry::aufbauSubshells().data() != addr)
+            {
+                sameAddress = false;
+                break;
+            }
+        }
+        CHECK(sameAddress);
+        CHECK(&chemistry::aufbauSubshells() == &chemistry::aufbauSubshells());
+
+        // 容量辅助函数
+        CHECK_EQ(chemistry::capacityOfL(0), 2);
+        CHECK_EQ(chemistry::capacityOfL(1), 6);
+        CHECK_EQ(chemistry::capacityOfL(2), 10);
+        CHECK_EQ(chemistry::capacityOfL(3), 14);
+        CHECK_EQ(chemistry::capacityOfL(-1), 0);
+        CHECK_EQ(chemistry::shellCapacity(1), 2);
+        CHECK_EQ(chemistry::shellCapacity(2), 8);
+        CHECK_EQ(chemistry::shellCapacity(3), 18);
+        CHECK_EQ(chemistry::shellCapacity(7), 98);
+        CHECK_EQ(chemistry::shellCapacity(0), 0);
+    }
 
     TEST_MAIN_END();
 }

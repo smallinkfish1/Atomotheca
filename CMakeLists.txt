@@ -151,6 +151,7 @@ add_executable(molecule_viewer
     src/app/cli.cpp              # 第 21 天：命令行解析 + 五个 --dump
     src/app/scene.cpp            # 第 21 天：分子加载、元素库、几何工具
     src/app/input.cpp            # 第 21 天：GLFW 回调 + 鼠标拾取
+    src/app/excitation.cpp       # 第 26 天：电子跃迁演示状态机（吸收 → 回落）
 
     # ---- render 层：唯一调用 OpenGL 的地方 ----
     src/render/renderer.cpp      # 第 21 天：着色器、网格上传、三阶段绘制

@@ -29,6 +29,10 @@ const orbital::Element* findElementLoose(const std::string& symbol);
 // 第 25 天：只读清单里列出的晶体，不扫目录（顺序确定，Web 上也不依赖 fs 遍历）。
 bool loadCrystalDatabase(std::string* error);
 
+// ---------- Transition database（assets/data/transitions.json）----------
+// 第 26 天：多电子原子的示意跃迁表。类氢体系走 Rydberg，不查这份表。
+bool loadTransitionDatabase(std::string* error);
+
 // ---------- 分子 ----------
 // 解析失败时不会破坏当前正在显示的分子的任何状态（先解析到临时对象）。
 bool loadMoleculeFile(const std::string& path);

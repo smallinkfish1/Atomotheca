@@ -25,8 +25,8 @@ bool loadElementDatabase(std::string* error)
     const std::string path = pathutil::resolveResource("assets/data/elements.json");
     if (path.empty())
     {
-        *error = "找不到 assets/data/elements.json"
-                 "（已尝试：工作目录 / 可执行文件目录 / 可执行文件上级目录）";
+        *error = "cannot find assets/data/elements.json "
+                 "(tried: working directory / executable directory / parent of executable directory)";
         return false;
     }
     return g_elements.loadFromFile(path, error);
@@ -38,11 +38,23 @@ bool loadCrystalDatabase(std::string* error)
         pathutil::resolveResource("assets/data/crystals/index.json");
     if (path.empty())
     {
-        *error = "找不到 assets/data/crystals/index.json"
-                 "（已尝试：工作目录 / 可执行文件目录 / 可执行文件上级目录）";
+        *error = "cannot find assets/data/crystals/index.json "
+                 "(tried: working directory / executable directory / parent of executable directory)";
         return false;
     }
     return g_crystals.loadFromIndex(path, error);
+}
+
+bool loadTransitionDatabase(std::string* error)
+{
+    const std::string path = pathutil::resolveResource("assets/data/transitions.json");
+    if (path.empty())
+    {
+        *error = "cannot find assets/data/transitions.json "
+                 "(tried: working directory / executable directory / parent of executable directory)";
+        return false;
+    }
+    return g_transitions.loadFromFile(path, error);
 }
 
 const orbital::Element* findElementLoose(const std::string& symbol)
@@ -83,7 +95,7 @@ bool loadMoleculeFile(const std::string& path)
         // （第 23 天在有显卡的机器上第一次真机截图时才发现）。
         // 中文留给终端输出与注释 —— 那两处不受字体限制。
         setStatus("Cannot load " + baseName(path) + " (unsupported format or corrupt file)", true);
-        std::cerr << "[错误] 加载失败: " << path << std::endl;
+        std::cerr << "[error] load failed: " << path << std::endl;
         return false;
     }
 

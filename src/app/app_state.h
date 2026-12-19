@@ -13,6 +13,7 @@
 #pragma once
 
 #include "app/atom_state.h"
+#include "app/excitation.h"
 #include "app/ionic_state.h"
 #include "data/crystal_loader.h"
 #include "molecule.h"
@@ -105,6 +106,13 @@ inline data::CrystalDatabase g_crystals;
 
 // 第 25 天：离子晶体视图（看不看、看哪个、复制几次、球多大）。
 inline app::IonicState g_ionic;
+
+// 第 26 天：跃迁演示用的示意跃迁表（assets/data/transitions.json）。
+// 和元素库、晶体库一样，加载失败不影响其他功能；类氢体系不依赖它。
+inline orbital::TransitionDatabase g_transitions;
+
+// 第 26 天：正在演示的那一次单电子跃迁（跨帧、有三段相位）。
+inline app::ExcitationState g_excitation;
 
 inline ui::PeriodicTableState g_periodic;
 inline ui::EnergyDiagramState g_energy;

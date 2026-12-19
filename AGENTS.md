@@ -146,6 +146,12 @@ cmake --build build-web -j$(nproc)
   `glLineWidth(>1)` 常被静默忽略成 1 px、`gl_PointSize` 在 GLES3 里不需要 `GL_PROGRAM_POINT_SIZE`。
 - `build-web/` 被 `.gitignore` 的 `build-*/` 覆盖，产物不会误提交。
 
+**版本号数法**（plan2 §14.0，2026-12-13 定）：第一位 `0` 到 D49 收口才进 `1.0.0`；
+**第二位 = 阶段**（A `0.3` / B `0.4` / C `0.5` / D `0.6` / E `1.0` / Web `1.1`）；
+**第三位 = 该阶段第几次发布**（`.0` 起，只增不减、不复用）。
+中途提前发版消耗一个 patch 号，收口日取「下一个未用号」；`1.0.0` 只在收口日。
+发版前 `git tag --sort=-v:refname | head -5` 核对，**已发过的号不许回收**。
+
 **两条发布线不能混**（plan2 §14.1，2026-12-12 定）：
 
 | 线 | 触发 | 产物 | 产物去向 |
@@ -167,33 +173,39 @@ cmake --build build-web -j$(nproc)
 
 ```
 src/
-├── main.cpp           389   窗口 / ImGui 初始化 / renderFrame 调度 / 清理（碰 GL）
+├── main.cpp           403   窗口 / ImGui 初始化 / renderFrame 调度 / 清理（碰 GL）
 ├── app/                     应用层：不碰 GL，不碰 ImGui（input.cpp 例外：读 ImGui 的 WantCapture）
-│   ├── app_state.h    178   全部全局状态与常量（inline 变量；AppState 不含 GPU 句柄）
+│   ├── app_state.h    227   全部全局状态与常量（inline 变量）+ 晶体/原子模型互斥入口
 │   ├── atom_state.h    92   当前原子：z / charge / view + 3D 模型三个开关 + select/addCharge/registeredIon
+│   ├── ionic_state.h   34   离子晶体：visible / crystalIndex / repeat / radiusScale
 │   ├── view_mode.h     31   ViewMode { Atom2D, Atom3D }
 │   ├── camera.h        72   球坐标 → position / viewAt / view / projection / fitToRadius
-│   ├── scene.h         62   分子、元素库、几何工具的声明
-│   ├── scene.cpp      207   加载文件、状态提示、原子半径、键模型、邻居与键角、分子隐藏判断
+│   ├── scene.h         66   分子、元素库、晶体库、几何工具的声明
+│   ├── scene.cpp      222   加载文件、元素库/晶体库、状态提示、原子半径、键模型、邻居与键角、分子隐藏判断
 │   ├── input.h         18   input::attach()
-│   ├── input.cpp      312   鼠标 / 滚轮 / 键盘（V / A / N / E / + / -）/ 拖拽回调 + 拾取
+│   ├── input.cpp      319   鼠标 / 滚轮 / 键盘（V / A / N / E / I / + / -）/ 拖拽回调 + 拾取
 │   ├── cli.h           30   cli::Options / cli::parse()
-│   └── cli.cpp        562   --help / --version / 七个 --dump
+│   └── cli.cpp        669   --help / --version / 八个 --dump
 ├── render/                  渲染层：唯一调用 OpenGL 的地方
-│   ├── renderer.h      78   init / shutdown / syncCloud / syncAtomScene / cloudStats / 五个 draw
-│   └── renderer.cpp   977   着色器 + uniform 缓存 + 网格上传 + 三阶段绘制 + 原子模型两批 + 释放
+│   ├── renderer.h      92   init / shutdown / syncCloud / syncAtomScene / syncIonicScene / cloudStats / 六个 draw
+│   └── renderer.cpp  1100   着色器 + uniform 缓存 + 网格上传 + 三阶段绘制 + 原子/晶体实例批次 + 释放
 ├── ui/                      ImGui 层：不碰 GL
 │   ├── control_panel.h 22   主面板与 3D 标签声明
-│   ├── control_panel.cpp 456 主控制面板 + 选择详情 + 键位表 + 3D 标签
+│   ├── control_panel.cpp 539 主控制面板 + 选择详情 + 键位表 + IONIC CRYSTAL 段 + 3D 标签
 │   ├── periodic_table.h 42 / .cpp 371   18 族网格 + 族号表头 + 详情区 + 键位提示 + ASCII（只当 AtomState 的编辑器）
 │   ├── energy_diagram.h 66 / .cpp 354   洪特分配、方框与自旋箭头、ASCII
 │   ├── orbital_panel.h 41 / .cpp 56     轨道形状下拉框
 │   ├── cloud_panel.h   47 / .cpp 88     电子云控件（n / 角向 / 点数 / 点径 / 不透明度）
 │   └── atom_view_2d.h  31 / .cpp 290    2D 玻尔视图：密堆质子 + 同心壳层 + 电子点（ImDrawList）
 ├── data/                    纯数据 / 纯数学：不碰 GL、不碰 ImGui、**连 glm 都不碰**
-│   └── nucleus_layout.h 55 / .cpp 137   核内核子格点（六方层堆 + 距离排序 + 哈希分质子/中子）
+│   ├── nucleus_layout.h 55 / .cpp 137  核内核子格点（六方层堆 + 距离排序 + 哈希分质子/中子）
+│   ├── crystal.h      116 / .cpp 183   晶格矢量 + 分数坐标 + 复制 + 周期近邻壳层
+│   └── crystal_loader.h 52 / .cpp 360  晶体 JSON 的解析与校验（14 类拒绝）+ 清单式数据库
 ├── scene/                   数据 → 实例：只算变换，不碰 GL
-│   └── atom_scene.h    84 / .cpp 213    核 + 电子壳层 → SphereInstance / ShellInstance + `--dump-atom3d` 报告
+│   ├── sphere_instance.h 33             一个球的实例数据（原子/离子共用；字段布局=渲染契约）
+│   ├── atom_scene.h    78 / .cpp 213    核 + 电子壳层 → SphereInstance / ShellInstance + `--dump-atom3d` 报告
+│   ├── ion_species.h   45 / .cpp 43     (元素, 电荷) → 半径 + 颜色
+│   └── ionic_scene.h   79 / .cpp 248    晶体位点 → SphereInstance + `--dump-crystal` 报告
 ├── orbital/                 化学数据与几何：纯数学 / 化学，不碰 GL、不碰 ImGui
 │   ├── element.h 201 / .cpp 727   JSON 解析、校验、电子排布、离子推算、壳层聚合、Madelung 序列
 │   ├── shape.h   105 / .cpp 719   s/p 球拼 + d 球谐变形 + 梯度法线 + 体积自检 + ASCII
@@ -275,6 +287,7 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 22 | 元素数据层对齐与补全（`neutronCount` / `block` / 离子半径 + 中文名，11→14 字段，43 条离子记录，5 条新校验） | 完成，已发 `v0.3.1` |
 | Day 23 | `AtomState` 收拢（z / charge / view 唯一来源）+ 2D 玻尔视图 + `electronsByShell()` 统一聚合 + `V` / `+` / `-` + `--dump-shells` | 完成，已发 `v0.3.1`；2D 画面已真机截图验证 |
 | Day 24 | 3D 原子核 + 电子壳层（`data/nucleus_layout`、`scene/atom_scene`、实例化球着色器、壳层两趟透明排序、`A` / `N` / `E`、键位表、`--dump-atom3d`） | 完成，已发 `v0.3.1`（D22–D24 合成一次 Release）；真机截图验证 |
+| Day 25 | 离子晶体（`data/crystal` + `crystal_loader`、`scene/ionic_scene`、`crystals/nacl.json`、`I` 键与原子模型互斥、`--dump-crystal`） | 完成，未发版（`version: pending`）；真机截图 + 负向验证 |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
@@ -292,7 +305,7 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 
 | 问题 | 现状 | 计划 |
 |---|---|---|
-| `renderer.cpp` 977 行 | 三个 pass 共用一个 `Resources`，拆开需要先把资源变成显式依赖 | 下一步可按 `molecule_pass` / `orbital_pass` / `cloud_pass` 拆，但属于独立重构 |
+| `renderer.cpp` 1100 行 | 三个 pass 共用一个 `Resources`，拆开需要先把资源变成显式依赖 | 下一步可按 `molecule_pass` / `orbital_pass` / `cloud_pass` 拆，但属于独立重构 |
 | `AppState` 与 `UiState` 边界模糊 | `renderMode` 在 `UiState`、`molR` 在 `AppState`，目前按历史习惯分 | 判据应为「是不是用户直接拖出来的」；真要整理得一次性对齐所有字段 |
 | `ui::draw*` 全部读全局状态 | ImGui 立即模式天然适合「状态在外面」，所以不打算改成参数化 | 已写进文档，避免后来者误以为是遗漏 |
 | `picking.h` / `molecule.h` / `sphere.h` 仍在 `src/` 根 | 被所有层共用 | 真要整理建议建 `src/core/`，不急 |
@@ -367,6 +380,12 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 | 原子整颗灰蒙蒙、核看不见 | 壳层 `baseAlpha` 太大：每像素最多叠 8 个面，`1−(1−α)^8` | α = 0.04 + `rimStrength` 0.45；轨道外壳仍 0.55 |
 | 核子是「一半红一半灰」或数量差 1 | 质子分配按次序取，或中子数从原子量四舍五入 | 用 `mixBits()` 哈希排序取前 `protons` 个；中子数只读 `neutronCount` |
 | 换元素后核形状抖动 | 用了 `rand()` | 固定格点 + 距离排序 + `(z,y,x)` 兜底，禁止随机数 |
+| `--dump-crystal` 的配位数打印成 `x1` | `neighborShells()` 把「够数就停」放在循环开头，最后一个壳层只累加了 1 个 | 上限判断只能放在「开新壳层」那一刻；期望 `282.000 x6` |
+| 晶体把屏幕撑满、球被裁掉 | 世界比例的分母只算位点中心，球半径是额外叠加的 | 这是有意为之（拖 `Ion radius` 时晶格不该跟着缩放）；`bounding` 会打印在报告最后一行，1×1×1 是 1.371 × target |
+| 晶体和原子模型同时出现、互相穿插 | 直接写 `g_ionic.visible` / `g_atom.showAtom3D`，绕过了互斥 | 一律走 `setIonicVisible()` / `setAtomModelVisible()`；勾选框与按键都走它们 |
+| 打开晶体后还能选中看不见的原子 | `scene::moleculeHidden()` 少了「晶体开着」这一条 | 隐藏原因现在有 4 条，拾取/标签/渲染共用同一个函数 |
+| `frac` 写成 1.2 却没报错 | loader 悄悄夹到 1.0 / 取模 | 只允许 `[0,1]`（1.0 允许，等价于下一个胞的 0），越界报 `sites[k]` 并拒载 |
+| `--dump-crystal nacl 0` 静默用了默认值 | 复制次数的哨兵值用了 `0` | 哨兵改为 `-1`（未给）；显式 `0` 报「只能取 1..3」 |
 | 切到 3D 只看到分子、看不到核 | `A` 只改了 `showAtom3D`，没切视图；或分子没隐藏 | `A` 打开时同时 `view = Atom3D`；隐藏判断统一在 `scene::moleculeHidden()` |
 
 ## 安全与注意事项
@@ -387,6 +406,7 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 - 本项目没有 PR 流程，改动直接进 `main`；但提交前要告诉用户改了哪些文件、验证到什么程度。
 - 发版靠 tag：push `v*` tag 会自动三平台编译并创建 Release。tag 由用户打（或用户明确授权我打建议命令），我不自行 `git tag` / `git push`。
 - tag 只在「当天文档写完 + 编译零告警 + 用户确认功能」之后打；版本号唯一来源是 `CMakeLists.txt` 的 `project(VERSION x.y.z)`（经 `APP_VERSION` 打印），tag 名必须与它一致，别用天数当版本号（`0.14.0` + `v0.2.0` 这种自相矛盾的事不要再出现）。
+- **发版四步（收口日与提前发版都照走）**：① `git tag --sort=-v:refname | head -5` 取「下一个未用号」；② 改 `CMakeLists.txt` 的 `VERSION`；③ 把这次 Release 覆盖的**所有天**的 `releasenote.md` 的 `version` 从 `pending` 回填成该号；④ 重建零告警 + 跑回归 + 给用户 commit / `git tag -f` / `push` 命令。
 - **Release 正文来自 `devlog/dayNN-*/releasenote.md`**：CI 取 tag 名去掉 `v` 的版本号，把所有 `version:` 相同的文件按天拼成一篇；一篇都没匹配到才退回 `generate_release_notes`。所以 `releasenote.md` 必须在打 tag **之前**提交，且 `version` 不能写错。
 - `.github/workflows/build.yml` 归用户维护：只有用户明确要求时才改，改完要把「为什么这样改、怎么本地验证」写进当天文档；CI 挂了先报告根因，不要顺手重写整个 workflow。
 

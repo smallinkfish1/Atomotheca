@@ -17,6 +17,7 @@
 #include "check.h"
 
 #include "chemistry/aufbau_order.h"
+#include "chemistry/electron_config.h"
 #include "chemistry/element_database.h"
 
 #include <nlohmann/json.hpp>
@@ -390,6 +391,179 @@ int main()
         CHECK_EQ(chemistry::shellCapacity(3), 18);
         CHECK_EQ(chemistry::shellCapacity(7), 98);
         CHECK_EQ(chemistry::shellCapacity(0), 0);
+    }
+
+    // ============================================================
+    //  4. 电子排布：填充 + 例外补丁 + 壳层汇总（第 30 天）
+    // ============================================================
+    {
+        const chemistry::ElectronConfigEngine engine(db);
+
+        // 辅助：按 (n,l) 找亚层电子数，找不到返回 -1
+        const auto electronsOf = [](const chemistry::ElectronConfigResult& r, int n, int l) -> int
+        {
+            for (const chemistry::SubshellResult& item : r.subshells)
+            {
+                if (item.key.n == n && item.key.l == l) return item.electrons;
+            }
+            return -1;
+        };
+        const auto shellVector = [](const chemistry::ElectronConfigResult& r) -> std::vector<int>
+        {
+            std::vector<int> out;
+            for (int n = 1; n <= 7; ++n)
+                out.push_back(r.shellElectrons[static_cast<std::size_t>(n)]);
+            return out;
+        };
+        const auto ranksAscending = [](const chemistry::ElectronConfigResult& r) -> bool
+        {
+            for (std::size_t i = 1; i < r.subshells.size(); ++i)
+                if (r.subshells[i - 1].key.rank >= r.subshells[i].key.rank) return false;
+            return true;
+        };
+
+        // ---- O / 8 / "o" 走同一个结果 ----
+        const chemistry::ElectronConfigResult oxygenResult = engine.compute("O");
+        CHECK(oxygenResult.valid);
+        CHECK_EQ(oxygenResult.totalElectrons, 8);
+        CHECK_EQ(oxygenResult.meta.Z, 8);
+        CHECK_EQ(oxygenResult.meta.symbol, std::string("O"));
+        CHECK(shellVector(oxygenResult) == std::vector<int>({ 2, 6, 0, 0, 0, 0, 0 }));
+        CHECK_EQ(static_cast<int>(oxygenResult.subshells.size()), 3);
+        CHECK_EQ(electronsOf(oxygenResult, 1, 0), 2);
+        CHECK_EQ(electronsOf(oxygenResult, 2, 0), 2);
+        CHECK_EQ(electronsOf(oxygenResult, 2, 1), 4);
+        CHECK(ranksAscending(oxygenResult));
+        for (const chemistry::SubshellResult& item : oxygenResult.subshells)
+        {
+            CHECK(item.electrons > 0);
+            CHECK(item.key.capacity() >= item.electrons);
+        }
+        {
+            const chemistry::ElectronConfigResult byZ = engine.compute("8");
+            const chemistry::ElectronConfigResult lower = engine.compute("o");
+            CHECK(byZ.valid && lower.valid);
+            CHECK_EQ(byZ.totalElectrons, 8);
+            CHECK(shellVector(lower) == shellVector(oxygenResult));
+        }
+
+        // ---- Fe：无例外，全按 Aufbau ----
+        const chemistry::ElectronConfigResult iron = engine.compute("Fe");
+        CHECK(iron.valid);
+        CHECK_EQ(iron.totalElectrons, 26);
+        CHECK(shellVector(iron) == std::vector<int>({ 2, 8, 14, 2, 0, 0, 0 }));
+        CHECK_EQ(static_cast<int>(iron.subshells.size()), 7);
+        CHECK_EQ(electronsOf(iron, 3, 2), 6);
+        CHECK_EQ(electronsOf(iron, 4, 0), 2);
+        CHECK(ranksAscending(iron));
+        // 4s 的 rank 小于 3d：subshells 列表里 4s 排在 3d 前面
+        {
+            int rankOf4s = -1;
+            int rankOf3d = -1;
+            for (std::size_t i = 0; i < iron.subshells.size(); ++i)
+            {
+                if (iron.subshells[i].key.n == 4 && iron.subshells[i].key.l == 0)
+                    rankOf4s = static_cast<int>(i);
+                if (iron.subshells[i].key.n == 3 && iron.subshells[i].key.l == 2)
+                    rankOf3d = static_cast<int>(i);
+            }
+            CHECK(rankOf4s >= 0 && rankOf3d >= 0);
+            CHECK(rankOf4s < rankOf3d);
+        }
+
+        // ---- Cr：例外补丁 3d5 4s1 ----
+        const chemistry::ElectronConfigResult chromium = engine.compute("Cr");
+        CHECK(chromium.valid);
+        CHECK_EQ(chromium.totalElectrons, 24);
+        CHECK(shellVector(chromium) == std::vector<int>({ 2, 8, 13, 1, 0, 0, 0 }));
+        CHECK_EQ(electronsOf(chromium, 3, 2), 5);
+        CHECK_EQ(electronsOf(chromium, 4, 0), 1);
+
+        // ---- Cu：例外补丁 3d10 4s1 ----
+        const chemistry::ElectronConfigResult copper = engine.compute("Cu");
+        CHECK(copper.valid);
+        CHECK_EQ(copper.totalElectrons, 29);
+        CHECK(shellVector(copper) == std::vector<int>({ 2, 8, 18, 1, 0, 0, 0 }));
+        CHECK_EQ(electronsOf(copper, 3, 2), 10);
+        CHECK_EQ(electronsOf(copper, 4, 0), 1);
+
+        // ---- 其余代表元素（无例外）----
+        CHECK(shellVector(engine.compute("He")) == std::vector<int>({ 2, 0, 0, 0, 0, 0, 0 }));
+        CHECK(shellVector(engine.compute("C")) == std::vector<int>({ 2, 4, 0, 0, 0, 0, 0 }));
+        CHECK(shellVector(engine.compute("N")) == std::vector<int>({ 2, 5, 0, 0, 0, 0, 0 }));
+        CHECK(shellVector(engine.compute("Na")) == std::vector<int>({ 2, 8, 1, 0, 0, 0, 0 }));
+        CHECK(shellVector(engine.compute("Cl")) == std::vector<int>({ 2, 8, 7, 0, 0, 0, 0 }));
+
+        // ---- 未知元素 / 越界 Z：invalid 且不崩 ----
+        {
+            const chemistry::ElectronConfigResult unknown = engine.compute("Xx");
+            CHECK(!unknown.valid);
+            CHECK_CONTAINS(unknown.error, "unknown element: Xx");
+            CHECK(!unknown.subshells.size());
+
+            const chemistry::ElectronConfigResult missing = engine.compute("9");
+            CHECK(!missing.valid);
+            CHECK_CONTAINS(missing.error, "unknown element: 9");
+
+            const chemistry::ElectronConfigResult emptyInput = engine.compute("");
+            CHECK(!emptyInput.valid);
+            CHECK(!emptyInput.error.empty());
+
+            const chemistry::ElectronConfigResult badZ = engine.computeByZ(0);
+            CHECK(!badZ.valid);
+            CHECK_CONTAINS(badZ.error, "unknown element: 0");
+            const chemistry::ElectronConfigResult hugeZ = engine.computeByZ(999);
+            CHECK(!hugeZ.valid);
+            CHECK_CONTAINS(hugeZ.error, "unknown element: 999");
+        }
+
+        // ---- computeElectronConfig：依赖 activeDatabase() ----
+        {
+            const chemistry::ElectronConfigResult noActive = chemistry::computeElectronConfig("O");
+            CHECK(!noActive.valid);
+            CHECK_CONTAINS(noActive.error, "no active element database");
+
+            chemistry::setActiveDatabase(&db);
+            const chemistry::ElectronConfigResult activeO = chemistry::computeElectronConfig("O");
+            chemistry::setActiveDatabase(nullptr);
+            CHECK(activeO.valid);
+            CHECK_EQ(activeO.totalElectrons, 8);
+        }
+
+        // ---- 数据错误可复现：Cr 的 3d 写成 6（总数 25）----
+        const fs::path errDir  = fs::temp_directory_path() / "mv-chemistry-test-d30";
+        const fs::path errFile = errDir / "bad-exception.json";
+        fs::create_directories(errDir);
+        {
+            nlohmann::json doc = base;
+            doc["exceptions"]["24"][0]["electrons"] = 6;
+            {
+                std::ofstream out(errFile);
+                out << doc.dump(2);
+            }
+            chemistry::ElementDatabase mutated;
+            std::string loadError;
+            CHECK(mutated.loadFromFile(errFile.string(), &loadError));
+            const chemistry::ElectronConfigResult bad = chemistry::ElectronConfigEngine(mutated).compute("Cr");
+            CHECK(!bad.valid);
+            CHECK_CONTAINS(bad.error, "total 25 != 24");
+        }
+        // 补丁指向不存在的 Aufbau 亚层（7f 不在 19 个亚层里）
+        {
+            nlohmann::json doc = base;
+            doc["exceptions"]["24"].push_back({ { "n", 7 }, { "l", 3 }, { "electrons", 0 } });
+            {
+                std::ofstream out(errFile);
+                out << doc.dump(2);
+            }
+            chemistry::ElementDatabase mutated;
+            std::string loadError;
+            CHECK(mutated.loadFromFile(errFile.string(), &loadError));
+            const chemistry::ElectronConfigResult bad = chemistry::ElectronConfigEngine(mutated).compute("Cr");
+            CHECK(!bad.valid);
+            CHECK_CONTAINS(bad.error, "exception patch 7f matches no Aufbau subshell");
+        }
+        fs::remove_all(errDir);
     }
 
     TEST_MAIN_END();

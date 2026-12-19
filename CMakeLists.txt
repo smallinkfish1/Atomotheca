@@ -160,6 +160,7 @@ add_executable(molecule_viewer
     # ---- 数据层：纯数学 / 化学，不碰 OpenGL ----
     src/chemistry/element_database.cpp  # 第 28 天：schema v2 元素数据库（加载/校验/查询）
     src/chemistry/aufbau_order.cpp      # 第 29 天：Madelung 填充顺序（19 个亚层、容量、rank）
+    src/chemistry/electron_config.cpp   # 第 30 天：电子排布计算（填充/例外补丁/壳层汇总）
     src/orbital/element.cpp      # 第 15 天：元素数据库
     src/orbital/shape.cpp        # 第 18 天：s / p / d 轨道网格
     src/orbital/cloud.cpp        # 第 20 天：电子云采样

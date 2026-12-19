@@ -28,236 +28,6 @@
 <!-- 截图暂缺。要加的话放到 devlog/images/ 下，再取消下一行注释 -->
 <!-- ![screenshot](devlog/images/day15.png) -->
 
-## 环境要求
-
-- CMake ≥ 3.16
-- C++17 编译器（g++ 9+ / MSVC 2019+ / Clang 10+）
-- GLFW ≥ 3.3
-- GLM
-- Dear ImGui ≥ 1.90（**需手动拉取，见下**）
-
-### 依赖
-
-**Dear ImGui 不在本仓库中**，首次编译前需要拉取：
-
-```bash
-git clone --depth 1 --branch v1.90.9 https://github.com/ocornut/imgui.git external/imgui
-```
-
-> `external/glad/` 已随仓库提供，无需额外下载。
->
-> `external/json/`（nlohmann/json 3.11.3 单头文件）也已随仓库提供，无需额外下载。
->
-> `external/glm/` 同样随仓库提供（Web / WASM 构建时 emcc 的 sysroot 里没有 GLM，靠这份兜底）。
->
-> `external/glfw/` **只在 Linux 上交叉编译 Windows 时才需要 clone**（见下面「交叉编译 Windows」）。
-> Linux 原生构建优先使用系统 `libglfw3-dev`；系统库和源码都没有时，CMake 配置阶段会直接报错。
->
-> 如果 `git clone` 太慢，可到 [ImGui Releases](https://github.com/ocornut/imgui/releases) 下载 zip，解压后把文件夹重命名为 `imgui` 放到 `external/` 下。
-
-## 编译
-
-### Linux（Debian / Ubuntu）
-
-```bash
-git clone https://github.com/smallinkfish1/Atomotheca.git
-cd Atomotheca
-
-sudo apt update
-sudo apt install build-essential cmake git libglfw3-dev libgl1-mesa-dev libglm-dev
-git clone --depth 1 --branch v1.90.9 https://github.com/ocornut/imgui.git external/imgui
-
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j$(nproc)
-```
-
-> **GLFW 从哪来**：原生构建优先用系统的 `libglfw3-dev`（`find_package(glfw3 3.3)`），
-> 因为 GLFW 3.4 的 X11 后端从源码编时还需要 `libxinerama-dev`、`libxcursor-dev`、
-> `libxi-dev`、`libxrandr-dev`，而 apt 的 `libglfw3-dev` 已经把这些依赖编进去了。
-> 只有交叉编译、或系统没装 glfw3 时，CMake 才退回编译 `external/glfw` 源码。
->
-> 如果你以前用旧版本的 CMakeLists 配置过，`CMakeCache.txt` 里可能残留
-> `GLFW_BUILD_X11=OFF`，此时编出来的 GLFW 只有 null 后端，运行时报
-> `[错误] GLFW 初始化失败！`。删掉构建目录重新配置即可。
-
-### 在 Linux 上交叉编译 Windows
-
-不想开 Windows 虚拟机时，可以用 MinGW-w64 直接产出 `.exe`：
-
-```bash
-sudo apt install mingw-w64 libglm-dev
-# 交叉编译无法链接宿主机的 .so，必须提供 GLFW 源码
-git clone --depth 1 --branch 3.4 https://github.com/glfw/glfw.git external/glfw
-
-cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw64.cmake
-cmake --build build-win -j$(nproc)
-```
-
-产物在 `build-win/molecule_viewer.exe`，已静态链接 GCC 运行时，拷到没装 MinGW 的机器上也能跑。
-`assets/` 和 `src/shaders/` 会由构建脚本自动复制到产物旁边。
-
-### Windows
-
-推荐用 **MSYS2**（命令和 Linux 一致）：
-
-```bash
-pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake \
-          mingw-w64-ucrt-x86_64-glfw mingw-w64-ucrt-x86_64-glm \
-          mingw-w64-ucrt-x86_64-ninja
-# 然后在 MSYS2 UCRT64 终端里
-cmake -S . -B build -G Ninja
-cmake --build build
-```
-
-也可以用 **vcpkg + Visual Studio**：
-
-```cmd
-vcpkg install glfw3:x64-windows glm:x64-windows
-cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=<vcpkg路径>/scripts/buildsystems/vcpkg.cmake
-cmake --build build --config Release
-```
-
-### macOS
-
-```bash
-brew install glfw glm cmake
-cmake -S . -B build
-cmake --build build -j
-```
-
-## 运行
-
-```bash
-./build/molecule_viewer
-```
-
-**资源路径已自适配**，以下两种方式都能正常运行：
-
-```bash
-./build/molecule_viewer          # 在项目根目录
-cd build && ./molecule_viewer    # 在 build 目录
-```
-
-程序会依次在「当前工作目录 → 可执行文件目录 → 可执行文件上级目录」查找 `assets/` 和 `src/shaders/`。
-
-> 如果要把可执行文件单独拷走，记得同时拷贝 `assets/` 和 `src/shaders/`，或者用 `cmake --install build --prefix <目录>` 一起安装。
-
-## 命令行
-
-```bash
-./build/molecule_viewer                      # 默认加载甲烷
-./build/molecule_viewer assets/benzene.mol   # 指定分子
-./build/molecule_viewer --help               # 查看帮助
-./build/molecule_viewer --version            # 查看版本
-./build/molecule_viewer --dump O             # 打印氧的电子排布与常见离子
-./build/molecule_viewer --dump Fe            # 打印铁（含 Fe2+ / Fe3+）
-./build/molecule_viewer --dump-table         # 用 ASCII 打印周期表，核对 18 族的排布
-./build/molecule_viewer --dump-levels Fe     # 用 ASCII 打印能级图，核对 4s 在 3d 下方
-./build/molecule_viewer --dump-orbital pz    # 打印轨道网格自检与 ASCII 剖面
-./build/molecule_viewer --dump-orbital dz2   # d 轨道；省略形状名则九个全打
-./build/molecule_viewer --dump-cloud          # 电子云采样自检：默认 8 个轨道的摘要表
-./build/molecule_viewer --dump-cloud 3dz2     # 单个轨道：统计 + 一维径向剖面 + 二维 ASCII 剖面
-```
-
-`--dump` 是纯数据层验证，不打开窗口，可以在没有显卡的环境（CI）里跑：
-
-```
-$ ./build/molecule_viewer --dump Fe
-元素数据库: 36 个元素  |  示例 O: 1s2 2s2 2p4
-Iron (Fe)  铁
-  atomic number : 26
-  atomic mass   : 55.845
-  period / group: 4 / 8
-  category      : transition-metal
-  electrons     : 26
-  config        : 1s2 2s2 2p6 3s2 3p6 3d6 4s2
-  energy order  : 1s2 2s2 2p6 3s2 3p6 4s2 3d6   (填充次序，4s 在 3d 之前)
-  subshells     :
-    1s  2/2  [==]
-    2s  2/2  [==]
-    2p  6/6  [======]
-    3s  2/2  [==]
-    3p  6/6  [======]
-    3d  6/10  [======....]
-    4s  2/2  [==]
-  common ions   :
-    Fe2+  charge=+2  electrons=24  1s2 2s2 2p6 3s2 3p6 3d6
-    Fe3+  charge=+3  electrons=23  1s2 2s2 2p6 3s2 3p6 3d5
-```
-
-> 元素符号大小写写错（`--dump fe`）会自动修正；数据库里没有的元素会列出所有可用符号。
-
-`--dump-table` 用 ASCII 打印整张周期表，用来核对「按周期/族定位」的排布：
-
-```
-$ ./build/molecule_viewer --dump-table
-     1   2   3   4   5   6   7   8   9   10  11  12  13  14  15  16  17  18
-1    H                                                                   He
-2    Li  Be                                          B   C   N   O   F   Ne
-3    Na  Mg                                          Al  Si  P   S   Cl  Ar
-4    K   Ca  Sc  Ti  V   Cr  Mn  Fe  Co  Ni  Cu  Zn  Ga  Ge  As  Se  Br  Kr
-
-图例: 符号=已收录   . =真实存在但未收录   空白=该位置没有元素
-```
-
-前四周期 36 个元素全部收录，所以第 4 周期 18 格是满的。第 2、3 周期中间的空白不是缺数据——那一层没有 d 轨道，3–12 族本就不存在。
-
-`--dump-levels` 用 ASCII 打印能级图，用来核对「谁在谁上面」：
-
-```
-$ ./build/molecule_viewer --dump-levels Fe
-Fe  Iron   Z=26
-
-  energy ^
-         |
-  3d     [^v][^ ][^ ][^ ][^ ]  6/10
-  4s     [^v]                  2/2
-  3p     [^v][^v][^v]          6/6
-  3s     [^v]                  2/2
-  2p     [^v][^v][^v]          6/6
-  2s     [^v]                  2/2
-  1s     [^v]                  2/2
-         |
-```
-
-文本从上到下是能量由高到低，所以 **4s 出现在 3d 之后**。`^` 是自旋向上、`v` 是自旋向下。这个命令会把中性原子和该元素所有常见离子都打一遍。
-
-`--dump-cloud` 检查采样对不对，四类互相独立的量：`⟨r⟩` 与 `⟨r²⟩` 对闭式解、`⟨cos²θ⟩` 对球面数值积分、径向节面位置对 `n − l − 1`、径向 CDF 的 Kolmogorov–Smirnov 偏差对 `1.36/√N`。写法是「主量子数 + 形状」（`1s` / `2pz` / `3dz2` / `4dxy`），省略则打一张默认轨道的摘要表。
-
-`--dump-orbital` 检查轨道网格本身：顶点规模、包围盒、法线长度、三角形绕序、顶点是否落在解析曲面上、有向体积与解析体积的比值，再给一张 ASCII 剖面。形状名可取 `s` / `px` / `py` / `pz` / `dxy` / `dyz` / `dxz` / `dx2y2` / `dz2`（下划线、`^`、连字符都忽略），省略则九个全打。
-
-```
-$ ./build/molecule_viewer --dump-orbital pz
-p_z   axis z   lobes 2
-  vertices   : 2450
-  triangles  : 4608
-  extent     : 1.000   lobe radius 0.500
-  lobes      :  (0.000, 0.000, -0.500)  (0.000, 0.000, 0.500)
-  bbox x     : -0.500 .. 0.500
-  bbox y     : -0.500 .. 0.500
-  bbox z     : -1.000 .. 1.000
-  normal len : max |n-1| = 0.000
-  on surface : max |d-r| = 0.000
-  winding    : 0 / 4608 triangles reversed  (ok, CCW outward)
-  degenerate : 192 (极点退化三角形，正常)
-  slice y-z (x=0):   ('#'=inside  '.'=outside  '-|'=axis)
-    ...............|...............
-    ...........#########...........
-    .........#############.........
-    .........#############.........
-    .........#############.........
-    ..........###########..........
-    ---------------#---------------
-    ..........###########..........
-    .........#############.........
-    .........#############.........
-    .........#############.........
-    ...........#########...........
-    ...............|...............
-```
-
-包围盒说明了对称轴：`p_z` 在 z 方向伸到 ±1.000，另两轴只有 ±0.500。剖面里是两个在原点相切的球 —— 这正是角向函数 `r = |cos θ|` 的精确形状，不是手工造型。
-
 ## 操作
 
 - **鼠标左键拖拽**：旋转视角
@@ -556,6 +326,238 @@ molecule-viewer/
     └── shaders/           # GLSL 源码（sphere / cylinder / orbital / cloud）
 ```
 
+
+## 环境要求
+
+- CMake ≥ 3.16
+- C++17 编译器（g++ 9+ / MSVC 2019+ / Clang 10+）
+- GLFW ≥ 3.3
+- GLM
+- Dear ImGui ≥ 1.90（**需手动拉取，见下**）
+
+### 依赖
+
+**Dear ImGui 不在本仓库中**，首次编译前需要拉取：
+
+```bash
+git clone --depth 1 --branch v1.90.9 https://github.com/ocornut/imgui.git external/imgui
+```
+
+> `external/glad/` 已随仓库提供，无需额外下载。
+>
+> `external/json/`（nlohmann/json 3.11.3 单头文件）也已随仓库提供，无需额外下载。
+>
+> `external/glm/` 同样随仓库提供（Web / WASM 构建时 emcc 的 sysroot 里没有 GLM，靠这份兜底）。
+>
+> `external/glfw/` **只在 Linux 上交叉编译 Windows 时才需要 clone**（见下面「交叉编译 Windows」）。
+> Linux 原生构建优先使用系统 `libglfw3-dev`；系统库和源码都没有时，CMake 配置阶段会直接报错。
+>
+> 如果 `git clone` 太慢，可到 [ImGui Releases](https://github.com/ocornut/imgui/releases) 下载 zip，解压后把文件夹重命名为 `imgui` 放到 `external/` 下。
+
+## 编译
+
+### Linux（Debian / Ubuntu）
+
+```bash
+git clone https://github.com/smallinkfish1/Atomotheca.git
+cd Atomotheca
+
+sudo apt update
+sudo apt install build-essential cmake git libglfw3-dev libgl1-mesa-dev libglm-dev
+git clone --depth 1 --branch v1.90.9 https://github.com/ocornut/imgui.git external/imgui
+
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j$(nproc)
+```
+
+> **GLFW 从哪来**：原生构建优先用系统的 `libglfw3-dev`（`find_package(glfw3 3.3)`），
+> 因为 GLFW 3.4 的 X11 后端从源码编时还需要 `libxinerama-dev`、`libxcursor-dev`、
+> `libxi-dev`、`libxrandr-dev`，而 apt 的 `libglfw3-dev` 已经把这些依赖编进去了。
+> 只有交叉编译、或系统没装 glfw3 时，CMake 才退回编译 `external/glfw` 源码。
+>
+> 如果你以前用旧版本的 CMakeLists 配置过，`CMakeCache.txt` 里可能残留
+> `GLFW_BUILD_X11=OFF`，此时编出来的 GLFW 只有 null 后端，运行时报
+> `[错误] GLFW 初始化失败！`。删掉构建目录重新配置即可。
+
+### 在 Linux 上交叉编译 Windows
+
+不想开 Windows 虚拟机时，可以用 MinGW-w64 直接产出 `.exe`：
+
+```bash
+sudo apt install mingw-w64 libglm-dev
+# 交叉编译无法链接宿主机的 .so，必须提供 GLFW 源码
+git clone --depth 1 --branch 3.4 https://github.com/glfw/glfw.git external/glfw
+
+cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw64.cmake
+cmake --build build-win -j$(nproc)
+```
+
+产物在 `build-win/molecule_viewer.exe`，已静态链接 GCC 运行时，拷到没装 MinGW 的机器上也能跑。
+`assets/` 和 `src/shaders/` 会由构建脚本自动复制到产物旁边。
+
+### Windows
+
+推荐用 **MSYS2**（命令和 Linux 一致）：
+
+```bash
+pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake \
+          mingw-w64-ucrt-x86_64-glfw mingw-w64-ucrt-x86_64-glm \
+          mingw-w64-ucrt-x86_64-ninja
+# 然后在 MSYS2 UCRT64 终端里
+cmake -S . -B build -G Ninja
+cmake --build build
+```
+
+也可以用 **vcpkg + Visual Studio**：
+
+```cmd
+vcpkg install glfw3:x64-windows glm:x64-windows
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=<vcpkg路径>/scripts/buildsystems/vcpkg.cmake
+cmake --build build --config Release
+```
+
+### macOS
+
+```bash
+brew install glfw glm cmake
+cmake -S . -B build
+cmake --build build -j
+```
+
+## 运行
+
+```bash
+./build/molecule_viewer
+```
+
+**资源路径已自适配**，以下两种方式都能正常运行：
+
+```bash
+./build/molecule_viewer          # 在项目根目录
+cd build && ./molecule_viewer    # 在 build 目录
+```
+
+程序会依次在「当前工作目录 → 可执行文件目录 → 可执行文件上级目录」查找 `assets/` 和 `src/shaders/`。
+
+> 如果要把可执行文件单独拷走，记得同时拷贝 `assets/` 和 `src/shaders/`，或者用 `cmake --install build --prefix <目录>` 一起安装。
+
+## 命令行
+
+```bash
+./build/molecule_viewer                      # 默认加载甲烷
+./build/molecule_viewer assets/benzene.mol   # 指定分子
+./build/molecule_viewer --help               # 查看帮助
+./build/molecule_viewer --version            # 查看版本
+./build/molecule_viewer --dump O             # 打印氧的电子排布与常见离子
+./build/molecule_viewer --dump Fe            # 打印铁（含 Fe2+ / Fe3+）
+./build/molecule_viewer --dump-table         # 用 ASCII 打印周期表，核对 18 族的排布
+./build/molecule_viewer --dump-levels Fe     # 用 ASCII 打印能级图，核对 4s 在 3d 下方
+./build/molecule_viewer --dump-orbital pz    # 打印轨道网格自检与 ASCII 剖面
+./build/molecule_viewer --dump-orbital dz2   # d 轨道；省略形状名则九个全打
+./build/molecule_viewer --dump-cloud          # 电子云采样自检：默认 8 个轨道的摘要表
+./build/molecule_viewer --dump-cloud 3dz2     # 单个轨道：统计 + 一维径向剖面 + 二维 ASCII 剖面
+```
+
+`--dump` 是纯数据层验证，不打开窗口，可以在没有显卡的环境（CI）里跑：
+
+```
+$ ./build/molecule_viewer --dump Fe
+元素数据库: 36 个元素  |  示例 O: 1s2 2s2 2p4
+Iron (Fe)  铁
+  atomic number : 26
+  atomic mass   : 55.845
+  period / group: 4 / 8
+  category      : transition-metal
+  electrons     : 26
+  config        : 1s2 2s2 2p6 3s2 3p6 3d6 4s2
+  energy order  : 1s2 2s2 2p6 3s2 3p6 4s2 3d6   (填充次序，4s 在 3d 之前)
+  subshells     :
+    1s  2/2  [==]
+    2s  2/2  [==]
+    2p  6/6  [======]
+    3s  2/2  [==]
+    3p  6/6  [======]
+    3d  6/10  [======....]
+    4s  2/2  [==]
+  common ions   :
+    Fe2+  charge=+2  electrons=24  1s2 2s2 2p6 3s2 3p6 3d6
+    Fe3+  charge=+3  electrons=23  1s2 2s2 2p6 3s2 3p6 3d5
+```
+
+> 元素符号大小写写错（`--dump fe`）会自动修正；数据库里没有的元素会列出所有可用符号。
+
+`--dump-table` 用 ASCII 打印整张周期表，用来核对「按周期/族定位」的排布：
+
+```
+$ ./build/molecule_viewer --dump-table
+     1   2   3   4   5   6   7   8   9   10  11  12  13  14  15  16  17  18
+1    H                                                                   He
+2    Li  Be                                          B   C   N   O   F   Ne
+3    Na  Mg                                          Al  Si  P   S   Cl  Ar
+4    K   Ca  Sc  Ti  V   Cr  Mn  Fe  Co  Ni  Cu  Zn  Ga  Ge  As  Se  Br  Kr
+
+图例: 符号=已收录   . =真实存在但未收录   空白=该位置没有元素
+```
+
+前四周期 36 个元素全部收录，所以第 4 周期 18 格是满的。第 2、3 周期中间的空白不是缺数据——那一层没有 d 轨道，3–12 族本就不存在。
+
+`--dump-levels` 用 ASCII 打印能级图，用来核对「谁在谁上面」：
+
+```
+$ ./build/molecule_viewer --dump-levels Fe
+Fe  Iron   Z=26
+
+  energy ^
+         |
+  3d     [^v][^ ][^ ][^ ][^ ]  6/10
+  4s     [^v]                  2/2
+  3p     [^v][^v][^v]          6/6
+  3s     [^v]                  2/2
+  2p     [^v][^v][^v]          6/6
+  2s     [^v]                  2/2
+  1s     [^v]                  2/2
+         |
+```
+
+文本从上到下是能量由高到低，所以 **4s 出现在 3d 之后**。`^` 是自旋向上、`v` 是自旋向下。这个命令会把中性原子和该元素所有常见离子都打一遍。
+
+`--dump-cloud` 检查采样对不对，四类互相独立的量：`⟨r⟩` 与 `⟨r²⟩` 对闭式解、`⟨cos²θ⟩` 对球面数值积分、径向节面位置对 `n − l − 1`、径向 CDF 的 Kolmogorov–Smirnov 偏差对 `1.36/√N`。写法是「主量子数 + 形状」（`1s` / `2pz` / `3dz2` / `4dxy`），省略则打一张默认轨道的摘要表。
+
+`--dump-orbital` 检查轨道网格本身：顶点规模、包围盒、法线长度、三角形绕序、顶点是否落在解析曲面上、有向体积与解析体积的比值，再给一张 ASCII 剖面。形状名可取 `s` / `px` / `py` / `pz` / `dxy` / `dyz` / `dxz` / `dx2y2` / `dz2`（下划线、`^`、连字符都忽略），省略则九个全打。
+
+```
+$ ./build/molecule_viewer --dump-orbital pz
+p_z   axis z   lobes 2
+  vertices   : 2450
+  triangles  : 4608
+  extent     : 1.000   lobe radius 0.500
+  lobes      :  (0.000, 0.000, -0.500)  (0.000, 0.000, 0.500)
+  bbox x     : -0.500 .. 0.500
+  bbox y     : -0.500 .. 0.500
+  bbox z     : -1.000 .. 1.000
+  normal len : max |n-1| = 0.000
+  on surface : max |d-r| = 0.000
+  winding    : 0 / 4608 triangles reversed  (ok, CCW outward)
+  degenerate : 192 (极点退化三角形，正常)
+  slice y-z (x=0):   ('#'=inside  '.'=outside  '-|'=axis)
+    ...............|...............
+    ...........#########...........
+    .........#############.........
+    .........#############.........
+    .........#############.........
+    ..........###########..........
+    ---------------#---------------
+    ..........###########..........
+    .........#############.........
+    .........#############.........
+    .........#############.........
+    ...........#########...........
+    ...............|...............
+```
+
+包围盒说明了对称轴：`p_z` 在 z 方向伸到 ±1.000，另两轴只有 ±0.500。剖面里是两个在原点相切的球 —— 这正是角向函数 `r = |cos θ|` 的精确形状，不是手工造型。
+
+
 ## 开发日志
 
 `devlog/` 下每天一个 `dayNN-主题/` 子目录，里面是当天的「使用说明」+「实现原理」两份文档，
@@ -581,6 +583,9 @@ molecule-viewer/
 - 发布由 CI 完成：push `v*` tag 会三平台编译并自动创建 Release
   （Linux x86_64 tar.gz、Windows MSVC zip、Windows MinGW zip），
   见 [Releases](../../releases) 与 [.github/workflows/build.yml](.github/workflows/build.yml)。
+- 版本号有固定数法：第一位 `0.x` 不动，**第二位 = 开发计划的阶段（板块）**，
+  第三位 = 该阶段第几次发布（只增不减、不复用）。发版时机灵活，但阶段边界不变 ——
+  规则见 [devlog/plan2.md](devlog/plan2.md) §14.0。
 - Release 正文自动取自 `devlog/dayNN-*/releasenote.md`：CI 取版本号相同的所有文件
   按天拼接，找不到才退回 GitHub 自动生成的 commit 清单。
 - push 到 `main` 只编译验证、不发版。

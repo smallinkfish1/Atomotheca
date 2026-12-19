@@ -50,7 +50,14 @@ devlog/
 | 24 | 3D 原子核 + 电子壳层（阶段 A 第 3 天） | [day24-原子核与电子壳层](day24-原子核与电子壳层/) | `data/nucleus_layout.*`（六方层堆 + 哈希分质子）、`scene/atom_scene.*`（实例化几何）、`shaders/atom.*`（实例化球）、壳层两趟透明排序、`A` / `N` / `E` 快捷键、键位表、`--dump-atom3d` | [releasenote](day24-原子核与电子壳层/releasenote.md)（`version: pending`） |
 | 25 | 离子晶体：NaCl 与 2×2×2（阶段 A 第 4 天） | [day25-离子晶体](day25-离子晶体/) | `data/crystal.*`（分数坐标 / 周期近邻 / 复制）、`data/crystal_loader.*`（14 类校验）、`scene/ionic_scene.*`、`assets/data/crystals/{index,nacl}.json`、`I` 键与晶体/原子模型互斥、`--dump-crystal` | [releasenote](day25-离子晶体/releasenote.md)（`version: pending`） |
 | 26 | 电子跃迁示意：能级图点击激发 + 三处联动（阶段 A 第 5 天） | [day26-电子跃迁](day26-电子跃迁/) | `orbital/element.*`（Rydberg / 查表跃迁、色带、`excitationTargets`）、`app/excitation.*`（三相位 500 ms 状态机）、`assets/data/transitions.json`、能级图可点击虚拟目标行与箭头、2D 跳层、3D 回落闪光、`--dump-transition`；**全部控制台输出改英文 ASCII** | [releasenote](day26-电子跃迁/releasenote.md)（`version: pending`） |
+| 27 | 阶段 A 收口：main 瘦身 + 首次 CTest + 发版（阶段 A 第 6 天） | [day27-阶段A收口](day27-阶段A收口/) | `src/app/window.*`、`render::printContextInfo/drawScene`、`scene::printMoleculeSummary`、`tests/`（CTest 2 组 915 断言）、`main.cpp` 412→244 行、版本 `0.3.2` | [releasenote](day27-阶段A收口/releasenote.md)（`version: 0.3.2`，与 D25/D26 拼成一次 Release） |
 
+
+## 阶段总览
+
+| 阶段 | 天数 | 目录 | 内容 |
+|---|---|---|---|
+| A | D22–D27 | [day22-27-原子与离子](day22-27-原子与离子/) | 元素数据补全 → 2D 玻尔视图 → 3D 原子核与壳层 → 离子晶体 → 电子跃迁 → 收口与 CTest；`v0.3.1`（D24 提前）、`v0.3.2`（D27 收口） |
 ## 计划文档
 
 | 文件 | 作用 | 状态 |

@@ -48,6 +48,7 @@ devlog/
 | 22 | 元素数据层对齐与补全（阶段 A 第 1 天） | [day22-元素数据补全](day22-元素数据补全/) | `elements.json` 11→14 字段（`neutronCount` / `block` / 离子半径 + 中文名，43 条离子记录）、`IonInfo`、`massNumber()`、5 条新校验、`--dump` 增 3 类信息 | [releasenote](day22-元素数据补全/releasenote.md)（`version: pending`） |
 | 23 | `AtomState` 收拢 + 2D 玻尔视图（阶段 A 第 2 天） | [day23-原子状态与2D视图](day23-原子状态与2D视图/) | `app/atom_state.h`（z/charge/view 唯一来源）、`app/view_mode.h`、`ui/atom_view_2d.*`（ImDrawList 画核与壳层）、`electronsByShell()` 统一聚合、`V` / `+` / `-` 快捷键、`--dump-shells` | [releasenote](day23-原子状态与2D视图/releasenote.md)（`version: pending`） |
 | 24 | 3D 原子核 + 电子壳层（阶段 A 第 3 天） | [day24-原子核与电子壳层](day24-原子核与电子壳层/) | `data/nucleus_layout.*`（六方层堆 + 哈希分质子）、`scene/atom_scene.*`（实例化几何）、`shaders/atom.*`（实例化球）、壳层两趟透明排序、`A` / `N` / `E` 快捷键、键位表、`--dump-atom3d` | [releasenote](day24-原子核与电子壳层/releasenote.md)（`version: pending`） |
+| 25 | 离子晶体：NaCl 与 2×2×2（阶段 A 第 4 天） | [day25-离子晶体](day25-离子晶体/) | `data/crystal.*`（分数坐标 / 周期近邻 / 复制）、`data/crystal_loader.*`（14 类校验）、`scene/ionic_scene.*`、`assets/data/crystals/{index,nacl}.json`、`I` 键与晶体/原子模型互斥、`--dump-crystal` | [releasenote](day25-离子晶体/releasenote.md)（`version: pending`） |
 
 ## 计划文档
 
@@ -68,6 +69,17 @@ devlog/
 4. 更新上面这张索引表。
 
 ## 版本与发版
+
+**版本号怎么数**（规则全文见 [plan2.md](plan2.md) §14.0）：
+
+- 第一位 `0`：整个 0.x 阶段都不动，直到 D49 收口才进 `1.0.0`；
+- 第二位 = **阶段（板块）**，由计划的阶段表定死：A = `0.3`、B = `0.4`、C = `0.5`、D = `0.6`、
+  E = `1.0`、Web = `1.1`（走 `web-v` 线）；
+- 第三位 = **这个阶段的第几次发布**，从 `.0` 起只增不减、**不复用**。所以「中途提前发一次」
+  会让收口号往后挪：阶段 A 在 D24 发了 `0.3.1`，收口就变成 `0.3.2`。
+
+发版**时机**是灵活的（你说够一次就发），但阶段边界不变、门槛不降；`1.0.0` 只出现在收口日。
+发版前用 `git tag --sort=-v:refname | head -5` 核对「下一个未用号」。
 
 发布流程由 [.github/workflows/build.yml](../.github/workflows/build.yml) 负责：
 

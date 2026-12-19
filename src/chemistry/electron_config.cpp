@@ -38,6 +38,53 @@ std::string subshellName(int n, int l)
     return std::to_string(n) + std::string(1, subshellLetter(l));
 }
 
+// 展开后的轨道列表 -> ASCII 排布式字符串：按「n 升序，同 n 按 l 升序」拼接，
+// 只含 electrons > 0 的亚层，例如 "1s2 2s2 2p4"（D10：只输出 ASCII，不用上标）。
+std::string buildConfigText(const std::vector<SubshellResult>& subshells)
+{
+    std::vector<const SubshellResult*> ordered;
+    ordered.reserve(subshells.size());
+    for (const SubshellResult& item : subshells)
+        ordered.push_back(&item);
+    std::sort(ordered.begin(), ordered.end(),
+              [](const SubshellResult* a, const SubshellResult* b)
+              {
+                  if (a->key.n != b->key.n) return a->key.n < b->key.n;
+                  return a->key.l < b->key.l;
+              });
+
+    std::string text;
+    for (const SubshellResult* item : ordered)
+    {
+        if (item->electrons <= 0) continue;
+        if (!text.empty()) text.push_back(' ');
+        text += subshellName(item->key.n, item->key.l);
+        text += std::to_string(item->electrons);
+    }
+    return text;
+}
+
+// 轨道展开（泡利不相容 + 洪特规则）：
+//   亚层有 e 个电子、m = 2l+1 个空间轨道；
+//   先按洪特规则单占：single = min(e, m)，前 single 个轨道各放一个 spinUp；
+//   余下 pairs = e - single 个电子再成对：前 pairs 个轨道各补一个 spinDown；
+//   ml 从 -l 递增到 +l（第一个轨道 ml=-l）。
+void fillOrbitals(int l, int electrons, std::vector<OrbitalState>* orbitals)
+{
+    orbitals->clear();
+    const int m = 2 * l + 1;
+    orbitals->resize(static_cast<std::size_t>(m));
+    const int single = std::min(electrons, m);
+    const int pairs  = electrons - single;
+    for (int k = 0; k < m; ++k)
+    {
+        OrbitalState& o = (*orbitals)[static_cast<std::size_t>(k)];
+        o.ml       = k - l;
+        o.spinUp   = (k < single);
+        o.spinDown = (k < pairs);
+    }
+}
+
 } // namespace
 
 ElectronConfigResult ElectronConfigEngine::compute(const std::string& symbolOrZ,
@@ -162,11 +209,15 @@ ElectronConfigResult ElectronConfigEngine::computeForMeta(const ElementMeta& met
         SubshellResult item;
         item.key       = order[i];
         item.electrons = counts[i];
-        // D31：轨道展开（Pauli + Hund）填入 item.orbitals；D31：拼 configText / configAscii。
+        fillOrbitals(order[i].l, counts[i], &item.orbitals);
         result.subshells.push_back(std::move(item));
         if (order[i].n >= 1 && order[i].n <= 7)
             result.shellElectrons[static_cast<std::size_t>(order[i].n)] += counts[i];
     }
+
+    // ---- 第 5 步（D31）：ASCII 排布式字符串（按 n、l 排，与 subshells 的 rank 顺序不同）----
+    result.configText  = buildConfigText(result.subshells);
+    result.configAscii = result.configText;
 
     result.valid = true;
     result.error.clear();

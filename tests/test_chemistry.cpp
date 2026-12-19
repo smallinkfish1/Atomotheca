@@ -566,5 +566,178 @@ int main()
         fs::remove_all(errDir);
     }
 
+    // ============================================================
+    //  5. 轨道展开（泡利 + 洪特）与 ASCII 排布式（第 31 天）
+    // ============================================================
+    {
+        const chemistry::ElectronConfigEngine engine(db);
+
+        const auto arrowsOf = [](const chemistry::SubshellResult& item) -> std::string
+        {
+            std::string out;
+            for (std::size_t k = 0; k < item.orbitals.size(); ++k)
+            {
+                if (k > 0) out.push_back(' ');
+                const chemistry::OrbitalState& o = item.orbitals[k];
+                if (o.spinUp && o.spinDown) out += "ud";
+                else if (o.spinUp) out += "u";
+                else if (o.spinDown) out += "d";
+                else out += "--";
+            }
+            return out;
+        };
+        const auto subshellOf = [](const chemistry::ElectronConfigResult& r, int n, int l) -> const chemistry::SubshellResult*
+        {
+            for (const chemistry::SubshellResult& item : r.subshells)
+                if (item.key.n == n && item.key.l == l) return &item;
+            return nullptr;
+        };
+
+        // ---- O：1s2 2s2 2p4；2p 三个轨道依次 ud、u、u ----
+        const chemistry::ElectronConfigResult oxygen = engine.compute("O");
+        CHECK(oxygen.valid);
+        CHECK_EQ(oxygen.configText, std::string("1s2 2s2 2p4"));
+        CHECK_EQ(oxygen.configAscii, oxygen.configText);
+        if (const chemistry::SubshellResult* p = subshellOf(oxygen, 2, 1))
+        {
+            CHECK_EQ(static_cast<int>(p->orbitals.size()), 3);
+            CHECK_EQ(arrowsOf(*p), std::string("ud u u"));
+            CHECK_EQ(p->orbitals[0].ml, -1);
+            CHECK_EQ(p->orbitals[1].ml, 0);
+            CHECK_EQ(p->orbitals[2].ml, 1);
+        }
+        else
+        {
+            CHECK(false);
+        }
+
+        // ---- Fe：1s2 2s2 2p6 3s2 3p6 3d6 4s2；3d 为 ud u u u u，4s 为 ud ----
+        const chemistry::ElectronConfigResult iron = engine.compute("Fe");
+        CHECK(iron.valid);
+        CHECK_EQ(iron.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d6 4s2"));
+        CHECK_EQ(iron.configAscii, iron.configText);
+        if (const chemistry::SubshellResult* d = subshellOf(iron, 3, 2))
+        {
+            CHECK_EQ(static_cast<int>(d->orbitals.size()), 5);
+            CHECK_EQ(arrowsOf(*d), std::string("ud u u u u"));
+            CHECK_EQ(d->orbitals.front().ml, -2);
+            CHECK_EQ(d->orbitals.back().ml, 2);
+        }
+        else
+        {
+            CHECK(false);
+        }
+        if (const chemistry::SubshellResult* s = subshellOf(iron, 4, 0))
+            CHECK_EQ(arrowsOf(*s), std::string("ud"));
+        else
+            CHECK(false);
+        // 字符串按 n 排（3d 在 4s 前），subshells 按 rank 排（4s 在 3d 前）
+        {
+            const std::size_t pos3d = iron.configText.find("3d6");
+            const std::size_t pos4s = iron.configText.find("4s2");
+            CHECK(pos3d != std::string::npos);
+            CHECK(pos4s != std::string::npos);
+            CHECK(pos3d < pos4s);
+            int rankOf4s = -1;
+            int rankOf3d = -1;
+            for (std::size_t i = 0; i < iron.subshells.size(); ++i)
+            {
+                if (iron.subshells[i].key.n == 4 && iron.subshells[i].key.l == 0) rankOf4s = static_cast<int>(i);
+                if (iron.subshells[i].key.n == 3 && iron.subshells[i].key.l == 2) rankOf3d = static_cast<int>(i);
+            }
+            CHECK(rankOf4s >= 0 && rankOf3d >= 0 && rankOf4s < rankOf3d);
+        }
+
+        // ---- Cr：…3d5 4s1；3d 五个全 u，4s 一个 u ----
+        const chemistry::ElectronConfigResult chromium = engine.compute("Cr");
+        CHECK(chromium.valid);
+        CHECK_EQ(chromium.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d5 4s1"));
+        if (const chemistry::SubshellResult* d = subshellOf(chromium, 3, 2))
+            CHECK_EQ(arrowsOf(*d), std::string("u u u u u"));
+        else
+            CHECK(false);
+        if (const chemistry::SubshellResult* s = subshellOf(chromium, 4, 0))
+            CHECK_EQ(arrowsOf(*s), std::string("u"));
+        else
+            CHECK(false);
+
+        // ---- Cu：…3d10 4s1；3d 五对全 ud，4s 一个 u ----
+        const chemistry::ElectronConfigResult copper = engine.compute("Cu");
+        CHECK(copper.valid);
+        CHECK_EQ(copper.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d10 4s1"));
+        if (const chemistry::SubshellResult* d = subshellOf(copper, 3, 2))
+            CHECK_EQ(arrowsOf(*d), std::string("ud ud ud ud ud"));
+        else
+            CHECK(false);
+        if (const chemistry::SubshellResult* s = subshellOf(copper, 4, 0))
+            CHECK_EQ(arrowsOf(*s), std::string("u"));
+        else
+            CHECK(false);
+
+        // ---- N：2p3 三个单占全 u；He：1s ud；Na / Cl ----
+        const chemistry::ElectronConfigResult nitrogen = engine.compute("N");
+        CHECK_EQ(nitrogen.configText, std::string("1s2 2s2 2p3"));
+        if (const chemistry::SubshellResult* p = subshellOf(nitrogen, 2, 1))
+            CHECK_EQ(arrowsOf(*p), std::string("u u u"));
+        else
+            CHECK(false);
+        CHECK_EQ(engine.compute("He").configText, std::string("1s2"));
+        if (const chemistry::SubshellResult* s = subshellOf(engine.compute("He"), 1, 0))
+            CHECK_EQ(arrowsOf(*s), std::string("ud"));
+        else
+            CHECK(false);
+        CHECK_EQ(engine.compute("Na").configText, std::string("1s2 2s2 2p6 3s1"));
+        CHECK_EQ(engine.compute("Cl").configText, std::string("1s2 2s2 2p6 3s2 3p5"));
+
+        // ---- 全局断言：对已加载的每个元素检查轨道结构 ----
+        for (const chemistry::ElementMeta& meta : db.elements())
+        {
+            const chemistry::ElectronConfigResult r = engine.computeByZ(meta.Z);
+            CHECK(r.valid);
+            CHECK_EQ(r.totalElectrons, meta.Z);
+            CHECK(!r.configText.empty());
+            CHECK_EQ(r.configAscii, r.configText);
+            for (char ch : r.configText)
+                CHECK(static_cast<unsigned char>(ch) < 128);
+            if (r.configText.front() == ' ' || r.configText.back() == ' ')
+                CHECK(false);
+
+            int shellSum = 0;
+            for (int n = 1; n <= 7; ++n)
+                shellSum += r.shellElectrons[static_cast<std::size_t>(n)];
+            CHECK_EQ(shellSum, meta.Z);
+
+            int electronSum = 0;
+            for (const chemistry::SubshellResult& item : r.subshells)
+            {
+                CHECK_EQ(static_cast<int>(item.orbitals.size()), 2 * item.key.l + 1);
+                CHECK(item.electrons > 0);
+                int upCount = 0;
+                int downCount = 0;
+                for (std::size_t k = 0; k < item.orbitals.size(); ++k)
+                {
+                    const chemistry::OrbitalState& o = item.orbitals[k];
+                    // 只填 down 不填 up 是非法的
+                    CHECK(o.spinUp || !o.spinDown);
+                    // ml 从 -l 递增到 +l
+                    CHECK_EQ(o.ml, static_cast<int>(k) - item.key.l);
+                    if (o.spinUp) ++upCount;
+                    if (o.spinDown) ++downCount;
+                }
+                CHECK_EQ(upCount + downCount, item.electrons);
+                electronSum += item.electrons;
+            }
+            CHECK_EQ(electronSum, meta.Z);
+        }
+
+        // 无效输入不产生半截字符串
+        {
+            const chemistry::ElectronConfigResult bad = engine.compute("Xx");
+            CHECK(!bad.valid);
+            CHECK(bad.configText.empty());
+            CHECK(bad.configAscii.empty());
+        }
+    }
+
     TEST_MAIN_END();
 }

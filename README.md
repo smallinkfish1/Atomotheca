@@ -65,6 +65,7 @@
 | 29 | 化学规则引擎第 2 天：`AufbauOrder` 与 rank | [principles/day29-AufbauOrder与rank.md](principles/day29-AufbauOrder与rank.md) | — | [releasenotes/day29-AufbauOrder与rank.md](releasenotes/day29-AufbauOrder与rank.md)（`version: pending`） |
 | 30 | 化学规则引擎第 3 天：电子填充、例外补丁与壳层汇总 | [principles/day30-电子填充与例外补丁.md](principles/day30-电子填充与例外补丁.md) | — | [releasenotes/day30-电子填充与例外补丁.md](releasenotes/day30-电子填充与例外补丁.md)（`version: pending`） |
 | 31 | 化学规则引擎第 4 天：轨道展开（泡利 + 洪特）与 ASCII 排布式 | [principles/day31-轨道展开与排布式.md](principles/day31-轨道展开与排布式.md) | — | [releasenotes/day31-轨道展开与排布式.md](releasenotes/day31-轨道展开与排布式.md)（`version: pending`） |
+| 32 | 化学规则引擎第 5 天：完整 118 个元素数据与 20 条例外 | [principles/day32-118元素数据.md](principles/day32-118元素数据.md) | — | [releasenotes/day32-118元素数据.md](releasenotes/day32-118元素数据.md)（`version: pending`） |
 
 阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（目标 / 每天验收记录 / 已知限制）。
 

@@ -1,0 +1,28 @@
+{
+  "version": "1.0",
+  "name": "nacl",
+  "nameZh": "氯化钠",
+  "structure": "rock-salt",
+
+  "source": "面心立方 NaCl 型（岩盐结构），a = 564 pm。4 个 Na+ 与 4 个 Cl- 分别在 (0,0,0) 型的 fcc 格点上，彼此沿棱方向错开半个晶胞。Na-Cl 最近距离 = a/2 = 282 pm，正好等于 Shannon 六配位半径之和 102 + 181 = 283 pm —— 这是本例唯一的定量意义：离子球几乎相切。",
+
+  "lattice": {
+    "a": [564.0, 0.0, 0.0],
+    "b": [0.0, 564.0, 0.0],
+    "c": [0.0, 0.0, 564.0]
+  },
+
+  "sites": [
+    { "element": "Na", "charge": 1,  "frac": [0.0, 0.0, 0.0] },
+    { "element": "Na", "charge": 1,  "frac": [0.5, 0.5, 0.0] },
+    { "element": "Na", "charge": 1,  "frac": [0.5, 0.0, 0.5] },
+    { "element": "Na", "charge": 1,  "frac": [0.0, 0.5, 0.5] },
+
+    { "element": "Cl", "charge": -1, "frac": [0.5, 0.0, 0.0] },
+    { "element": "Cl", "charge": -1, "frac": [0.0, 0.5, 0.0] },
+    { "element": "Cl", "charge": -1, "frac": [0.0, 0.0, 0.5] },
+    { "element": "Cl", "charge": -1, "frac": [0.5, 0.5, 0.5] }
+  ],
+
+  "repeat": 1
+}

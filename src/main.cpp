@@ -103,8 +103,8 @@ static void renderFrame()
     // 第 23 天起「看什么」只有 g_atom 一处，三个面板都不会各说各话。
     if (g_energy.visible && !g_elements.empty())
     {
-        if (const orbital::Element* current = g_elements.findByZ(g_atom.z))
-            ui::drawEnergyDiagram(g_elements, current->atomicNumber,
+        if (const chemistry::ElementMeta* current = g_elements.findByZ(g_atom.z))
+            ui::drawEnergyDiagram(g_elements, current->Z,
                                   g_atom.charge, g_energy);
     }
 

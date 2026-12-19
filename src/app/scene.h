@@ -8,7 +8,7 @@
 #pragma once
 
 #include "molecule.h"
-#include "orbital/element.h"
+#include "chemistry/element_database.h"
 
 #include <glm/glm.hpp>
 
@@ -23,7 +23,7 @@ bool loadElementDatabase(std::string* error);
 
 // 按符号查元素，容错「大小写写错」（fe → Fe）。
 // 不做完整的忽略大小写比较：元素符号只有 1–2 个字母，首字母大写 + 其余小写就够了。
-const orbital::Element* findElementLoose(const std::string& symbol);
+const chemistry::ElementMeta* findElementLoose(const std::string& symbol);
 
 // ---------- Crystal database（assets/data/crystals/index.json）----------
 // 第 25 天：只读清单里列出的晶体，不扫目录（顺序确定，Web 上也不依赖 fs 遍历）。

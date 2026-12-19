@@ -3,7 +3,7 @@
 // 第 26 天：可点击激发 —— 虚拟目标行、虚线/实线箭头、光子波长与颜色。
 //
 // 三件事：把亚层按能量排成一列、在每个亚层里画轨道方框、按洪特规则往方框里放箭头。
-// 电子排布一律来自 element.h —— 这里不重新算一遍化学，只负责「怎么画」。
+// 电子排布一律来自 chemistry/ —— 这里不重新算一遍化学，只负责「怎么画」。
 
 #include "ui/energy_diagram.h"
 
@@ -120,34 +120,34 @@ ImU32 packRgb(const std::array<float, 3>& rgb)
 // ============================================================
 //  缓存
 // ============================================================
-void EnergyDiagramState::refresh(const orbital::Element& element, int charge)
+void EnergyDiagramState::refresh(const chemistry::ElementMeta& element, int charge)
 {
     // 只有元素或电荷变了才重建。每帧重建等于每帧复制一遍 vector，
     // 是技术债里记着的那条「按值返回 vector」的具体来源。
-    if (cachedZ == element.atomicNumber && cachedCharge == charge)
+    if (cachedZ == element.Z && cachedCharge == charge)
         return;
 
-    cachedZ      = element.atomicNumber;
+    cachedZ      = element.Z;
     cachedCharge = charge;
     lastHint.clear();
     lastHintTime = -1.0;
 
-    const orbital::Ion ion = element.makeIon(charge);
-    const std::vector<orbital::Subshell>& subs = ion.subshells;
+    const chemistry::ElectronConfigResult ion =
+        chemistry::computeIonConfig(element.symbol, charge);
 
     // 已有亚层按能量高低排好（低能量的在前），直接铺成行。
+    // 引擎结果已按 rank（Madelung 顺序）升序，4s 在 3d 之前。
     // 注意这里包含「电子数为 0 的亚层」：Fe2+ 的 4s 就是 0 个电子，
     // 它仍然占一个能量位次，抹掉反而看不出「4s 先失去」这件事。
-    const std::vector<orbital::Subshell> ordered = orbital::sortByEnergy(subs);
-
     rows.clear();
-    for (const orbital::Subshell& s : ordered)
+    for (const chemistry::SubshellResult& item : ion.subshells)
     {
         LevelRow r;
-        r.sub      = s;
-        r.orbitals = orbitalCount(s.l);
-        r.capacity = 2 * r.orbitals;
-        splitElectrons(s.electrons, r.orbitals, &r.paired, &r.single);
+        r.sub       = item.key;
+        r.electrons = item.electrons;
+        r.orbitals  = orbitalCount(item.key.l);
+        r.capacity  = 2 * r.orbitals;
+        splitElectrons(item.electrons, r.orbitals, &r.paired, &r.single);
         rows.push_back(r);
     }
 
@@ -160,36 +160,36 @@ void EnergyDiagramState::refresh(const orbital::Element& element, int charge)
     bool allFull = true;
     for (const LevelRow& r : rows)
     {
-        if (r.sub.electrons < r.capacity) { allFull = false; break; }
+        if (r.electrons < r.capacity) { allFull = false; break; }
     }
 
     if (allFull)
     {
-        for (const std::pair<int, int>& nl : orbital::energySequence())
+        for (const chemistry::Subshell& nl : chemistry::aufbauSubshells())
         {
             const bool exists = std::any_of(
-                ordered.begin(), ordered.end(),
-                [&nl](const orbital::Subshell& s) { return s.n == nl.first && s.l == nl.second; });
+                ion.subshells.begin(), ion.subshells.end(),
+                [&nl](const chemistry::SubshellResult& s)
+                { return s.key.n == nl.n && s.key.l == nl.l; });
             if (exists) continue;
 
             // 填充是连续的，第一个空缺的层一定比现有层能量都高，直接追加到末尾
             LevelRow r;
-            r.sub.n         = nl.first;
-            r.sub.l         = nl.second;
-            r.sub.electrons = 0;
-            r.orbitals      = orbitalCount(nl.second);
-            r.capacity      = 2 * r.orbitals;
-            r.placeholder   = true;
+            r.sub         = nl;
+            r.electrons   = 0;
+            r.orbitals    = orbitalCount(nl.l);
+            r.capacity    = 2 * r.orbitals;
+            r.placeholder = true;
             rows.push_back(r);
             break;
         }
     }
 
     // ---- 第 26 天：可点击的激发目标行 ----
-    // 规则只有一条（和 --dump-transition 默认表共用 orbital::excitationTargets）：
+    // 规则只有一条（和 --dump-transition 默认表共用 chemistry::excitationTargets）：
     // 最高占据亚层之上，按 Madelung 顺序取前 3 个还没有的亚层。它们都是空格。
     // 不补这些行的话 H 的能级图只有 1s 一行，没有任何方框可点。
-    for (const orbital::Subshell& t : orbital::excitationTargets(ion, 3))
+    for (const chemistry::Subshell& t : chemistry::excitationTargets(ion, 3))
     {
         bool exists = false;
         for (const LevelRow& r : rows)
@@ -200,6 +200,7 @@ void EnergyDiagramState::refresh(const orbital::Element& element, int charge)
 
         LevelRow r;
         r.sub           = t;
+        r.electrons     = 0;
         r.orbitals      = orbitalCount(t.l);
         r.capacity      = 2 * r.orbitals;
         r.virtualTarget = true;
@@ -210,13 +211,13 @@ void EnergyDiagramState::refresh(const orbital::Element& element, int charge)
 // ============================================================
 //  窗口
 // ============================================================
-void drawEnergyDiagram(const orbital::ElementDatabase& db,
+void drawEnergyDiagram(const chemistry::ElementDatabase& db,
                        int atomicNumber, int charge,
                        EnergyDiagramState& state)
 {
     if (!state.visible) return;
 
-    const orbital::Element* el = db.findByZ(atomicNumber);
+    const chemistry::ElementMeta* el = db.findByZ(atomicNumber);
     if (el == nullptr) return;                     // main 已保证只在数据库非空时调用
 
     state.refresh(*el, charge);
@@ -245,22 +246,22 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
     // 强调色和周期表面板保持一致（应用固定 StyleColorsDark，见 main.cpp）。
     // 两个面板挨着显示，标题颜色不一样会显得像两个程序。
     ImGui::TextColored(ImVec4(0.62f, 0.85f, 1.0f, 1.0f), "%s   %s",
-                       el->symbol.c_str(), el->name.c_str());
+                       el->symbol.c_str(), el->nameEn.c_str());
     if (charge == 0)
-        ImGui::TextDisabled("Z=%d   neutral atom", el->atomicNumber);
+        ImGui::TextDisabled("Z=%d   neutral atom", el->Z);
     else
-        ImGui::TextDisabled("Z=%d   charge %+d", el->atomicNumber, charge);
+        ImGui::TextDisabled("Z=%d   charge %+d", el->Z, charge);
 
     ImGui::TextDisabled("energy increases upward");
     ImGui::Spacing();
 
     // ---------- 第 26 天：当前跃迁状态 ----------
-    const bool exciting = app::excitationOn(el->atomicNumber, charge);
+    const bool exciting = app::excitationOn(el->Z, charge);
     const app::TransitionPhase phase =
-        app::excitationPhase(el->atomicNumber, charge);
+        app::excitationPhase(el->Z, charge);
 
     const double photonNm = exciting ? g_excitation.wavelengthNm : 0.0;
-    const std::array<float, 3> photonRgb = orbital::wavelengthToRgb(photonNm);
+    const std::array<float, 3> photonRgb = chemistry::wavelengthToRgb(photonNm);
     const ImU32 photonCol = packRgb(photonRgb);
 
     int fromRow = -1;
@@ -269,7 +270,7 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
     for (int i = 0; i < rowCount; ++i)
     {
         const LevelRow& r = state.rows[static_cast<std::size_t>(i)];
-        if (r.sub.electrons > 0) homoRow = i;       // 行按能量升序，最后一个有电子的就是 HOMO
+        if (r.electrons > 0) homoRow = i;       // 行按能量升序，最后一个有电子的就是 HOMO
         if (exciting && r.sub.n == g_excitation.fromN && r.sub.l == g_excitation.fromL)
             fromRow = i;
         if (exciting && r.sub.n == g_excitation.toN && r.sub.l == g_excitation.toL)
@@ -315,21 +316,21 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
     double hoverNm = 0.0;
     if (clickable)
     {
-        const orbital::Subshell& fromSub = state.rows[static_cast<std::size_t>(homoRow)].sub;
-        const orbital::Subshell& toSub   = state.rows[static_cast<std::size_t>(hoverRow)].sub;
-        hoverNm = orbital::transitionWavelengthNm(*el, charge,
+        const chemistry::Subshell& fromSub = state.rows[static_cast<std::size_t>(homoRow)].sub;
+        const chemistry::Subshell& toSub   = state.rows[static_cast<std::size_t>(hoverRow)].sub;
+        hoverNm = chemistry::transitionWavelengthNm(*el, charge,
                                                   fromSub.n, fromSub.l,
                                                   toSub.n, toSub.l, g_transitions);
     }
 
     if (clickable && ImGui::IsItemClicked())
     {
-        const orbital::Subshell& fromSub = state.rows[static_cast<std::size_t>(homoRow)].sub;
-        const orbital::Subshell& toSub   = state.rows[static_cast<std::size_t>(hoverRow)].sub;
+        const chemistry::Subshell& fromSub = state.rows[static_cast<std::size_t>(homoRow)].sub;
+        const chemistry::Subshell& toSub   = state.rows[static_cast<std::size_t>(hoverRow)].sub;
         if (hoverNm > 0.0)
         {
             // 新跃迁替换旧跃迁（不叠加）：见 app/excitation.h
-            app::startExcitation(el->atomicNumber, charge,
+            app::startExcitation(el->Z, charge,
                                  fromSub.n, fromSub.l, toSub.n, toSub.l,
                                  hoverNm, static_cast<double>(now));
         }
@@ -337,8 +338,8 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
         {
             // 查不到参考波长就不硬编一个：说清楚缺什么，比画一条假箭头诚实
             state.lastHint = "no reference wavelength for " +
-                             orbital::subshellName(fromSub) + " -> " +
-                             orbital::subshellName(toSub) +
+                             chemistry::subshellName(fromSub) + " -> " +
+                             chemistry::subshellName(toSub) +
                              " (not in transitions.json)";
             state.lastHintTime = now;
         }
@@ -384,13 +385,13 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
         }
 
         // ---- 亚层名（4s / 3d …） ----
-        const std::string name = orbital::subshellName(row.sub);
+        const std::string name = chemistry::subshellName(row.sub);
         const ImVec2      ts   = ImGui::CalcTextSize(name.c_str());
         dl->AddText(ImVec2(canvasPos.x + 6.0f, rowTop + (kRowH - ts.y) * 0.5f),
                     dim ? dimInk : ink, name.c_str());
 
         // ---- 这一行此刻显示几个电子（吸收阶段：from 少 1、to 多 1） ----
-        int rowE = row.sub.electrons;
+        int rowE = row.electrons;
         if (exciting && phase == app::TransitionPhase::Absorb)
         {
             if (i == fromRow) --rowE;
@@ -466,23 +467,23 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
     if (hoverRow >= 0)
     {
         const LevelRow& row  = state.rows[static_cast<std::size_t>(hoverRow)];
-        const std::string name = orbital::subshellName(row.sub);
+        const std::string name = chemistry::subshellName(row.sub);
 
         if (clickable)
         {
-            const orbital::Subshell& fromSub = state.rows[static_cast<std::size_t>(homoRow)].sub;
+            const chemistry::Subshell& fromSub = state.rows[static_cast<std::size_t>(homoRow)].sub;
             if (hoverNm > 0.0)
             {
-                const bool visible = orbital::isVisibleWavelength(hoverNm);
+                const bool visible = chemistry::isVisibleWavelength(hoverNm);
                 ImGui::SetTooltip("click to excite  %s -> %s\n%.1f nm   %s%s",
-                                  orbital::subshellName(fromSub).c_str(), name.c_str(),
-                                  hoverNm, orbital::wavelengthBandName(hoverNm),
+                                  chemistry::subshellName(fromSub).c_str(), name.c_str(),
+                                  hoverNm, chemistry::wavelengthBandName(hoverNm),
                                   visible ? "" : "   (non-visible)");
             }
             else
             {
                 ImGui::SetTooltip("click to excite  %s -> %s\nno reference wavelength (not in transitions.json)",
-                                  orbital::subshellName(fromSub).c_str(), name.c_str());
+                                  chemistry::subshellName(fromSub).c_str(), name.c_str());
             }
         }
         else if (row.placeholder || row.virtualTarget)
@@ -492,7 +493,7 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
         else
         {
             ImGui::SetTooltip("%s   %d / %d electrons\n%d orbital(s)   %d paired   %d unpaired",
-                              name.c_str(), row.sub.electrons, row.capacity,
+                              name.c_str(), row.electrons, row.capacity,
                               row.orbitals, row.paired, row.single);
         }
     }
@@ -504,29 +505,29 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
     if (exciting && fromRow >= 0 && toRow >= 0)
     {
         const std::string fromName =
-            orbital::subshellName(state.rows[static_cast<std::size_t>(fromRow)].sub);
+            chemistry::subshellName(state.rows[static_cast<std::size_t>(fromRow)].sub);
         const std::string toName =
-            orbital::subshellName(state.rows[static_cast<std::size_t>(toRow)].sub);
+            chemistry::subshellName(state.rows[static_cast<std::size_t>(toRow)].sub);
 
         ImGui::ColorButton("##photon", ImVec4(photonRgb[0], photonRgb[1], photonRgb[2], 1.0f),
                            ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop,
                            ImVec2(16.0f, 16.0f));
         ImGui::SameLine();
 
-        const bool   visible = orbital::isVisibleWavelength(photonNm);
+        const bool   visible = chemistry::isVisibleWavelength(photonNm);
         const double eV      = (photonNm > 0.0) ? (1239.841984 / photonNm) : 0.0;
 
         if (phase == app::TransitionPhase::Absorb)
             ImGui::TextColored(ImVec4(photonRgb[0], photonRgb[1], photonRgb[2], 1.0f),
                                "ABSORB  %s -> %s   %.3f eV   %.1f nm   %s%s",
                                fromName.c_str(), toName.c_str(), eV, photonNm,
-                               orbital::wavelengthBandName(photonNm),
+                               chemistry::wavelengthBandName(photonNm),
                                visible ? "" : "   (non-visible)");
         else
             ImGui::TextColored(ImVec4(photonRgb[0], photonRgb[1], photonRgb[2], 1.0f),
                                "EMIT    %s -> %s   %.3f eV   %.1f nm   %s%s",
                                toName.c_str(), fromName.c_str(), eV, photonNm,
-                               orbital::wavelengthBandName(photonNm),
+                               chemistry::wavelengthBandName(photonNm),
                                visible ? "" : "   (non-visible)");
     }
     else
@@ -557,10 +558,10 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
 // ============================================================
 //  ASCII 版（--dump-levels）
 // ============================================================
-void printEnergyDiagramAscii(const orbital::ElementDatabase& db,
+void printEnergyDiagramAscii(const chemistry::ElementDatabase& db,
                              int atomicNumber, int charge)
 {
-    const orbital::Element* el = db.findByZ(atomicNumber);
+    const chemistry::ElementMeta* el = db.findByZ(atomicNumber);
     if (el == nullptr)
     {
         std::printf("no element with atomic number %d in the database\n", atomicNumber);
@@ -570,7 +571,7 @@ void printEnergyDiagramAscii(const orbital::ElementDatabase& db,
     EnergyDiagramState state;
     state.refresh(*el, charge);
 
-    std::printf("%s  %s   Z=%d", el->symbol.c_str(), el->name.c_str(), el->atomicNumber);
+    std::printf("%s  %s   Z=%d", el->symbol.c_str(), el->nameEn.c_str(), el->Z);
     if (charge != 0) std::printf("   charge %+d", charge);
     std::printf("\n\n");
 
@@ -582,7 +583,7 @@ void printEnergyDiagramAscii(const orbital::ElementDatabase& db,
     for (int i = static_cast<int>(state.rows.size()) - 1; i >= 0; --i)
     {
         const LevelRow& row  = state.rows[i];
-        const std::string name = orbital::subshellName(row.sub);
+        const std::string name = chemistry::subshellName(row.sub);
 
         std::printf("  %-3s    ", name.c_str());
 
@@ -601,7 +602,7 @@ void printEnergyDiagramAscii(const orbital::ElementDatabase& db,
         // 补到最宽那一行（5 个框 = 20 字符），让右侧计数对齐
         for (; printed < kMaxBoxes * 4; ++printed) std::printf(" ");
 
-        std::printf("  %d/%d", row.sub.electrons, row.capacity);
+        std::printf("  %d/%d", row.electrons, row.capacity);
         if (row.placeholder)        std::printf("   (next to fill)");
         else if (row.virtualTarget) std::printf("   (excitation target)");
         std::printf("\n");

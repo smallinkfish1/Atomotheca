@@ -1,8 +1,9 @@
 // src/chemistry/element_database.cpp
 // 第 28 天：schema v2 元素数据文件的加载、逐字段校验、查询与分类推导。
 //
-// 本文件是 chemistry/ 里唯一允许 include nlohmann/json 的文件（D12）：
-//   UI / scene 一律通过 ElementDatabase 查询，不自己读 JSON。
+// 本文件是 schema v2 数据文件解析的入口（D12 允许 include nlohmann/json；D33 起
+// chemistry/ 里另有 transition.cpp 解析 transitions.json）。
+// UI / scene 一律通过 ElementDatabase / TransitionDatabase 查询，不自己读 JSON。
 // 不 include 任何图形库。
 
 #include "chemistry/element_database.h"

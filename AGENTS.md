@@ -8,7 +8,7 @@ Atomotheca（原子典）是一个用 C++17 + OpenGL 3.3 手写的分子与原�
 
 - 学习导向的桌面工具，不是工业级产品。不追求渲染百万原子，不做量子化学计算、不做分子动力学。
 - 分子查看器已完成：`.mol`(V2000) / `.pdb` 加载、球棍与空间填充模型、轨道相机、Blinn-Phong 双光源、ImGui 面板、射线拾取、键长键角测量、拖拽与文件对话框、无键表时按共价半径推断化学键。
-- Atomotheca 模块：**阶段 A（原子与离子补完，D22–D27）已完成并随 `v0.3.2` 发布** —— JSON 元素库（36 个元素 H–Kr；中子数、区块、43 条离子记录带 Shannon 六配位半径与中文名）、周期表面板、2D 能级图、3D 轨道形状（9 个）、电子云点云、2D 玻尔视图（D23）、3D 原子核与电子壳层（D24）、离子晶体 NaCl（D25）、电子跃迁示意（D26）。数据层单测已挂 CTest（D27，`tests/`）。**D28 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：化学规则引擎与 118 元素（D28–D33）→ 周期表补全（D34–D38）→ 能级图/轨道接入（D39–D42）→ UI 重做（D43–D49）；晶体迭代、分子编辑器与 Web 顺延到 D50+（见 [devlog/backlog.md](devlog/backlog.md)）。f 轨道形状、点云跟随原子仍未排期。阶段与版本总览见 [devlog/milestone.md](devlog/milestone.md)，长期规则与契约见 [devlog/generalplan.md](devlog/generalplan.md)。
+- Atomotheca 模块：**阶段 A（原子与离子补完，D22–D27）已完成并随 `v0.3.2` 发布；阶段 B（化学规则引擎与 118 元素，D28–D33）已完成并收口 `0.4.0`（待用户打 tag）** —— `src/chemistry/` 规则引擎（schema v2 `ElementDatabase`、`AufbauOrder`、`ElectronConfigEngine` 轨道展开与排布式、`transition`）与完整 118 元素 + 20 条例外数据（`assets/data/elements.json`）；旧 `orbital/element.*` 已退场，全部调用点切到 `chemistry::`；周期表 / 2D 能级图 / 2D 玻尔视图 / 3D 原子核与壳层 / NaCl 晶体 / 电子跃迁 / 3D 轨道形状 / 电子云沿用并扩到 118 元素（周期表布局仍 18×7，镧系锕系 D34 单列）。数据层单测挂 CTest 3 组（`tests/`）。**下一个开发日 D34 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：周期表补全（D34–D38）→ 能级图/轨道接入（D39–D42）→ UI 重做（D43–D49）；晶体迭代、分子编辑器与 Web 顺延到 D50+（见 [devlog/backlog.md](devlog/backlog.md)）。f 轨道形状、点云跟随原子仍未排期。阶段与版本总览见 [devlog/milestone.md](devlog/milestone.md)，长期规则与契约见 [devlog/generalplan.md](devlog/generalplan.md)。
 - 化学数据一律放 `assets/data/*.json`，C++ 代码里禁止硬编码大段化学数据。
 - 第 21 天完成架构拆分：`main.cpp` 只做窗口与调度，`app/` `render/` `ui/` `orbital/` 四层，依赖单向向下。
 - **最终形态包含网页版**：同一份 C++ 用 Emscripten 编成 WebAssembly 跑在浏览器里（不是另写一套前端）。
@@ -82,28 +82,29 @@ cd build-web && python3 -m http.server 8765
 
 ## 测试与验证
 
-第 27 天起数据层有 CTest 单元测试（`tests/`，只链 `orbital/element.cpp` + `data/crystal*.cpp` + json，
-**不链 glad / GLFW / ImGui**，无窗口可跑）；其余验证靠下面的命令，全部要真跑：
+第 27 天起数据层有 CTest 单元测试（`tests/`），第 28–33 天扩展为 3 组：`element_data`、`crystal_data`、`chemistry_data`；
+`mv_data` 只链 `chemistry/{element_database,aufbau_order,electron_config,transition}.cpp` + `data/{crystal,crystal_loader}.cpp` + json，
+**不链 glad / GLFW / ImGui**，无窗口可跑；其余验证靠下面的命令，全部要真跑：
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
-ctest --test-dir build --output-on-failure   # 期望 2/2 passed：element_data 867 checks、crystal_data 48 checks
+ctest --test-dir build --output-on-failure   # 期望 3/3 passed：element_data 6427、crystal_data 48、chemistry_data 27211 checks
 
 ./build/molecule_viewer --help
 ./build/molecule_viewer --version
-./build/molecule_viewer --dump Fe     # 期望 1s2 2s2 2p6 3s2 3p6 3d6 4s2；Fe2+/Fe3+ 为 3d6 / 3d5；
-                                      # neutron count 30、block d、半径 78 / 64.5 pm
+./build/molecule_viewer --dump Fe     # 期望统一报告：config 1s2 2s2 2p6 3s2 3p6 3d6 4s2（Fe2+/Fe3+ 3d6 / 3d5）；
+                                      # neutron count 30、block d、covalent radius 1.32 A、Fe2+ 78 pm / Fe3+ 64.5 pm
 ./build/molecule_viewer --dump Na     # 期望 neutron count 12、block s、Na+ 102 pm
 ./build/molecule_viewer --dump Cl     # 期望 neutron count 18、block p、Cl- 181 pm
 ./build/molecule_viewer --dump Cr     # 期望 block d、Cr3+ 61.5 pm、Cr6+ n/a（六配位无可靠值）
 ./build/molecule_viewer --dump C      # 期望 block p、commonIons 为空（碳不形成简单离子）
-./build/molecule_viewer --dump O      # 期望 1s2 2s2 2p4
+./build/molecule_viewer --dump O      # 期望 config 1s2 2s2 2p4、electronegativity 3.44、oxidation states -2,-1
 ./build/molecule_viewer --dump fe     # 小写应自动纠正
-./build/molecule_viewer --dump Xx     # 期望退出码 255 并列出可用符号
+./build/molecule_viewer --dump Xx     # 期望退出码 255 并列出可用符号（118 个）
 ./build/molecule_viewer --dump Cr     # 期望 3d5 4s1（例外元素），Cr3+ 为 3d3
 ./build/molecule_viewer --dump Cu     # 期望 3d10 4s1（例外元素），Cu+ 为 3d10
-./build/molecule_viewer --dump-table  # 期望 4 行 18 族全满，H 在第 1 族、He 在第 18 族、Kr 在第 4 周期第 18 族
+./build/molecule_viewer --dump-table  # 期望 1–7 周期（118 格）；第 6/7 周期 f 区按 group=3 占位：Cs Ba La Hf … / Fr Ra Ac Rf …
 ./build/molecule_viewer --dump-levels Fe  # 期望 4s 行出现在 3d 行【之后】（文本从上到下 = 能量从高到低）
 ./build/molecule_viewer --dump-levels Ca  # 4s 已满，上方应有空的 3d 占位（next to fill）
 ./build/molecule_viewer --dump-shells Fe     # 期望 shells 4 [2 8 14 2]、nucleus 26 p + 30 n
@@ -146,7 +147,7 @@ ctest --test-dir build --output-on-failure   # 期望 2/2 passed：element_data 
 - 没有截图/没有 GPU 时，涉及窗口的结论写「未实机验证」，不许写成「已验证」。
 - 一个只有真机能发现的问题：**ImGui 默认字体只有 ASCII**，任何中文字面量
   进了 UI 就渲染成 `???`。`setStatus()` 就踩过（从第 10 天潜伏到第 23 天）。
-- 36 个元素逐个对照课本核对过排布式；新增元素时同样逐个核，不要只看总数。
+- 118 个元素逐个对照权威排布核对过（20 条例外补丁显式写进 `elements.json`，由 `test_chemistry.cpp` 逐条断言，`test_element.cpp` 遍历 118 个）；新增/修改数据时同样逐个核，不要只看总数。
 - 例外必须显式写进 JSON：Cr 是 `3d5 4s1`、Cu 是 `3d10 4s1`，都不是 Madelung 规则的产物。数据层不做「规则修正」，算出来的和权威值不一致时以 JSON 为准。
 
 ### Web / WASM 的验证边界
@@ -213,10 +214,10 @@ src/
 │   ├── input.h         18   input::attach()
 │   ├── input.cpp      319   鼠标 / 滚轮 / 键盘（V / A / N / E / I / + / -）/ 拖拽回调 + 拾取
 │   ├── cli.h           30   cli::Options / cli::parse()
-│   └── cli.cpp        861   --help / --version / 九个 --dump（含 --dump-transition）；全部输出英文 ASCII
+│   └── cli.cpp       1010   --help / --version / 九个 --dump（含 --dump-transition）；全部输出英文 ASCII
 ├── render/                  渲染层：唯一调用 OpenGL 的地方
 │   ├── renderer.h     104   init / shutdown / printContextInfo / drawScene / sync* / cloudStats / 各批次 draw
-│   └── renderer.cpp  1207   初始 GL 状态 + 着色器 + uniform 缓存 + 网格上传 + 三阶段绘制编排 + 原子/晶体实例批次 + 3D 壳层闪光 + 释放
+│   └── renderer.cpp  1221   初始 GL 状态 + 着色器 + uniform 缓存 + 网格上传 + 三阶段绘制编排 + 原子/晶体实例批次 + 3D 壳层闪光 + 释放
 ├── ui/                      ImGui 层：不碰 GL
 │   ├── control_panel.h 22   主面板与 3D 标签声明
 │   ├── control_panel.cpp 539 主控制面板 + 选择详情 + 键位表 + IONIC CRYSTAL 段 + 3D 标签
@@ -234,8 +235,13 @@ src/
 │   ├── atom_scene.h    78 / .cpp 213    核 + 电子壳层 → SphereInstance / ShellInstance + `--dump-atom3d` 报告
 │   ├── ion_species.h   45 / .cpp 43     (元素, 电荷) → 半径 + 颜色
 │   └── ionic_scene.h   79 / .cpp 248    晶体位点 → SphereInstance + `--dump-crystal` 报告
-├── orbital/                 化学数据与几何：纯数学 / 化学，不碰 GL、不碰 ImGui
-│   ├── element.h 275 / .cpp 1107  JSON 解析、校验、电子排布、离子推算、壳层聚合、Madelung 序列、跃迁/色带/TransitionDatabase
+├── chemistry/               第 28–33 天：化学规则引擎（不碰 GL / ImGui / glm，不解析 JSON 以外的东西）
+│   ├── orbital_state.h      19   OrbitalState{ml, spinUp, spinDown}
+│   ├── element_database.h 120 / .cpp 713   schema v2 加载、校验、查询、categoryOf、activeDatabase
+│   ├── aufbau_order.h      43 / .cpp 148   Madelung 顺序、容量、rank、亚层文字工具
+│   ├── electron_config.h   97 / .cpp 399   填充、例外补丁、泡利/洪特展开、排布式、D33 离子过渡适配
+│   └── transition.h        84 / .cpp 356   D26 跃迁（Rydberg / transitions.json / 光谱色 / 激发目标）迁入
+├── orbital/                 纯数学几何（不碰 GL、不碰 ImGui）
 │   ├── shape.h   105 / .cpp 719   s/p 球拼 + d 球谐变形 + 梯度法线 + 体积自检 + ASCII
 │   └── cloud.h   102 / .cpp 777   径向函数 + 实球谐 + CDF 反演 + 球面拒绝 + 四类自检
 ├── shader.h           178   着色器编译与 uniform 封装（碰 GL）
@@ -248,10 +254,10 @@ src/
 ├── file_dialog.h      267   系统文件对话框（Win32 / zenity / osascript）
 └── shaders/                 sphere / cylinder / orbital / cloud / atom（实例化球）的 vert+frag
 
-tests/             第 27 天：CTest 数据层单测（check.h / test_element.cpp / test_crystal.cpp / CMakeLists.txt）
-                   只链 orbital/element.cpp + data/crystal*.cpp + json，不链 glad / GLFW / ImGui
+tests/             第 27 天起 CTest 数据层单测（check.h / test_element.cpp / test_crystal.cpp / test_chemistry.cpp / CMakeLists.txt）
+                   只链 chemistry/*.cpp + data/crystal*.cpp + json，不链 glad / GLFW / ImGui
 
-assets/            示例分子 .mol / .pdb，以及 data/elements.json（36 个元素）、
+assets/            示例分子 .mol / .pdb，以及 data/elements.json（schema v2，118 个元素）、
                    data/crystals/{index,nacl}.json、data/transitions.json（7 条示意谱线）
 devlog/            开发计划与规则（generalplan / milestone / dailyplan / backlog，留在 main）
                    每日原理/截图/发布说明在独立 `devlog` 分支（principles/、screenshots/、releasenotes/；本地 worktree ../molecule-viewer-devlog）
@@ -330,6 +336,12 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 26 | 电子跃迁示意（`orbital/element` Rydberg/查表 + 色带 + `excitationTargets`、`app/excitation` 三相位状态机、`transitions.json`、能级图可点击虚拟目标 + 吸收/发射箭头、2D 跳层、3D 壳层闪光、`--dump-transition`、全部控制台输出改英文 ASCII） | 完成，随 `v0.3.2` 发布（D27 收口）；数据层/编译已验，按用户要求未截屏，GUI 预期结果见当日原理文档 |
 | Day 27 | 阶段 A 收口：`app/window.*` + `render::drawScene/printContextInfo` + `scene::printMoleculeSummary`、`main.cpp` 412→244 行、`tests/`（CTest 2 组 915 断言）、`CMakeLists` 版本 `0.3.2`、D25/D26 回填 `0.3.2`、阶段总览在 devlog 分支 `principles/day22-27-阶段A总览.md` | 完成，**`v0.3.2`**（待用户打 tag）；全新目录 0 warning、ctest 2/2、25 条命令逐字回归（除版本号 2 处） |
 | D27 补记 | WebAssembly 构建打通：`emcmake` 真编过（Emscripten 3.1.69，0 告警）、`web/shell.html`、`.github/workflows/web.yml`、无头 Chromium 实测可运行与交互；**并入 `v0.3.2`**（未另起版本，`build.yml` 未改） | 完成，说明见 devlog 分支 `principles/day27-wasm编译实现原理.md` |
+| Day 28 | 化学规则引擎第 1 天：新模块 `src/chemistry/`（`orbital_state.h`、`element_database.{h,cpp}`）、schema v2 数据 `elements.v2.json`（10 条代表元素）、`--dump-element`（过渡）、第 3 组 CTest `chemistry_data` | 完成，随 `v0.4.0`（D33 收口，待用户打 tag） |
+| Day 29 | 化学规则引擎第 2 天：`aufbau_order.{h,cpp}`（19 亚层按 `(n+l,n,l)` 规则生成、`capacityOfL`、`shellCapacity`）、`--dump-aufbau`（过渡） | 完成，随 `v0.4.0` |
+| Day 30 | 化学规则引擎第 3 天：`electron_config.{h,cpp}` 填充 + 例外补丁 + 壳层汇总 + `valid/error`、`--dump-config`（过渡）；`charge != 0` 显式 invalid（scheduled D36） | 完成，随 `v0.4.0` |
+| Day 31 | 化学规则引擎第 4 天：轨道展开（泡利 + 洪特 `OrbitalState`）与 ASCII 排布式 `configText/configAscii` | 完成，随 `v0.4.0` |
+| Day 32 | 化学规则引擎第 5 天：`.dev/build_elements.py` 生成完整 118 元素 + 20 条例外补丁、`docs/data-sources.md`、`--validate-elements`（过渡） | 完成，随 `v0.4.0` |
+| Day 33 | 阶段 B 收口：全调用点切到 `chemistry::`（app / scene / ui / renderer / main / cli），新建 `chemistry/transition.*` 迁入 D26 跃迁，D33 过渡适配 `applyIonCharge`/`computeIonConfig`/`ionLabel`/`highestShell`/`formatShells`/`formatFillOrder`，`elements.json` 转正为 v2（118 元素）、删除 `orbital/element.*` 与 4 个过渡命令，`--dump` 改统一报告，`CMakeLists` 版本 `0.4.0`，`test_element` 重写（6427 checks），devlog 分支阶段总览 `principles/day28-33-化学引擎.md` | 完成，**`0.4.0`** 待用户打 tag `v0.4.0`；构建 0 warning、ctest 3/3、30 条命令回归（非预期差异 0） |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
@@ -337,9 +349,9 @@ Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子�
 Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面板要读它就传引用，
 **不要**再往 `PeriodicTableState` 或别的地方加一份 `z` / `charge`。
 
-**D28 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：D28–D49 共 22 天、四个阶段
-（B 化学规则引擎与 118 元素 D28–D33 / C 周期表补全 D34–D38 / D 能级图与轨道接入 D39–D42 / E UI 重做 D43–D49），
-阶段末的收口日才打 tag（`0.4.0` / `0.5.0` / `0.6.0` / `0.7.0`）。
+**D34 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：D34–D49 共 16 天、三个阶段
+（C 周期表补全 D34–D38 / D 能级图与轨道接入 D39–D42 / E UI 重做 D43–D49），
+阶段末的收口日才打 tag（`0.5.0` / `0.6.0` / `0.7.0`）；阶段 B（D28–D33）已完成并收口 `0.4.0`。
 开工前读 [devlog/milestone.md](devlog/milestone.md)（当前位置、完成定义、收口门槛）与
 [devlog/generalplan.md](devlog/generalplan.md)（基线、D1–D12、模块边界、接口契约、schema v2）。
 **D28–D49 不提交工作树里冻结的 Web 改动与 README 既有改动。**
@@ -359,12 +371,12 @@ Web、晶体迭代、分子编辑器、f 轨道形状与 `1.0.0` 都在 [devlog/
 | 轨道形状只有一种颜色 | 相邻瓣的波函数符号相反（+ / −），Day 18–19 都没表达；Day 20 的点云已经按相位染色 | 形状要表达相位，得按「瓣」给两套配色，和 `lobeCenters` 天然对得上，可以低成本补 |
 | 点云不做排序 | 几十万个点排不动，只做「深度测试开 + 深度写入关」；沿轴观察时前后两瓣投在同一片像素上会混成紫色 | 体积渲染的固有现象；要精确需要 OIT，超出本项目范围 |
 | 点云只有氢样径向函数 | `radialR()` 用 Z = 1、a₀ = 1，没有屏蔽效应、没有相对论修正 | 若要做「真元素」得引入 Slater 规则的有效核电荷，属于化学模块的下一步 |
-| 没有 f 轨道（l = 3） | `ShapeKind` 只到 d；实球谐要补 7 个式子，且 5–7 周期的 f 区布局 `(period, group)` 表达不了 | f 轨道与 f 区布局一起做，不要只补形状 |
+| 没有 f 轨道（l = 3） | `ShapeKind` 只到 d；实球谐要补 7 个式子，f 区数据已由引擎支持（`group=3` 占位） | f 轨道形状与周期表 f 区两行布局分开排期：布局 D34，形状见 backlog |
 | d 轨道网格固定 96×48 | 没有 LOD，也不按形状自适应（四瓣比 `d_z2` 更吃分辨率） | 目前 9216 三角形/形状完全够用，等 f 轨道或点云时再统一考虑 |
-| `element.cpp` 按值返回 `std::vector<Subshell>` | 能级图已在 `EnergyDiagramState` 里按「元素 + 电荷」缓存，不再每帧重建 | 其它调用点频率低，保持现状 |
+| 离子排布走 D33 过渡适配 | `applyIonCharge` / `computeIonConfig` 先算中性再剥/加电子；`compute(..., charge)` 对 `charge != 0` 仍返回 invalid | D36 并入引擎后删除适配函数与 `formatFillOrder` |
 | 2D 视图在小窗口下会压住周期表 | 800×600 时屏幕已被控制面板(340) + 周期表(652) 占满，周期表自己就压着控制面板 | 属既有布局限制；2D 窗口可拖动。真要解决得做停靠布局（ImGui docking 分支），不急 |
 | 轨道形状 / 电子云的「看哪个轨道」不在 `AtomState` 里 | 它们是形状选择器（带 alpha / 点数 / 种子），不是「看哪个原子」 | 若将来要「按元素的 n 约束可选轨道」，再考虑把 n 提进 `AtomState` |
-| `elements.json` 只到 Kr（Z=36） | 5–7 周期未收录，f 区完全没有 | **阶段 B/C 处理**（[dailyplan.md](devlog/dailyplan.md) D28–D38）：D28–D33 换 v2 规则引擎并扩到 118，D34 起 18 列 + 镧系/锕系两行布局 |
+| 周期表仍是 18 列 × 7 行布局 | 数据已到 118 元素（D33），f 区按 `group = 3` 占位，第 6/7 周期第 3 列显示 La/Hf、Ac/Rf | **阶段 C**（D34–D35）：118 格 + 镧系/锕系两行 + 元素详情 |
 | Web / WASM 交互层 | 2026-12-19 已实测内置示例与 `L`/`P`/`A` 等按键；本地文件对话框/拖拽、触控、小屏布局仍缺；改动在工作树冻结未提交 | **顺延到 UI 重做（D43–D49）之后**（见 [devlog/backlog.md](devlog/backlog.md)）：`<input type=file>` + MEMFS、触控与响应式、部署 |
 | 异常捕获 | Emscripten 默认 `DISABLE_EXCEPTION_CATCHING=1`，当前内置数据合法所以无影响 | D52 接入任意用户文件时评估 `-fexceptions`，避免坏文件中止页面 |
 | 体积未知/无预算 | 2026-12-19 Release 实测 1.01 MB（gzip ≈ 399 KB） | 阶段 F 定预算（wasm ≤ 4 MB、data ≤ 2 MB、gzip ≤ 3 MB）并写进 CI |

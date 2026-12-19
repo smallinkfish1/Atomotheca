@@ -39,22 +39,23 @@ Web、晶体迭代、分子编辑器顺延到 D50+ 重新排期。
 
 ---
 
-## 2. 当前基线（第 27 天收口后，2026-12-19 实测）
+## 2. 当前基线（第 33 天阶段 B 收口后，2026-12-19 实测）
 
 | 项 | 现状 |
 |---|---|
-| Git | `main` 最新提交 `f9222f8`，tag **`v0.3.2`**；`CMakeLists.txt` `project(VERSION 0.3.2)` |
-| 元素数据 | `assets/data/elements.json`：**36 个元素（H–Kr）**，`version: "1.1"`，字段 `symbol/name/nameZh/atomicNumber/atomicMass/neutronCount/period/group/category/cpkColor/block/subshells/commonIons` |
-| 旧元素模块 | `src/orbital/element.h`（275 行）/ `.cpp`（1107 行）：JSON 解析、校验、排布、离子推算、`electronsByShell`、Madelung 序列、**`TransitionDatabase` / 跃迁 / 色带 / `excitationTargets`** |
-| 调用点 | `orbital/element.h` 被 `app/{scene,app_state,excitation,cli,atom_state}`、`scene/{ionic_scene,atom_scene,ion_species}`、`ui/{periodic_table,energy_diagram,atom_view_2d}`、`tests/test_element.cpp` 引用（约 14 处） |
-| 周期表面板 | `src/ui/periodic_table.{h,cpp}`（42 / 371 行）：18 列 × `maxPeriod` 行，固定 32×34 格，只画已收录元素；选中详情区 + 离子按钮 |
-| 能级图 | `src/ui/energy_diagram.{h,cpp}`（70 / 616 行）：`LevelRow` 里自己保存 `paired/single`，用 `splitElectrons()` 自行做洪特分配；含 D26 点击激发 |
+| Git | `main` 最新为 D33 收口提交；tag 已发 **`v0.3.2`**，`v0.4.0` 待用户打；`CMakeLists.txt` `project(VERSION 0.4.0)` |
+| 元素数据 | `assets/data/elements.json`：**schema v2，118 个元素 + 20 条例外补丁**（`exceptions`）；过渡文件 `elements.v2.json` 已删除 |
+| 化学引擎 | `src/chemistry/`：`orbital_state.h`（19 行）、`element_database.{h,cpp}`（120 / 713 行）、`aufbau_order.{h,cpp}`（43 / 148 行）、`electron_config.{h,cpp}`（97 / 399 行）、`transition.{h,cpp}`（84 / 356 行）；不依赖 glad / GLFW / ImGui / glm |
+| 旧元素模块 | 已删除（原 `src/orbital/element.h` 275 行 / `.cpp` 1107 行）；`src/orbital/` 只剩 `cloud.*`（电子云）与 `shape.*`（轨道形状）两个纯数学模块 |
+| 调用点 | 全部改走 `chemistry::`：`app/{scene,app_state,excitation,cli,atom_state}`、`scene/{ionic_scene,atom_scene,ion_species}`、`ui/{periodic_table,energy_diagram,atom_view_2d,control_panel}`、`render/renderer.cpp`、`main.cpp`；`grep -rn "orbital/element" src tests` 为空 |
+| 周期表面板 | `src/ui/periodic_table.{h,cpp}`（43 / 371 行）：18 列 × `maxPeriod` 行，固定 32×34 格，只画已收录元素（现为 118 个）；选中详情区 + 离子按钮；f 区布局仍按 `group = 3` 占位（D34 单列镧系/锕系） |
+| 能级图 | `src/ui/energy_diagram.{h,cpp}`（72 / 617 行）：`LevelRow` 已带 `electrons` 字段并改吃 `computeIonConfig` 的 rank 序结果（含 0 电子亚层）；仍保留 `paired` / `single` 与 D26 点击激发（D39 重写） |
 | 轨道 / 云面板 | `src/ui/orbital_panel.*`（形状选择器，含 `OrbitalState`）、`src/ui/cloud_panel.*` |
-| 测试 | `tests/`（`check.h`、`test_element.cpp`、`test_crystal.cpp`），CTest 2 组 915 断言，`mv_data` 链 `orbital/element.cpp` + `data/crystal*.cpp` |
-| 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1207 行、`cli.cpp` 861 行、`app/window.cpp` 124 行 |
+| 测试 | `tests/`（`check.h`、`test_element.cpp`、`test_crystal.cpp`、`test_chemistry.cpp`），CTest 3 组：`element_data` 6427、`crystal_data` 48、`chemistry_data` 27211 断言；`mv_data` 链 `chemistry/{element_database,aufbau_order,electron_config,transition}.cpp` + `data/{crystal,crystal_loader}.cpp` |
+| 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1221 行、`cli.cpp` 1010 行、`app/window.cpp` 158 行 |
 | 工具链 | Linux GNU 14.2.0，桌面 `build/` 0 告警；Emscripten 3.1.69 可编译（沙箱经 `~/.cache/mv-scripts/with_em.sh`） |
 | CI | 桌面 **Linux + Windows MSVC 两平台**（`.github/workflows/build.yml`；`windows-mingw` job 已于 2026-12-19 移除）；Web 走独立 `web.yml`（冻结中） |
-| 未提交 | Web 相关改动（`web/`、`web.yml`、CMake/AGENTS/input 的 Web 段落）+ `README.md` 既有改动；**冻结，D50+ 再处理**（wasm 原理文档已收进 devlog 分支） |
+| 未提交 | Web 相关改动（`web/`、`web.yml`、`AGENTS.md` / `input.cpp` 的 Web 段落）+ `README.md` 既有改动；**冻结，D50+ 再处理**（wasm 原理文档已收进 devlog 分支） |
 
 **必须保持不减的既有能力**（本轮迁移的回归底线）：
 2D 玻尔视图 / 3D 原子核（需要 `neutronCount`、`cpkColor`）、NaCl 离子晶体与离子半径（`commonIons[].radiusPm`）、
@@ -288,7 +289,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
   Fe²⁺ 从 `3d6 4s2` 先失 4s 两个 → `3d6`；Fe³⁺ 再失 1 个 3d → `3d5`。
 - **负值 = 阴离子**（得到 `|charge|` 个电子）：按 Aufbau 顺序继续填；O²⁻ → `2p6`。
 - 失电子数超过可用电子、或 `|charge| > 8` → `valid=false`、`error` 非空（UI 提示，不改状态）。
-- 电荷修正复用旧模块已验证的规则（见 `orbital/element.cpp::makeIon`），不重新发明。
+- 电荷修正规则沿用已验证的旧逻辑，现位于 `chemistry/electron_config.cpp::applyIonCharge`（D33 过渡适配；D36 并入 `compute(..., charge)` 后删除适配函数）。界面侧电荷夹紧范围 `AtomState` 为 `[-4, Z]`。
 
 **跃迁（D9）**：`chemistry/transition.h` 保留 D26 同名接口，只把 `Subshell` / `ElementMeta` 类型与命名空间换掉；
 `kernel` 不变（Rydberg + `transitions.json` 查表），行为逐字不变。
@@ -404,20 +405,20 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 2. 遍历 1..118：`valid && totalElectrons == Z && Σ shellElectrons == Z`。
 3. 每个 `OrbitalState` 不出现 `!spinUp && spinDown`（不许只填 down）；且 `orbitals.size() == 2l+1`。
 
-### 迁移与清理清单（D33、D42、D49 各查一次）
+### 迁移与清理清单（D33、D42、D49 各查一次；D33 已过一遍）
 
-| 检查项 | 通过标准 |
-|---|---|
-| 旧模块 | `grep -rn "orbital/element" src tests` 为空（D33 后） |
-| JSON 访问 | `grep -rnE "include.*nlohmann" src/` 只剩 `chemistry/element_database.cpp` 与 `data/crystal_loader.cpp` |
-| UI 解析 | `grep -rn "json::" src/ui src/scene` 为空 |
-| 第二份洪特实现 | 能级图 / 轨道面板里没有电子计数 / 配对循环（`splitElectrons` 删除） |
-| 字符串拼接 | 排布式只在 `chemistry/electron_config.cpp` 生成 |
-| 旧字段 | `elements.json` 无 `subshells` / `electronConfiguration` / `ions` / `category` |
-| 控制台 ASCII | 源码字符串字面量非 ASCII 扫描为 0（D26 规则） |
-| 分层 | glad include 恰好 3 行；`chemistry/`、`data/`、`scene/`、`orbital/` 不 include glad / ImGui；`chemistry/` 不 include glm |
-| 测试 | `ctest` 含 `chemistry_data`；`mv_data` 不链 glad / GLFW / ImGui |
-| 遗留临时文件 | `assets/data/elements.v2.json`、`--dump-element` 在 D33 后不存在 |
+| 检查项 | 通过标准 | D33 结果 |
+|---|---|---|
+| 旧模块 | `grep -rn "orbital/element" src tests` 为空（D33 后） | 通过 |
+| JSON 访问 | `grep -rnE "include.*nlohmann" src/` 只剩 `chemistry/element_database.cpp`、`chemistry/transition.cpp`、`data/crystal_loader.cpp` | 通过（`transition.cpp` 按 D9 迁入） |
+| UI 解析 | `grep -rn "json::" src/ui src/scene` 为空 | 通过 |
+| 第二份洪特实现 | 能级图 / 轨道面板里没有电子计数 / 配对循环（`splitElectrons` 删除） | D33 仍保留 `paired` / `single` 画图，D39 重写时删 |
+| 字符串拼接 | 排布式只在 `chemistry/electron_config.cpp` 生成 | 通过（`formatFillOrder` 复用） |
+| 旧字段 | `elements.json` 无 `subshells` / `electronConfiguration` / `ions` / `category` | 通过 |
+| 控制台 ASCII | 源码字符串字面量非 ASCII 扫描为 0（D26 规则） | 通过 |
+| 分层 | glad include 恰好 3 行；`chemistry/`、`data/`、`scene/`、`orbital/` 不 include glad / ImGui；`chemistry/` 不 include glm | 通过 |
+| 测试 | `ctest` 含 `chemistry_data`；`mv_data` 不链 glad / GLFW / ImGui | 通过（3/3） |
+| 遗留临时文件 | `assets/data/elements.v2.json`、`--dump-element` 在 D33 后不存在 | 通过（`--dump-aufbau` / `--dump-config` / `--validate-elements` 同步删除） |
 
 ### 修 bug 的固定流程
 
@@ -452,11 +453,13 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 
 | 问题 | 现状 | 计划 |
 |---|---|---|
-| `renderer.cpp` 1207 行 | 三个 pass 共用一个 `Resources` | 独立重构，不在 D28–D49 强制 |
-| `elements.json` 只到 Kr（Z=36） | 5–7 周期未收录，f 区完全没有 | **阶段 B/C**：D28–D33 换 v2 规则引擎并扩到 118，D34 起 18 列 + 镧系/锕系两行布局 |
-| 能级图自带洪特分配 | `splitElectrons()` 与 `LevelRow::paired/single` | **阶段 D**（D39）删除，改读引擎 |
-| 元素数据是存储的 `subshells` | 每新增元素都要手写排布，易错 | **阶段 B** 改为规则计算 + 例外补丁 |
-| 周期表固定 32×34 格 / 1100×700 假设 | 800×600 已很挤，无 f 区 | **阶段 C** 118 格自适应；**阶段 E** App Shell 重排 |
+| `renderer.cpp` 1221 行 | 三个 pass 共用一个 `Resources` | 独立重构，不在 D28–D49 强制 |
+| `elements.json` 只到 Kr（Z=36） | **已解决（D33）**：118 元素 schema v2 + 20 例外 | 周期表 UI 仍 18×7 布局（f 区占位），D34 起 18 列 + 镧系/锕系两行 |
+| 能级图自带洪特分配 | `splitElectrons()` 与 `LevelRow::paired/single`；D33 已换数据源并加 `LevelRow::electrons` | **阶段 D**（D39）删除配对字段，改读引擎 |
+| 元素数据是存储的 `subshells` | **已解决（D30–D32）**：规则计算 + 例外补丁 | 完成 |
+| 离子排布走 D33 过渡适配 | `applyIonCharge` / `computeIonConfig` 先中性再剥/加电子；`compute(..., charge)` 仍对 `charge != 0` 返回 invalid | **阶段 C**（D36）并入引擎后删除适配函数 |
+| 配置无缓存 | 每次查询都重算 | **阶段 C**（D37） |
+| 周期表固定 32×34 格 / 1100×700 假设 | 800×600 已很挤；D33 起数据 118 元素但布局仍 18×7 | **阶段 C** 118 格自适应；**阶段 E** App Shell 重排 |
 | 没有 f 轨道形状 | `ShapeKind` 只到 d | 数据/能级/轨道列表本轮做；7 个 f 形状放 [backlog.md](backlog.md) |
 | 轨道固定在分子中心、点云只有氢样径向函数 | 教学近似 | 后续化学方向再评估，不在 D28–D49 |
 | Web / WASM 交互层 | 已实测内置示例与快捷键；缺文件导入/导出、触控、小屏、部署 | 冻结，UI 重做后见 [backlog.md](backlog.md) |

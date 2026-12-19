@@ -15,10 +15,12 @@
 #include "app/atom_state.h"
 #include "app/excitation.h"
 #include "app/ionic_state.h"
+#include "chemistry/electron_config.h"
+#include "chemistry/element_database.h"
+#include "chemistry/transition.h"
 #include "data/crystal_loader.h"
 #include "molecule.h"
 #include "orbital/cloud.h"
-#include "orbital/element.h"
 #include "orbital/shape.h"
 #include "ui/cloud_panel.h"
 #include "ui/energy_diagram.h"
@@ -86,8 +88,9 @@ struct AppState
 
 // ==================== Atomotheca 数据层 ====================
 // 第 15 天：化学数据全部来自 assets/data/elements.json，C++ 里不硬编码。
+// 第 33 天：换成 chemistry 引擎的 schema v2 数据库（118 个元素）。
 // 数据层加载失败不影响分子查看器的正常使用，只是周期表面板暂时不可用。
-inline orbital::ElementDatabase g_elements;
+inline chemistry::ElementDatabase g_elements;
 
 // ==================== 面板状态 ====================
 // 每个面板自己的状态归自己，不塞进 UiState —— 那里放的是分子显示相关的东西。
@@ -109,7 +112,7 @@ inline app::IonicState g_ionic;
 
 // 第 26 天：跃迁演示用的示意跃迁表（assets/data/transitions.json）。
 // 和元素库、晶体库一样，加载失败不影响其他功能；类氢体系不依赖它。
-inline orbital::TransitionDatabase g_transitions;
+inline chemistry::TransitionDatabase g_transitions;
 
 // 第 26 天：正在演示的那一次单电子跃迁（跨帧、有三段相位）。
 inline app::ExcitationState g_excitation;

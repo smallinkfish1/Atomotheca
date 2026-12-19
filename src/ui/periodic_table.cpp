@@ -2,7 +2,7 @@
 // 第 16 天：元素周期表面板实现。
 //
 // 这层只做三件事：把元素按 (period, group) 摆到网格里、响应点击、显示详情。
-// 电子排布、离子推算一律调 element.h 的接口，不在这里重新算一遍 ——
+// 电子排布、离子推算一律调 chemistry/ 的接口，不在这里重新算一遍 ——
 // 同一份化学逻辑存在两处，早晚会不一致。
 
 #include "ui/periodic_table.h"
@@ -49,10 +49,10 @@ bool cellExists(int period, int group)
 // 按 (period, group) 找元素。
 // 线性扫描比维护一张二维索引表更简单，也不会因为某格缺数据而越界 ——
 // 缺格就是返回 nullptr。36 个元素 × 72 格的开销在 60 fps 下可以忽略。
-const orbital::Element* elementAt(const orbital::ElementDatabase& db,
+const chemistry::ElementMeta* elementAt(const chemistry::ElementDatabase& db,
                                   int period, int group)
 {
-    for (const orbital::Element& e : db.elements())
+    for (const chemistry::ElementMeta& e : db.elements())
     {
         if (e.period == period && e.group == group)
             return &e;
@@ -60,10 +60,10 @@ const orbital::Element* elementAt(const orbital::ElementDatabase& db,
     return nullptr;
 }
 
-int maxPeriod(const orbital::ElementDatabase& db)
+int maxPeriod(const chemistry::ElementDatabase& db)
 {
     int period = 0;
-    for (const orbital::Element& e : db.elements())
+    for (const chemistry::ElementMeta& e : db.elements())
         period = std::max(period, e.period);
     return period;
 }
@@ -82,7 +82,7 @@ ImU32 inkOn(const std::array<float, 3>& c)
 // ============================================================
 //  窗口
 // ============================================================
-void drawPeriodicTable(const orbital::ElementDatabase& db,
+void drawPeriodicTable(const chemistry::ElementDatabase& db,
                        app::AtomState& atom,
                        PeriodicTableState& state)
 {
@@ -157,7 +157,7 @@ void drawPeriodicTable(const orbital::ElementDatabase& db,
             if (g == 1) ImGui::SameLine(kLabelCol, 0.0f);
             else        ImGui::SameLine(0.0f, kCellGap);
 
-            const orbital::Element* el     = elementAt(db, p, g);
+            const chemistry::ElementMeta* el = elementAt(db, p, g);
             const bool              exists = cellExists(p, g);
 
             if (el == nullptr)
@@ -181,16 +181,16 @@ void drawPeriodicTable(const orbital::ElementDatabase& db,
                 continue;
             }
 
-            ImGui::PushID(el->atomicNumber);
+            ImGui::PushID(el->Z);
             ImGui::InvisibleButton("##cell", ImVec2(kCellW, kCellH));
 
             const ImVec2 a      = ImGui::GetItemRectMin();
             const ImVec2 b      = ImGui::GetItemRectMax();
             const bool   hovered = ImGui::IsItemHovered();
-            const bool   isSel   = (el->atomicNumber == atom.z);
+            const bool   isSel   = (el->Z == atom.z);
 
             if (ImGui::IsItemClicked())
-                atom.select(el->atomicNumber);   // 换元素 → 电荷自动回中性
+                atom.select(el->Z);   // 换元素 → 电荷自动回中性
 
             // 底色：CPK 配色，选中时最实、悬停次之、平时最淡
             const std::array<float, 3>& c = el->cpkColor;
@@ -208,7 +208,7 @@ void drawPeriodicTable(const orbital::ElementDatabase& db,
 
             // 第一行：原子序数（小数字，靠左上）
             char zText[8];
-            std::snprintf(zText, sizeof(zText), "%d", el->atomicNumber);
+            std::snprintf(zText, sizeof(zText), "%d", el->Z);
             dl->AddText(ImVec2(a.x + 3.0f, a.y + 1.0f), ink, zText);
 
             // 第二行：元素符号，水平居中
@@ -218,8 +218,8 @@ void drawPeriodicTable(const orbital::ElementDatabase& db,
 
             if (hovered)
                 ImGui::SetTooltip("%s  %s\nZ = %d   period %d   group %d",
-                                  el->symbol.c_str(), el->name.c_str(),
-                                  el->atomicNumber, el->period, el->group);
+                                  el->symbol.c_str(), el->nameEn.c_str(),
+                                  el->Z, el->period, el->group);
 
             ImGui::PopID();
         }
@@ -234,16 +234,16 @@ void drawPeriodicTable(const orbital::ElementDatabase& db,
     // ---------- 选中元素详情 ----------
     ImGui::Separator();
 
-    const orbital::Element* sel = db.findByZ(atom.z);
+    const chemistry::ElementMeta* sel = db.findByZ(atom.z);
     if (sel == nullptr)                    // 数据文件换过、Z 失效时兜底
         sel = &db.elements().front();
 
     ImGui::TextColored(ImVec4(0.62f, 0.85f, 1.0f, 1.0f), "%s   %s",
-                       sel->symbol.c_str(), sel->name.c_str());
-    ImGui::Text("Z %d    mass %.3f", sel->atomicNumber, sel->atomicMass);
-    ImGui::Text("neutrons %d    block %s", sel->neutronCount, sel->block.c_str());
+                       sel->symbol.c_str(), sel->nameEn.c_str());
+    ImGui::Text("Z %d    mass %.3f", sel->Z, sel->atomicMass);
+    ImGui::Text("neutrons %d    block %c", sel->neutronCount, sel->block);
     ImGui::Text("period %d    group %d    %s", sel->period, sel->group,
-                sel->category.c_str());
+                db.categoryOf(*sel).c_str());
     ImGui::Spacing();
 
     // 离子按钮：第 0 个是中性的（Atom），后面按 JSON 里 commonIons 的顺序。
@@ -274,7 +274,7 @@ void drawPeriodicTable(const orbital::ElementDatabase& db,
         if (i > 0) ImGui::SameLine();
         const std::string label = (i == 0)
             ? std::string("Atom")
-            : orbital::ionLabel(sel->symbol, sel->commonIons[static_cast<std::size_t>(i - 1)].charge);
+            : chemistry::ionLabel(sel->symbol, sel->commonIons[static_cast<std::size_t>(i - 1)].charge);
         if (ImGui::RadioButton(label.c_str(), i == current))
         {
             atom.charge = (i == 0)
@@ -288,37 +288,37 @@ void drawPeriodicTable(const orbital::ElementDatabase& db,
     // 中性原子和离子走同一条路：makeIon(0) 原样返回中性排布。
     // 分成两条分支写过一次，结果「中性」那条漏了离子半径的显示规则 ——
     // 同一件事写两遍就会这样。
-    const orbital::Ion ion = sel->makeIon(atom.charge);
+    const chemistry::ElectronConfigEngine engine(db);
+    const chemistry::ElectronConfigResult ion = engine.computeIonByZ(sel->Z, atom.charge);
     if (atom.charge == 0)
     {
-        ImGui::Text("electrons %d", ion.electronCount());
+        ImGui::Text("electrons %d", ion.totalElectrons);
     }
     else
     {
         // 中性原子不显示 "charge +0" —— 那会让读者以为「+0」是个特殊状态
-        ImGui::Text("electrons %d    charge %+d", ion.electronCount(), ion.charge);
+        ImGui::Text("electrons %d    charge %+d", ion.totalElectrons, atom.charge);
     }
-    ImGui::TextWrapped("%s", ion.configString().c_str());
+    ImGui::TextWrapped("%s", ion.configText.c_str());
 
     // 填充次序和书写顺序不同时才多打一行，否则读者会以为算错了
     if (atom.charge == 0)
     {
-        const std::string fill = orbital::formatConfigOrdered(sel->energyOrderedSubshells());
-        if (fill != sel->configString())
+        const std::string fill = chemistry::formatFillOrder(ion.subshells);
+        if (fill != ion.configText)
             ImGui::TextDisabled("fill order  %s", fill.c_str());
     }
 
     // 半径 0 表示「六配位下没有可靠值」，此时不显示 ——
     // 打「0 pm」比留空更糟，读者会以为这个离子小到没有体积。
-    if (const orbital::IonInfo* info = atom.registeredIon(*sel))
+    if (const chemistry::IonInfo* info = atom.registeredIon(*sel))
     {
         if (info->radiusPm > 0.0)
             ImGui::Text("ionic radius  %g pm   (Shannon 1976, CN=6)", info->radiusPm);
     }
 
     // 壳层分布：和 2D 视图、3D 壳层、--dump-shells 是同一个聚合函数
-    const std::array<int, 8> shells = orbital::electronsByShell(ion.subshells);
-    ImGui::Text("shells  %s", orbital::formatShells(shells).c_str());
+    ImGui::Text("shells  %s", chemistry::formatShells(ion.shellElectrons).c_str());
 
     // 键位就写在这里：选完元素之后最想做的三件事（看 2D、看 3D 核、换电价）
     ImGui::Separator();
@@ -331,7 +331,7 @@ void drawPeriodicTable(const orbital::ElementDatabase& db,
 // ============================================================
 //  ASCII 版（--dump-table）
 // ============================================================
-void printPeriodicTableAscii(const orbital::ElementDatabase& db)
+void printPeriodicTableAscii(const chemistry::ElementDatabase& db)
 {
     if (db.empty())
     {
@@ -354,7 +354,7 @@ void printPeriodicTableAscii(const orbital::ElementDatabase& db)
 
         for (int g = 1; g <= kGroups; ++g)
         {
-            const orbital::Element* el = elementAt(db, p, g);
+            const chemistry::ElementMeta* el = elementAt(db, p, g);
             if (el != nullptr)
                 std::printf(" %-2s ", el->symbol.c_str());
             else if (cellExists(p, g))

@@ -10,18 +10,19 @@
 //
 // 设计原则：**只存用户选了什么，派生值一律现算**。
 //   电子数  = z - charge
-//   排布    = element.makeIon(charge).subshells
-//   壳层    = electronsByShell(...)
+//   排布    = 引擎按 (Z, charge) 现算（D33 起走 chemistry::ElectronConfigEngine）
+//   壳层    = ElectronConfigResult::shellElectrons
 // 这些都不缓存。缓存就要回答「什么时候失效」，而失效条件写漏是 bug 的温床；
 // 现算的成本是几十次整数加法，在一帧里可以忽略。
 //
-// 分层：本文件只依赖 element.h（纯数据），不碰 ImGui、不碰 GL。
+// 分层：本文件依赖 chemistry 数据层，不碰 ImGui、不碰 GL。
 // 所以它能被 ui/、app/、甚至将来的 headless 测试直接使用。
 
 #pragma once
 
 #include "app/view_mode.h"
-#include "orbital/element.h"
+#include "chemistry/electron_config.h"
+#include "chemistry/element_database.h"
 
 #include <algorithm>
 
@@ -76,9 +77,9 @@ struct AtomState
     // 该元素已登记的常见离子里，电荷正好等于当前值的那个记录；没有则 nullptr。
     // 周期表用它决定哪个离子按钮高亮 —— 按 + 得到 Fe⁺（+1）时一个都不亮，
     // 这比「强行高亮最近的 Fe²⁺」诚实：此刻看的确实不是登记过的离子。
-    const orbital::IonInfo* registeredIon(const orbital::Element& e) const
+    const chemistry::IonInfo* registeredIon(const chemistry::ElementMeta& e) const
     {
-        for (const orbital::IonInfo& info : e.commonIons)
+        for (const chemistry::IonInfo& info : e.commonIons)
         {
             if (info.charge == charge) return &info;
         }
@@ -86,7 +87,10 @@ struct AtomState
     }
 
     // 当前排布（书写顺序）。2D 视图、3D 壳层、能级图、周期表详情都走这里。
-    orbital::Ion subshellsOf(const orbital::Element& e) const { return e.makeIon(charge); }
+    chemistry::ElectronConfigResult subshellsOf(const chemistry::ElementMeta& e) const
+    {
+        return chemistry::computeIonConfig(e.symbol, charge);
+    }
 };
 
 } // namespace app

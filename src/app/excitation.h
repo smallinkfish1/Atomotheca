@@ -9,12 +9,10 @@
 // 只允许单电子跃迁：任何时刻最多一条箭头、最多一个电子离位。
 // 再点一次 = 用新跃迁替换旧的（不是叠加），所以「连点 10 次」不会残留箭头。
 //
-// 依赖：orbital/element.h（只有 Subshell 类型）+ <array>。
+// 依赖：<array>（只做时间推进与壳层副本，不依赖元素数据的具体类型）。
 // 不碰 GL、不碰 ImGui —— 2D / 3D / 能级图三处都读这一个对象。
 
 #pragma once
-
-#include "orbital/element.h"
 
 #include <array>
 
@@ -75,7 +73,8 @@ TransitionPhase excitationPhase(int z, int charge);
 // 屏幕上应显示的壳层电子数（2D 玻尔视图用）：
 //   吸收阶段：把 1 个电子从 from 层挪到 to 层（「电子跳层」）；
 //   其它阶段：原样返回基态分布。
-// 只改一份副本，基态数据（AtomState / makeIon）永远不动。
+// 数组下标即主量子数（[0] 恒 0，与 ElectronConfigResult::shellElectrons 一致）。
+// 只改一份副本，基态数据（AtomState / 引擎结果）永远不动。
 std::array<int, 8> displayedShells(const std::array<int, 8>& base,
                                    int z, int charge);
 

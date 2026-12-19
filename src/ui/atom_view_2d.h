@@ -16,7 +16,8 @@
 #pragma once
 
 #include "app/atom_state.h"
-#include "orbital/element.h"
+#include "chemistry/electron_config.h"
+#include "chemistry/element_database.h"
 
 namespace ui
 {
@@ -26,6 +27,6 @@ namespace ui
 // atom 传的是引用：用户在这个窗口里按 + / − 或点 2D/3D 单选按钮时，
 // 改的就是唯一那份 AtomState，其它面板下一帧自然跟上。
 // 不额外保存任何状态 —— 窗口位置/大小由 ImGui 自己记。
-void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom);
+void drawAtomView2D(const chemistry::ElementDatabase& db, app::AtomState& atom);
 
 } // namespace ui

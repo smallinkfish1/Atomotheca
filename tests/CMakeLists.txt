@@ -2,7 +2,7 @@
 #  tests/CMakeLists.txt
 #  第 27 天：数据层单元测试（CTest）
 #
-#  原则：测试只链纯数据源文件（orbital/element.cpp + data/crystal*.cpp），
+#  原则：测试只链纯数据源文件（chemistry/*.cpp + data/crystal*.cpp），
 #  不链 glad / glfw / imgui / OpenGL —— 没有窗口、没有显卡也能跑，
 #  CI 的 Linux job 和本地沙箱都用同一条命令：
 #
@@ -14,10 +14,10 @@
 # ============================================================
 
 add_library(mv_data STATIC
-    ${CMAKE_SOURCE_DIR}/src/orbital/element.cpp
     ${CMAKE_SOURCE_DIR}/src/chemistry/element_database.cpp
     ${CMAKE_SOURCE_DIR}/src/chemistry/aufbau_order.cpp
     ${CMAKE_SOURCE_DIR}/src/chemistry/electron_config.cpp
+    ${CMAKE_SOURCE_DIR}/src/chemistry/transition.cpp
     ${CMAKE_SOURCE_DIR}/src/data/crystal.cpp
     ${CMAKE_SOURCE_DIR}/src/data/crystal_loader.cpp
 )

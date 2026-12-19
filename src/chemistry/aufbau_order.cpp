@@ -82,4 +82,67 @@ int shellCapacity(int n)
     return 2 * n * n;
 }
 
+char subshellLetter(int l)
+{
+    switch (l)
+    {
+    case 0: return 's';
+    case 1: return 'p';
+    case 2: return 'd';
+    case 3: return 'f';
+    default: return '?';
+    }
+}
+
+std::string subshellName(int n, int l)
+{
+    return std::to_string(n) + std::string(1, subshellLetter(l));
+}
+
+std::string subshellName(const Subshell& s)
+{
+    return subshellName(s.n, s.l);
+}
+
+bool parseSubshell(const std::string& text, Subshell* out)
+{
+    if (out == nullptr || text.size() < 2 || text.size() > 3) return false;
+
+    int l = -1;
+    switch (text.back())
+    {
+    case 's': l = 0; break;
+    case 'p': l = 1; break;
+    case 'd': l = 2; break;
+    case 'f': l = 3; break;
+    default:  return false;
+    }
+
+    // 最后一位已是字母，前面必须全是数字（1..7 由下面的范围检查兜底）
+    int n = 0;
+    for (std::size_t i = 0; i + 1 < text.size(); ++i)
+    {
+        const char c = text[i];
+        if (c < '0' || c > '9') return false;
+        n = n * 10 + (c - '0');
+    }
+    if (n < 1 || n > 7 || l >= n) return false;
+
+    Subshell parsed;
+    parsed.n    = n;
+    parsed.l    = l;
+    parsed.rank = 0;
+    for (const Subshell& s : aufbauSubshells())
+    {
+        if (s.n == n && s.l == l)
+        {
+            parsed.rank = s.rank;
+            break;
+        }
+    }
+
+    *out = parsed;
+    return true;
+}
+
 } // namespace chemistry

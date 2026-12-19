@@ -8,7 +8,8 @@
 
 #pragma once
 
-#include "orbital/element.h"
+#include "chemistry/electron_config.h"
+#include "chemistry/element_database.h"
 
 #include <string>
 #include <vector>
@@ -23,7 +24,8 @@ namespace ui
 // 所以 paired 和 single 就能完全还原画面，也省掉每帧一个 vector。
 struct LevelRow
 {
-    orbital::Subshell sub;           // n / l / 电子数
+    chemistry::Subshell sub;         // n / l / rank（化学层不存电子数）
+    int  electrons   = 0;            // 该亚层此刻的电子数
     int  orbitals    = 1;            // 轨道数 = 2l + 1
     int  capacity    = 2;            // 最多装 2(2l+1) 个电子
     int  paired      = 0;            // 双占轨道数（画 ↑↓）
@@ -51,20 +53,20 @@ struct EnergyDiagramState
     double      lastHintTime = -1.0;
 
     // 输入没变就直接返回；变了才重建 rows。
-    void refresh(const orbital::Element& element, int charge);
+    void refresh(const chemistry::ElementMeta& element, int charge);
 };
 
 // 画能级图窗口。
 // 元素和电荷由调用方给（跟着周期表的选择走），面板自己不做选择 ——
 // 同一份「当前看什么」存在两处，迟早会不一致。
-void drawEnergyDiagram(const orbital::ElementDatabase& db,
+void drawEnergyDiagram(const chemistry::ElementDatabase& db,
                        int atomicNumber, int charge,
                        EnergyDiagramState& state);
 
 // 把同一份能级按文本打到标准输出（--dump-levels 用）。
 // 窗口在这一层验证不了，但「谁在谁上方」是纯数据，可以用终端核对：
 // 输出从上到下能量递减，所以 4s 那一行必须出现在 3d 行【之后】。
-void printEnergyDiagramAscii(const orbital::ElementDatabase& db,
+void printEnergyDiagramAscii(const chemistry::ElementDatabase& db,
                              int atomicNumber, int charge);
 
 } // namespace ui

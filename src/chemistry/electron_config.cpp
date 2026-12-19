@@ -20,24 +20,6 @@ namespace chemistry
 namespace
 {
 
-// l -> 亚层字母；用于错误信息与 D31 排布式。越界返回 '?'（loader 已限制 l<=3，这里只防御）。
-char subshellLetter(int l)
-{
-    switch (l)
-    {
-        case 0: return 's';
-        case 1: return 'p';
-        case 2: return 'd';
-        case 3: return 'f';
-        default: return '?';
-    }
-}
-
-std::string subshellName(int n, int l)
-{
-    return std::to_string(n) + std::string(1, subshellLetter(l));
-}
-
 // 展开后的轨道列表 -> ASCII 排布式字符串：按「n 升序，同 n 按 l 升序」拼接，
 // 只含 electrons > 0 的亚层，例如 "1s2 2s2 2p4"（D10：只输出 ASCII，不用上标）。
 std::string buildConfigText(const std::vector<SubshellResult>& subshells)
@@ -123,6 +105,21 @@ ElectronConfigResult ElectronConfigEngine::computeByZ(int z, int charge) const
         return result;
     }
     return computeForMeta(*meta, charge);
+}
+
+ElectronConfigResult ElectronConfigEngine::computeIon(const std::string& symbolOrZ,
+                                                      int                charge) const
+{
+    const ElectronConfigResult neutral = compute(symbolOrZ, 0);
+    if (!neutral.valid) return neutral;
+    return applyIonCharge(neutral, charge);
+}
+
+ElectronConfigResult ElectronConfigEngine::computeIonByZ(int z, int charge) const
+{
+    const ElectronConfigResult neutral = computeByZ(z, 0);
+    if (!neutral.valid) return neutral;
+    return applyIonCharge(neutral, charge);
 }
 
 ElectronConfigResult ElectronConfigEngine::computeForMeta(const ElementMeta& meta,
@@ -234,6 +231,169 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
         return result;
     }
     return ElectronConfigEngine(*db).compute(symbolOrZ, charge);
+}
+
+ElectronConfigResult computeIonConfig(const std::string& symbolOrZ, int charge)
+{
+    ElectronConfigResult result;
+    const ElementDatabase* db = activeDatabase();
+    if (db == nullptr)
+    {
+        result.error = "no active element database";
+        return result;
+    }
+    return ElectronConfigEngine(*db).computeIon(symbolOrZ, charge);
+}
+
+ElectronConfigResult applyIonCharge(const ElectronConfigResult& neutral, int charge)
+{
+    if (!neutral.valid) return neutral;
+    if (charge == 0) return neutral;
+
+    ElectronConfigResult result = neutral;
+    result.charge = charge;
+
+    if (charge > 0)
+    {
+        // ---- 阳离子：按「先失最外层」逐个剥电子（n 大先，同 n 时 l 大先）----
+        for (int k = 0; k < charge; ++k)
+        {
+            int best = -1;
+            for (std::size_t i = 0; i < result.subshells.size(); ++i)
+            {
+                SubshellResult& item = result.subshells[i];
+                if (item.electrons <= 0) continue;
+                if (best < 0)
+                {
+                    best = static_cast<int>(i);
+                    continue;
+                }
+                const Subshell& cur  = item.key;
+                const Subshell& keep = result.subshells[static_cast<std::size_t>(best)].key;
+                if (cur.n > keep.n || (cur.n == keep.n && cur.l > keep.l))
+                    best = static_cast<int>(i);
+            }
+            if (best < 0) break;   // 电子已经剥光
+            --result.subshells[static_cast<std::size_t>(best)].electrons;
+        }
+    }
+    else
+    {
+        // ---- 阴离子：按 Aufbau 顺序找第一个没住满的亚层，往里塞 ----
+        const std::vector<Subshell>& order = aufbauSubshells();
+        for (int k = 0; k < -charge; ++k)
+        {
+            bool placed = false;
+            for (const Subshell& s : order)
+            {
+                SubshellResult* target = nullptr;
+                for (SubshellResult& item : result.subshells)
+                {
+                    if (item.key.n == s.n && item.key.l == s.l)
+                    {
+                        target = &item;
+                        break;
+                    }
+                }
+                if (target == nullptr)
+                {
+                    SubshellResult created;
+                    created.key       = s;
+                    created.electrons = 1;
+                    result.subshells.push_back(created);
+                    placed = true;
+                    break;
+                }
+                if (target->electrons < s.capacity())
+                {
+                    ++target->electrons;
+                    placed = true;
+                    break;
+                }
+            }
+            if (!placed)
+            {
+                result.valid = false;
+                result.error = "no empty subshell left for charge " + std::to_string(charge);
+                return result;
+            }
+        }
+        std::sort(result.subshells.begin(), result.subshells.end(),
+                  [](const SubshellResult& a, const SubshellResult& b)
+                  { return a.key.rank < b.key.rank; });
+    }
+
+    // 重新展开轨道、汇总壳层与字符串（零电子亚层保留在列表里）。
+    result.shellElectrons.fill(0);
+    int total = 0;
+    for (SubshellResult& item : result.subshells)
+    {
+        fillOrbitals(item.key.l, item.electrons, &item.orbitals);
+        total += item.electrons;
+        if (item.key.n >= 1 && item.key.n <= 7)
+            result.shellElectrons[static_cast<std::size_t>(item.key.n)] += item.electrons;
+    }
+    result.totalElectrons = total;
+    if (total != neutral.meta.Z - charge)
+    {
+        result.valid = false;
+        result.error = "total " + std::to_string(total) + " != " +
+                       std::to_string(neutral.meta.Z - charge);
+        return result;
+    }
+    result.configText     = buildConfigText(result.subshells);
+    if (result.configText.empty()) result.configText = "(empty)";
+    result.configAscii = result.configText;
+    result.valid       = true;
+    result.error.clear();
+    return result;
+}
+
+std::string ionLabel(const std::string& symbol, int charge)
+{
+    std::string text = symbol;
+    if (charge != 0)
+    {
+        if (charge > 1 || charge < -1)
+            text += std::to_string(charge > 0 ? charge : -charge);
+        text += (charge > 0) ? '+' : '-';
+    }
+    return text;
+}
+
+int highestShell(const std::array<int, 8>& shells)
+{
+    for (int n = 7; n >= 1; --n)
+    {
+        if (shells[static_cast<std::size_t>(n)] > 0) return n;
+    }
+    return 0;
+}
+
+std::string formatShells(const std::array<int, 8>& shells)
+{
+    const int last = highestShell(shells);
+    std::string text;
+    for (int n = 1; n <= last; ++n)
+    {
+        if (n > 1) text += ' ';
+        text += std::to_string(shells[static_cast<std::size_t>(n)]);
+    }
+    return text;
+}
+
+std::string formatFillOrder(const std::vector<SubshellResult>& subshells)
+{
+    std::string text;
+    for (const SubshellResult& item : subshells)
+    {
+        if (item.electrons <= 0) continue;
+        if (!text.empty()) text.push_back(' ');
+        text += subshellName(item.key.n, item.key.l);
+        text += std::to_string(item.electrons);
+    }
+    if (text.empty()) text = "(empty)";
+    return text;
 }
 
 } // namespace chemistry

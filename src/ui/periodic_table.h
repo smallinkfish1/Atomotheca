@@ -4,12 +4,13 @@
 // 分层：
 //   本文件与 periodic_table.cpp 只依赖 Dear ImGui 和元素数据层，
 //   【不】include <glad/glad.h>，也不碰任何 OpenGL 状态。
-//   UI 层只读数据库，不改数据 —— 数据错了要回 element.cpp 改，不在这里打补丁。
+//   UI 层只读数据库，不改数据 —— 数据错了要回数据文件 / chemistry 层改，不在这里打补丁。
 
 #pragma once
 
 #include "app/atom_state.h"
-#include "orbital/element.h"
+#include "chemistry/electron_config.h"
+#include "chemistry/element_database.h"
 
 namespace ui
 {
@@ -28,7 +29,7 @@ struct PeriodicTableState
 //
 // atom 传引用：点格子写 atom.select(z)，点离子按钮写 atom.charge。
 // 面板自己不保存「选了什么」——它只是 AtomState 的编辑界面。
-void drawPeriodicTable(const orbital::ElementDatabase& db,
+void drawPeriodicTable(const chemistry::ElementDatabase& db,
                        app::AtomState& atom,
                        PeriodicTableState& state);
 
@@ -37,6 +38,6 @@ void drawPeriodicTable(const orbital::ElementDatabase& db,
 // 存在的意义：窗口在这一层验证不了（开发环境没有 GL 上下文），
 // 但「按 period / group 定位」的布局逻辑是纯计算，可以用终端输出核对。
 // 输出约定：有元素打印符号，真实存在但数据库没收录的格子打印 '.'，不存在的格子留空。
-void printPeriodicTableAscii(const orbital::ElementDatabase& db);
+void printPeriodicTableAscii(const chemistry::ElementDatabase& db);
 
 } // namespace ui

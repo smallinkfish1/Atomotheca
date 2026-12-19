@@ -1,7 +1,7 @@
 // src/orbital/shape.h
 // 第 19 天：s / p / d 轨道角向形状（Atomotheca 模块第 5 天）。
 //
-// 分层：和 element.h 一样只做纯数学，【不】include <glad/glad.h>。
+// 分层：和其它纯数学模块一样只做纯数学，【不】include <glad/glad.h>。
 // 输出「位置 + 法线」的三角形网格，由 main.cpp 负责建 VBO / VAO 并绘制。
 //
 // 所有形状都能用一句话描述：**半径 = f(方向) × extent**，f 是实球谐函数的角向部分。

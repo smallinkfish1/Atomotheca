@@ -8,7 +8,7 @@
 //   ctest --test-dir build --output-on-failure
 //
 // 覆盖：
-//   - elements.v2.json（D32 起完整 118 条）可加载；字段值正确（O / He 缺失值）
+//   - elements.json（schema v2，D32 起完整 118 条）可加载；字段值正确（O / He 缺失值）
 //   - 输入解析 "O" / "o" / "8" -> 8；未知输入 -> 0
 //   - exceptions 补丁可读（Cr / Cu）
 //   - categoryOf 复现旧 schema 的分类字符串
@@ -53,7 +53,7 @@ int main()
 {
     namespace fs = std::filesystem;
 
-    const std::string validPath = sourceAsset("assets/data/elements.v2.json");
+    const std::string validPath = sourceAsset("assets/data/elements.json");
 
     // ============================================================
     //  1. 正常加载（完整 118 个元素，D32 数据）

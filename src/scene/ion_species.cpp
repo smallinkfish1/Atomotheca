@@ -8,14 +8,14 @@
 namespace scene
 {
 
-IonSpecies makeIonSpecies(const orbital::Element& element, int charge)
+IonSpecies makeIonSpecies(const chemistry::ElementMeta& element, int charge)
 {
     IonSpecies species;
     species.symbol = element.symbol;
     species.charge = charge;
 
     // ---------- 半径 ----------
-    for (const orbital::IonInfo& info : element.commonIons)
+    for (const chemistry::IonInfo& info : element.commonIons)
     {
         if (info.charge == charge && info.radiusPm > 0.0)
         {

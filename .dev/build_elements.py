@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # .dev/build_elements.py
-# 第 32 天：生成 assets/data/elements.v2.json（schema v2，118 个元素 + exceptions）。
+# 第 32 天：生成 schema v2（118 个元素 + exceptions）。
+# 第 33 天：切换完成后输出路径改为 assets/data/elements.json；1..36 的旧字段内联在
+#           下面的 LEGACY_1_36 里（不再依赖旧 v1 文件，脚本仍可独立重跑）。
 #
 # 设计原则：
 #   - Z / symbol / name_en / name_cn / period / group / block 由 Z 推导，不手写位置；
-#   - 1..36 的 atomic_mass / neutron_count / cpk_color / common_ions 从旧
-#     assets/data/elements.json 导入（既有能力保留，D7）；
+#   - 1..36 的 atomic_mass / neutron_count / cpk_color / common_ions 来自 LEGACY_1_36
+#     （即原 v1 elements.json 的既有值，既有能力保留，D7）；
 #   - 电负性 / 共价半径 / 范德华半径 / 常见氧化态来自公开表，写在下面的数据块里；
 #     查不到的写 None（JSON 里是 null），不估算、不编造；
 #   - 20 个例外补丁按 (n, l) 写；Lr 带 note（排布有争议，本轮采用 5f14 6d1 7s2）。
@@ -18,8 +20,226 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OLD_PATH = os.path.join(ROOT, "assets", "data", "elements.json")
-OUT_PATH = os.path.join(ROOT, "assets", "data", "elements.v2.json")
+OUT_PATH = os.path.join(ROOT, "assets", "data", "elements.json")
+
+LEGACY_1_36 = {
+    1: {
+        "symbol": 'H', "name": 'Hydrogen', "nameZh": '氢',
+        "atomicMass": 1.008, "neutronCount": 0,
+        "cpkColor": [0.96, 0.96, 0.96],
+        "commonIons": [{'charge': 1, 'radiusPm': 0, 'nameZh': '氢离子'}, {'charge': -1, 'radiusPm': 154, 'nameZh': '氢负离子'}],
+    },
+    2: {
+        "symbol": 'He', "name": 'Helium', "nameZh": '氦',
+        "atomicMass": 4.0026, "neutronCount": 2,
+        "cpkColor": [0.85, 1.0, 1.0],
+        "commonIons": [],
+    },
+    3: {
+        "symbol": 'Li', "name": 'Lithium', "nameZh": '锂',
+        "atomicMass": 6.94, "neutronCount": 4,
+        "cpkColor": [0.8, 0.5, 1.0],
+        "commonIons": [{'charge': 1, 'radiusPm': 76, 'nameZh': '锂离子'}],
+    },
+    4: {
+        "symbol": 'Be', "name": 'Beryllium', "nameZh": '铍',
+        "atomicMass": 9.0122, "neutronCount": 5,
+        "cpkColor": [0.76, 1.0, 0.0],
+        "commonIons": [{'charge': 2, 'radiusPm': 45, 'nameZh': '铍离子'}],
+    },
+    5: {
+        "symbol": 'B', "name": 'Boron', "nameZh": '硼',
+        "atomicMass": 10.81, "neutronCount": 6,
+        "cpkColor": [1.0, 0.71, 0.71],
+        "commonIons": [{'charge': 3, 'radiusPm': 27, 'nameZh': '硼离子'}],
+    },
+    6: {
+        "symbol": 'C', "name": 'Carbon', "nameZh": '碳',
+        "atomicMass": 12.011, "neutronCount": 6,
+        "cpkColor": [0.56, 0.56, 0.56],
+        "commonIons": [],
+    },
+    7: {
+        "symbol": 'N', "name": 'Nitrogen', "nameZh": '氮',
+        "atomicMass": 14.007, "neutronCount": 7,
+        "cpkColor": [0.19, 0.31, 0.97],
+        "commonIons": [{'charge': -3, 'radiusPm': 146, 'nameZh': '氮离子'}],
+    },
+    8: {
+        "symbol": 'O', "name": 'Oxygen', "nameZh": '氧',
+        "atomicMass": 15.999, "neutronCount": 8,
+        "cpkColor": [1.0, 0.05, 0.05],
+        "commonIons": [{'charge': -2, 'radiusPm': 140, 'nameZh': '氧离子'}],
+    },
+    9: {
+        "symbol": 'F', "name": 'Fluorine', "nameZh": '氟',
+        "atomicMass": 18.998, "neutronCount": 10,
+        "cpkColor": [0.56, 0.88, 0.31],
+        "commonIons": [{'charge': -1, 'radiusPm': 133, 'nameZh': '氟离子'}],
+    },
+    10: {
+        "symbol": 'Ne', "name": 'Neon', "nameZh": '氖',
+        "atomicMass": 20.18, "neutronCount": 10,
+        "cpkColor": [0.7, 0.89, 0.96],
+        "commonIons": [],
+    },
+    11: {
+        "symbol": 'Na', "name": 'Sodium', "nameZh": '钠',
+        "atomicMass": 22.99, "neutronCount": 12,
+        "cpkColor": [0.67, 0.36, 0.95],
+        "commonIons": [{'charge': 1, 'radiusPm': 102, 'nameZh': '钠离子'}],
+    },
+    12: {
+        "symbol": 'Mg', "name": 'Magnesium', "nameZh": '镁',
+        "atomicMass": 24.305, "neutronCount": 12,
+        "cpkColor": [0.54, 1.0, 0.0],
+        "commonIons": [{'charge': 2, 'radiusPm': 72, 'nameZh': '镁离子'}],
+    },
+    13: {
+        "symbol": 'Al', "name": 'Aluminium', "nameZh": '铝',
+        "atomicMass": 26.982, "neutronCount": 14,
+        "cpkColor": [0.75, 0.65, 0.65],
+        "commonIons": [{'charge': 3, 'radiusPm': 53.5, 'nameZh': '铝离子'}],
+    },
+    14: {
+        "symbol": 'Si', "name": 'Silicon', "nameZh": '硅',
+        "atomicMass": 28.085, "neutronCount": 14,
+        "cpkColor": [0.94, 0.78, 0.63],
+        "commonIons": [{'charge': 4, 'radiusPm': 40, 'nameZh': '硅离子'}],
+    },
+    15: {
+        "symbol": 'P', "name": 'Phosphorus', "nameZh": '磷',
+        "atomicMass": 30.974, "neutronCount": 16,
+        "cpkColor": [1.0, 0.5, 0.0],
+        "commonIons": [{'charge': -3, 'radiusPm': 212, 'nameZh': '磷离子'}],
+    },
+    16: {
+        "symbol": 'S', "name": 'Sulfur', "nameZh": '硫',
+        "atomicMass": 32.06, "neutronCount": 16,
+        "cpkColor": [1.0, 0.78, 0.2],
+        "commonIons": [{'charge': -2, 'radiusPm': 184, 'nameZh': '硫离子'}],
+    },
+    17: {
+        "symbol": 'Cl', "name": 'Chlorine', "nameZh": '氯',
+        "atomicMass": 35.45, "neutronCount": 18,
+        "cpkColor": [0.2, 0.9, 0.2],
+        "commonIons": [{'charge': -1, 'radiusPm': 181, 'nameZh': '氯离子'}],
+    },
+    18: {
+        "symbol": 'Ar', "name": 'Argon', "nameZh": '氩',
+        "atomicMass": 39.948, "neutronCount": 22,
+        "cpkColor": [0.5, 0.82, 0.89],
+        "commonIons": [],
+    },
+    19: {
+        "symbol": 'K', "name": 'Potassium', "nameZh": '钾',
+        "atomicMass": 39.098, "neutronCount": 20,
+        "cpkColor": [0.56, 0.25, 0.83],
+        "commonIons": [{'charge': 1, 'radiusPm': 138, 'nameZh': '钾离子'}],
+    },
+    20: {
+        "symbol": 'Ca', "name": 'Calcium', "nameZh": '钙',
+        "atomicMass": 40.078, "neutronCount": 20,
+        "cpkColor": [0.24, 1.0, 0.0],
+        "commonIons": [{'charge': 2, 'radiusPm': 100, 'nameZh': '钙离子'}],
+    },
+    21: {
+        "symbol": 'Sc', "name": 'Scandium', "nameZh": '钪',
+        "atomicMass": 44.956, "neutronCount": 24,
+        "cpkColor": [0.9, 0.9, 0.9],
+        "commonIons": [{'charge': 3, 'radiusPm': 74.5, 'nameZh': '钪离子'}],
+    },
+    22: {
+        "symbol": 'Ti', "name": 'Titanium', "nameZh": '钛',
+        "atomicMass": 47.867, "neutronCount": 26,
+        "cpkColor": [0.75, 0.76, 0.78],
+        "commonIons": [{'charge': 3, 'radiusPm': 67, 'nameZh': '钛离子(Ⅲ)'}, {'charge': 4, 'radiusPm': 60.5, 'nameZh': '钛离子(Ⅳ)'}],
+    },
+    23: {
+        "symbol": 'V', "name": 'Vanadium', "nameZh": '钒',
+        "atomicMass": 50.942, "neutronCount": 28,
+        "cpkColor": [0.65, 0.65, 0.67],
+        "commonIons": [{'charge': 3, 'radiusPm': 64, 'nameZh': '钒离子(Ⅲ)'}, {'charge': 5, 'radiusPm': 54, 'nameZh': '钒离子(Ⅴ)'}],
+    },
+    24: {
+        "symbol": 'Cr', "name": 'Chromium', "nameZh": '铬',
+        "atomicMass": 51.996, "neutronCount": 28,
+        "cpkColor": [0.54, 0.6, 0.78],
+        "commonIons": [{'charge': 3, 'radiusPm': 61.5, 'nameZh': '铬离子(Ⅲ)'}, {'charge': 6, 'radiusPm': 0, 'nameZh': '铬离子(Ⅵ)'}],
+    },
+    25: {
+        "symbol": 'Mn', "name": 'Manganese', "nameZh": '锰',
+        "atomicMass": 54.938, "neutronCount": 30,
+        "cpkColor": [0.61, 0.48, 0.78],
+        "commonIons": [{'charge': 2, 'radiusPm': 83, 'nameZh': '锰离子(Ⅱ)'}, {'charge': 7, 'radiusPm': 0, 'nameZh': '锰离子(Ⅶ)'}],
+    },
+    26: {
+        "symbol": 'Fe', "name": 'Iron', "nameZh": '铁',
+        "atomicMass": 55.845, "neutronCount": 30,
+        "cpkColor": [0.88, 0.4, 0.2],
+        "commonIons": [{'charge': 2, 'radiusPm': 78, 'nameZh': '亚铁离子'}, {'charge': 3, 'radiusPm': 64.5, 'nameZh': '铁离子'}],
+    },
+    27: {
+        "symbol": 'Co', "name": 'Cobalt', "nameZh": '钴',
+        "atomicMass": 58.933, "neutronCount": 32,
+        "cpkColor": [0.94, 0.56, 0.63],
+        "commonIons": [{'charge': 2, 'radiusPm': 74.5, 'nameZh': '钴离子(Ⅱ)'}, {'charge': 3, 'radiusPm': 61, 'nameZh': '钴离子(Ⅲ)'}],
+    },
+    28: {
+        "symbol": 'Ni', "name": 'Nickel', "nameZh": '镍',
+        "atomicMass": 58.693, "neutronCount": 30,
+        "cpkColor": [0.31, 0.82, 0.31],
+        "commonIons": [{'charge': 2, 'radiusPm': 69, 'nameZh': '镍离子'}],
+    },
+    29: {
+        "symbol": 'Cu', "name": 'Copper', "nameZh": '铜',
+        "atomicMass": 63.546, "neutronCount": 34,
+        "cpkColor": [0.78, 0.5, 0.2],
+        "commonIons": [{'charge': 1, 'radiusPm': 77, 'nameZh': '亚铜离子'}, {'charge': 2, 'radiusPm': 73, 'nameZh': '铜离子'}],
+    },
+    30: {
+        "symbol": 'Zn', "name": 'Zinc', "nameZh": '锌',
+        "atomicMass": 65.38, "neutronCount": 34,
+        "cpkColor": [0.49, 0.5, 0.69],
+        "commonIons": [{'charge': 2, 'radiusPm': 74, 'nameZh': '锌离子'}],
+    },
+    31: {
+        "symbol": 'Ga', "name": 'Gallium', "nameZh": '镓',
+        "atomicMass": 69.723, "neutronCount": 38,
+        "cpkColor": [0.76, 0.56, 0.56],
+        "commonIons": [{'charge': 3, 'radiusPm': 62, 'nameZh': '镓离子'}],
+    },
+    32: {
+        "symbol": 'Ge', "name": 'Germanium', "nameZh": '锗',
+        "atomicMass": 72.63, "neutronCount": 42,
+        "cpkColor": [0.4, 0.56, 0.56],
+        "commonIons": [{'charge': 4, 'radiusPm': 53, 'nameZh': '锗离子'}],
+    },
+    33: {
+        "symbol": 'As', "name": 'Arsenic', "nameZh": '砷',
+        "atomicMass": 74.922, "neutronCount": 42,
+        "cpkColor": [0.74, 0.5, 0.89],
+        "commonIons": [{'charge': -3, 'radiusPm': 222, 'nameZh': '砷离子'}, {'charge': 3, 'radiusPm': 0, 'nameZh': '砷离子(Ⅲ)'}, {'charge': 5, 'radiusPm': 46, 'nameZh': '砷离子(Ⅴ)'}],
+    },
+    34: {
+        "symbol": 'Se', "name": 'Selenium', "nameZh": '硒',
+        "atomicMass": 78.971, "neutronCount": 46,
+        "cpkColor": [1.0, 0.63, 0.0],
+        "commonIons": [{'charge': -2, 'radiusPm': 198, 'nameZh': '硒离子'}, {'charge': 4, 'radiusPm': 50, 'nameZh': '硒离子(Ⅳ)'}, {'charge': 6, 'radiusPm': 0, 'nameZh': '硒离子(Ⅵ)'}],
+    },
+    35: {
+        "symbol": 'Br', "name": 'Bromine', "nameZh": '溴',
+        "atomicMass": 79.904, "neutronCount": 44,
+        "cpkColor": [0.65, 0.16, 0.16],
+        "commonIons": [{'charge': -1, 'radiusPm': 196, 'nameZh': '溴离子'}],
+    },
+    36: {
+        "symbol": 'Kr', "name": 'Krypton', "nameZh": '氪',
+        "atomicMass": 83.798, "neutronCount": 48,
+        "cpkColor": [0.36, 0.72, 0.82],
+        "commonIons": [],
+    },
+}
 
 # ============================================================
 # 1. 元素顺序（Z = 1..118）
@@ -292,10 +512,6 @@ EXCEPTIONS = {
 
 
 def main():
-    with open(OLD_PATH, encoding="utf-8") as f:
-        old = json.load(f)
-    old_by_z = {e["atomicNumber"]: e for e in old["elements"]}
-
     assert len(SYMBOLS) == 118
     assert len(NAMES_EN_NEW) == 82 and len(NAMES_CN_NEW) == 82
     assert len(MASS_NEW) == 82 and len(NEUTRON_NEW) == 82 and len(CPK_NEW) == 82
@@ -311,7 +527,7 @@ def main():
         period = period_of(z)
         group, block = group_block_of(z)
         if z <= 36:
-            o = old_by_z[z]
+            o = LEGACY_1_36[z]
             assert o["symbol"] == symbol
             name_en = o["name"]
             name_cn = o["nameZh"]

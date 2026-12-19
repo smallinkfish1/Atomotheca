@@ -56,6 +56,10 @@ public:
     // 按原子序数计算；查不到元素同样返回 invalid + error。
     ElectronConfigResult computeByZ(int z, int charge = 0) const;
 
+    // ---- D33 过渡适配（D36 删除，语义同 applyIonCharge）----
+    ElectronConfigResult computeIon(const std::string& symbolOrZ, int charge) const;
+    ElectronConfigResult computeIonByZ(int z, int charge) const;
+
 private:
     ElectronConfigResult computeForMeta(const ElementMeta& meta, int charge) const;
 
@@ -64,5 +68,30 @@ private:
 
 // 便捷入口：用 activeDatabase() 绑定的当前库；没有绑定库时返回 invalid。
 ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int charge = 0);
+
+// ---- D33 过渡适配（D36 把电荷修正并入 compute(..., charge) 后删除）----
+// 旧 orbital::Element::makeIon(charge) 的等价物，接在引擎的中性结果上：
+//   阳离子：从最外层开始逐个失电子（n 大先、同 n 时 l 大先）；
+//   阴离子：按 aufbauSubshells() 顺序往第一个未满亚层塞电子；
+//   保留被剥空的亚层（electrons = 0），能级图要画出「4s 空了」这一行。
+// 不修改 neutral；charge == 0 时原样返回 neutral。
+ElectronConfigResult applyIonCharge(const ElectronConfigResult& neutral, int charge);
+
+// 便捷入口（activeDatabase）：先算中性再套用上面的过渡适配。
+ElectronConfigResult computeIonConfig(const std::string& symbolOrZ, int charge = 0);
+
+// 离子显示名：("Fe", +2) -> "Fe2+"；("H", +1) -> "H+"（绝对值为 1 时不写数字）。
+std::string ionLabel(const std::string& symbol, int charge);
+
+// ---- 壳层数组工具（下标即主量子数 n：[0] 恒 0，[n] 对应 n=1..7）----
+// 有电子的最高层号；全空返回 0。
+int highestShell(const std::array<int, 8>& shells);
+
+// 紧凑写法，跳过尾部空层：Fe 的 [0,2,8,14,2,...] -> "2 8 14 2"。
+std::string formatShells(const std::array<int, 8>& shells);
+
+// 按传入顺序（引擎结果是 rank 升序，4s 在 3d 前）拼接排布式，跳过 0 电子亚层。
+// 一个电子都没有时返回 "(empty)"（与旧 Ion::configString 一致）。
+std::string formatFillOrder(const std::vector<SubshellResult>& subshells);
 
 } // namespace chemistry

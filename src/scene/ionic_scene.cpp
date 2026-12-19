@@ -45,13 +45,13 @@ std::string shellLabel(const data::NeighborShell& shell)
     if (shell.kinds.empty()) return "?";
 
     if (shell.kinds.size() == 1)
-        return orbital::ionLabel(shell.kinds[0].element, shell.kinds[0].charge);
+        return chemistry::ionLabel(shell.kinds[0].element, shell.kinds[0].charge);
 
     std::string text;
     for (const data::NeighborKind& kind : shell.kinds)
     {
         if (!text.empty()) text += " + ";
-        text += orbital::ionLabel(kind.element, kind.charge) + " x" +
+        text += chemistry::ionLabel(kind.element, kind.charge) + " x" +
                 std::to_string(kind.count);
     }
     return text;
@@ -64,7 +64,7 @@ std::string shellSpecies(const data::NeighborShell& shell)
     for (const data::NeighborKind& kind : shell.kinds)
     {
         if (!text.empty()) text += " / ";
-        text += orbital::ionLabel(kind.element, kind.charge);
+        text += chemistry::ionLabel(kind.element, kind.charge);
     }
     return text;
 }
@@ -72,7 +72,7 @@ std::string shellSpecies(const data::NeighborShell& shell)
 } // namespace
 
 bool validateCrystalSpecies(const data::Crystal& crystal,
-                            const orbital::ElementDatabase& elements,
+                            const chemistry::ElementDatabase& elements,
                             std::string* error)
 {
     std::string dummy;
@@ -82,7 +82,7 @@ bool validateCrystalSpecies(const data::Crystal& crystal,
     for (std::size_t i = 0; i < crystal.sites.size(); ++i)
     {
         const data::CrystalSite& site = crystal.sites[i];
-        if (elements.find(site.element) == nullptr)
+        if (elements.findBySymbol(site.element) == nullptr)
         {
             *err = "element \"" + site.element + "\" of sites[" + std::to_string(i) +
                    "] is not in the element database";
@@ -93,7 +93,7 @@ bool validateCrystalSpecies(const data::Crystal& crystal,
 }
 
 IonicScene buildIonicScene(const data::Crystal& crystal,
-                           const orbital::ElementDatabase& elements,
+                           const chemistry::ElementDatabase& elements,
                            const IonicSceneParams& params)
 {
     IonicScene scene;
@@ -137,7 +137,7 @@ IonicScene buildIonicScene(const data::Crystal& crystal,
 
     for (std::size_t i = 0; i < sites.size(); ++i)
     {
-        const orbital::Element* element = elements.find(sites[i].element);
+        const chemistry::ElementMeta* element = elements.findBySymbol(sites[i].element);
         if (element == nullptr)
         {
             // 正常路径下 validateCrystalSpecies 已经拦住了；这里只是不让它
@@ -183,7 +183,7 @@ IonicScene buildIonicScene(const data::Crystal& crystal,
         const data::CrystalSite& center = crystal.sites[0];
         scene.nearestPm     = shells[0].distancePm;
         scene.nearestCount  = shells[0].count;
-        scene.nearestCenter = orbital::ionLabel(center.element, center.charge);
+        scene.nearestCenter = chemistry::ionLabel(center.element, center.charge);
         scene.nearestOthers = shellSpecies(shells[0]);
     }
 
@@ -191,7 +191,7 @@ IonicScene buildIonicScene(const data::Crystal& crystal,
 }
 
 std::string describeIonicScene(const data::Crystal& crystal,
-                               const orbital::ElementDatabase& elements,
+                               const chemistry::ElementDatabase& elements,
                                const IonicSceneParams& params)
 {
     const IonicScene scene = buildIonicScene(crystal, elements, params);

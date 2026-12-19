@@ -614,7 +614,7 @@ void syncAtomScene()
     r.atomScene         = scene::AtomScene{};
     r.atomInstanceCount = 0;
 
-    if (const orbital::Element* el = g_elements.findByZ(g_atom.z))
+    if (const chemistry::ElementMeta* el = g_elements.findByZ(g_atom.z))
     {
         scene::AtomSceneParams params;
         params.outerRadius    = outerRadius;
@@ -1116,7 +1116,7 @@ void drawAtomSceneShells(const glm::mat4& view, const glm::mat4& projection,
             {
                 const float f = g_excitation.flash;
                 const std::array<float, 3> rgb =
-                    orbital::wavelengthToRgb(g_excitation.wavelengthNm);
+                    chemistry::wavelengthToRgb(g_excitation.wavelengthNm);
                 color = glm::mix(color, glm::vec3(rgb[0], rgb[1], rgb[2]), 0.65f * f);
                 alpha = kShellAlpha + 0.09f * f;
                 rim   = 0.45f + 0.45f * f;

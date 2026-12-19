@@ -11,12 +11,13 @@
 //   2. 第 26 天的电子跃迁要「让某一层的电子跳一下」，
 //      改的是这份数据，不是 GL 调用。
 //
-// 依赖：orbital（元素数据）+ glm（矩阵/向量）+ data（核布局）。
+// 依赖：chemistry（元素数据/排布引擎）+ glm（矩阵/向量）+ data（核布局）。
 // 【不】include glad，【不】include ImGui。
 
 #pragma once
 
-#include "orbital/element.h"
+#include "chemistry/electron_config.h"
+#include "chemistry/element_database.h"
 #include "scene/sphere_instance.h"
 
 #include <glm/glm.hpp>
@@ -52,7 +53,7 @@ struct AtomScene
     float nucleusRadius = 0.0f;           // 世界单位
     float nucleonRadius = 0.0f;
     int   shellCount    = 0;
-    std::array<int, 8> shellElectrons {}; // 索引 0 对应 n=1
+    std::array<int, 8> shellElectrons {}; // 下标即 n：[0] 恒 0，与 ElectronConfigResult 一致
 };
 
 struct AtomSceneParams
@@ -63,8 +64,8 @@ struct AtomSceneParams
 };
 
 // 构建场景。电荷决定电子数与壳层分布，走的是和 2D 视图、
-// 周期表详情、--dump-shells 完全相同的 electronsByShell()。
-AtomScene buildAtomScene(const orbital::Element& el, int charge,
+// 周期表详情、--dump-shells 完全相同的 computeIonConfig()。
+AtomScene buildAtomScene(const chemistry::ElementMeta& el, int charge,
                          const AtomSceneParams& params);
 
 // 供 `--dump-atom3d` 使用的文本报告。
@@ -72,7 +73,7 @@ AtomScene buildAtomScene(const orbital::Element& el, int charge,
 //   - 核子数必须等于 （Z, neutronCount），Fe → 26 p + 30 n
 //   - 每层电子数必须和 --dump-shells 一模一样
 //   - 不透明实例数 = 核子数 + 电子数，对应 1 次 draw call
-std::string describeAtomScene(const orbital::Element& el, int charge,
+std::string describeAtomScene(const chemistry::ElementMeta& el, int charge,
                               const AtomSceneParams& params);
 
 } // namespace scene

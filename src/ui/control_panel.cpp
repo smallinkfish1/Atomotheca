@@ -275,14 +275,14 @@ void drawControlPanel(const orbital::CloudStats& stats)
                 }
 
                 // 一行摘要：和 --dump-atom3d 打的是同一份数
-                if (const orbital::Element* el = g_elements.findByZ(g_atom.z))
+                if (const chemistry::ElementMeta* el = g_elements.findByZ(g_atom.z))
                 {
-                    const std::array<int, 8> shells =
-                        orbital::electronsByShell(el->makeIon(g_atom.charge).subshells);
+                    const chemistry::ElectronConfigResult ion =
+                        chemistry::ElectronConfigEngine(g_elements).computeIonByZ(el->Z, g_atom.charge);
                     ImGui::TextDisabled("%s   %d p + %d n   shells %s",
-                                        orbital::ionLabel(el->symbol, g_atom.charge).c_str(),
-                                        el->atomicNumber, el->neutronCount,
-                                        orbital::formatShells(shells).c_str());
+                                        chemistry::ionLabel(el->symbol, g_atom.charge).c_str(),
+                                        el->Z, el->neutronCount,
+                                        chemistry::formatShells(ion.shellElectrons).c_str());
                 }
 
                 if (g_atom.view != app::ViewMode::Atom3D)
@@ -358,10 +358,10 @@ void drawControlPanel(const orbital::CloudStats& stats)
                     for (const data::NeighborKind& kind : shells[0].kinds)
                     {
                         if (!others.empty()) others += " / ";
-                        others += orbital::ionLabel(kind.element, kind.charge);
+                        others += chemistry::ionLabel(kind.element, kind.charge);
                     }
                     ImGui::TextDisabled("nearest %s - %s  %.0f pm  x%d",
-                                        orbital::ionLabel(center.element,
+                                        chemistry::ionLabel(center.element,
                                                           center.charge).c_str(),
                                         others.c_str(),
                                         shells[0].distancePm, shells[0].count);

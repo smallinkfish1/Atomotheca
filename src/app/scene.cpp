@@ -29,7 +29,9 @@ bool loadElementDatabase(std::string* error)
                  "(tried: working directory / executable directory / parent of executable directory)";
         return false;
     }
-    return g_elements.loadFromFile(path, error);
+    if (!g_elements.loadFromFile(path, error)) return false;
+    chemistry::setActiveDatabase(&g_elements);
+    return true;
 }
 
 bool loadCrystalDatabase(std::string* error)
@@ -57,19 +59,9 @@ bool loadTransitionDatabase(std::string* error)
     return g_transitions.loadFromFile(path, error);
 }
 
-const orbital::Element* findElementLoose(const std::string& symbol)
+const chemistry::ElementMeta* findElementLoose(const std::string& symbol)
 {
-    const orbital::Element* element = g_elements.find(symbol);
-    if (element != nullptr) return element;
-
-    std::string fixed = symbol;
-    if (!fixed.empty())
-    {
-        for (char& c : fixed)
-            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        fixed[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(fixed[0])));
-    }
-    return g_elements.find(fixed);
+    return g_elements.findBySymbol(symbol);
 }
 
 void setStatus(const std::string& msg, bool isError)

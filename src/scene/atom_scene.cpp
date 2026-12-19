@@ -58,20 +58,20 @@ glm::vec3 brighten(const std::array<float, 3>& cpk, float t)
 
 } // namespace
 
-AtomScene buildAtomScene(const orbital::Element& el, int charge,
+AtomScene buildAtomScene(const chemistry::ElementMeta& el, int charge,
                          const AtomSceneParams& params)
 {
     AtomScene s;
 
     // ---------- 电子分布 ----------
-    // 唯一来源：electronsByShell()。2D 视图、周期表详情、--dump-shells 走的都是它，
+    // 唯一来源：chemistry 引擎的电荷修正。2D 视图、周期表详情、--dump-shells 走的都是它，
     // 所以「同一个元素在三个地方层数不同」这种 bug 在结构上就不可能。
-    const orbital::Ion ion = el.makeIon(charge);
-    s.shellElectrons = orbital::electronsByShell(ion.subshells);
-    s.shellCount     = orbital::highestShell(s.shellElectrons);
-    s.protons        = el.atomicNumber;
+    const chemistry::ElectronConfigResult ion = chemistry::computeIonConfig(el.symbol, charge);
+    s.shellElectrons = ion.shellElectrons;
+    s.shellCount     = chemistry::highestShell(s.shellElectrons);
+    s.protons        = el.Z;
     s.neutrons       = el.neutronCount;
-    s.electrons      = ion.electronCount();
+    s.electrons      = ion.totalElectrons;
 
     const float outer = std::max(params.outerRadius, 1e-3f);
     const int   mass  = std::max(el.massNumber(), 1);
@@ -129,7 +129,7 @@ AtomScene buildAtomScene(const orbital::Element& el, int charge,
 
         for (int n = s.shellCount; n >= 1; --n)     // 从外到内：透明批次要按这个顺序画
         {
-            const int   count = s.shellElectrons[static_cast<std::size_t>(n - 1)];
+            const int   count = s.shellElectrons[static_cast<std::size_t>(n)];
             const bool  outerLayer = (n == s.shellCount);
             const float r = shellRadius(n);
 
@@ -167,7 +167,7 @@ AtomScene buildAtomScene(const orbital::Element& el, int charge,
     return s;
 }
 
-std::string describeAtomScene(const orbital::Element& el, int charge,
+std::string describeAtomScene(const chemistry::ElementMeta& el, int charge,
                               const AtomSceneParams& params)
 {
     const AtomScene s = buildAtomScene(el, charge, params);
@@ -176,8 +176,8 @@ std::string describeAtomScene(const orbital::Element& el, int charge,
     out << std::fixed << std::setprecision(3);
 
     // 只印英文名：nameZh 是数据里的中文字段，控制台按纯 ASCII 输出
-    out << orbital::ionLabel(el.symbol, charge)
-        << "  (" << el.name << ")\n";
+    out << chemistry::ionLabel(el.symbol, charge)
+        << "  (" << el.nameEn << ")\n";
 
     const int nucleons = s.protons + s.neutrons;
     out << "  nucleus     : " << nucleons << " spheres ("
@@ -188,10 +188,10 @@ std::string describeAtomScene(const orbital::Element& el, int charge,
         << "   (unit = outermost shell)\n";
 
     out << "  shells      : " << s.shellCount
-        << "   [" << orbital::formatShells(s.shellElectrons) << "]\n";
+        << "   [" << chemistry::formatShells(s.shellElectrons) << "]\n";
     for (int n = 1; n <= s.shellCount; ++n)
     {
-        const int count = s.shellElectrons[static_cast<std::size_t>(n - 1)];
+        const int count = s.shellElectrons[static_cast<std::size_t>(n)];
         const int idx   = s.shellCount - n;   // shells 是从外到内压进去的，反过来数
 
         out << "    n=" << n << "   " << count << "e";

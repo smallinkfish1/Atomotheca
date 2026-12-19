@@ -11,6 +11,7 @@
 
 #include "chemistry/element_database.h"
 
+#include <string>
 #include <vector>
 
 namespace chemistry
@@ -26,5 +27,17 @@ int capacityOfL(int l);
 
 // 主壳层 n 的最大电子数：2n²。n<1 返回 0。
 int shellCapacity(int n);
+
+// ---- 亚层文字工具（D33 从旧元素数据模块迁入）----
+// l -> 's' / 'p' / 'd' / 'f'；越界返回 '?'。
+char        subshellLetter(int l);
+
+// 亚层名：n=3, l=2 -> "3d"（ASCII，不用上标）。
+std::string subshellName(int n, int l);
+std::string subshellName(const Subshell& s);
+
+// 反向解析："2p" -> {n=2, l=1, rank=2}；只接受 n(1..7) + 单个 s/p/d/f 且 l < n。
+// 失败返回 false 且不改动 *out。
+bool parseSubshell(const std::string& text, Subshell* out);
 
 } // namespace chemistry

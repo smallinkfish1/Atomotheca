@@ -85,11 +85,11 @@ std::array<int, 8> displayedShells(const std::array<int, 8>& base,
     if (excitationPhase(z, charge) != TransitionPhase::Absorb) return shells;
 
     const ExcitationState& s = g_excitation;
-    if (s.fromN < 1 || s.fromN > 8 || s.toN < 1 || s.toN > 8) return shells;
-    if (shells[static_cast<std::size_t>(s.fromN - 1)] <= 0) return shells;
+    if (s.fromN < 1 || s.fromN > 7 || s.toN < 1 || s.toN > 7) return shells;
+    if (shells[static_cast<std::size_t>(s.fromN)] <= 0) return shells;
 
-    --shells[static_cast<std::size_t>(s.fromN - 1)];
-    ++shells[static_cast<std::size_t>(s.toN - 1)];
+    --shells[static_cast<std::size_t>(s.fromN)];
+    ++shells[static_cast<std::size_t>(s.toN)];
     return shells;
 }
 

@@ -7,15 +7,16 @@
 //   写在 ionic_scene.cpp 里会让 D29 的 crystal_scene 又抄一遍。
 //
 // 为什么放在 scene/ 而不是 data/（计划里原本写的是 data/ion_species.h）：
-//   半径来自 orbital::Element::commonIons，颜色来自 cpkColor —— 都要读元素数据库。
+//   半径来自 chemistry::ElementMeta::commonIons，颜色来自 cpkColor —— 都要读元素数据库。
 //   第 24 天给 data/ 定的规矩是「data → 无」，所以这一层只能放 scene/。
 //   已回写 plan2 §0.2。
 //
-// 依赖：orbital（元素数据）+ glm（颜色）。不碰 GL、不碰 ImGui。
+// 依赖：chemistry（元素数据）+ glm（颜色）。不碰 GL、不碰 ImGui。
 
 #pragma once
 
-#include "orbital/element.h"
+#include "chemistry/electron_config.h"
+#include "chemistry/element_database.h"
 
 #include <glm/glm.hpp>
 
@@ -33,13 +34,13 @@ struct IonSpecies
     bool        radiusFromTable = false;// false 时调用方要知道这是个估算值
 
     // "Na+" / "Cl-"（电荷绝对值 1 时不写数字，和 --dump-shells 的写法一致）
-    std::string label() const { return orbital::ionLabel(symbol, charge); }
+    std::string label() const { return chemistry::ionLabel(symbol, charge); }
 };
 
 // 从元素记录里取该价态的半径与颜色。
 // 电荷不在 commonIons 里时 radiusPm = 0、radiusFromTable = false ——
 // 不猜一个「差不多」的数：半径比是这个功能唯一的定量结论，
 // 猜出来的数会让「Cl⁻ 明显比 Na⁺ 大」这类判断失去依据。
-IonSpecies makeIonSpecies(const orbital::Element& element, int charge);
+IonSpecies makeIonSpecies(const chemistry::ElementMeta& element, int charge);
 
 } // namespace scene

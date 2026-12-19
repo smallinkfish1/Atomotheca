@@ -19,7 +19,7 @@
 
 cmake_minimum_required(VERSION 3.16)
 
-project(MoleculeViewer VERSION 0.3.2 LANGUAGES C CXX)
+project(MoleculeViewer VERSION 0.4.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -161,7 +161,7 @@ add_executable(molecule_viewer
     src/chemistry/element_database.cpp  # 第 28 天：schema v2 元素数据库（加载/校验/查询）
     src/chemistry/aufbau_order.cpp      # 第 29 天：Madelung 填充顺序（19 个亚层、容量、rank）
     src/chemistry/electron_config.cpp   # 第 30 天：电子排布计算（填充/例外补丁/壳层汇总）
-    src/orbital/element.cpp      # 第 15 天：元素数据库
+    src/chemistry/transition.cpp     # 第 33 天：跃迁（Rydberg / transitions.json / 光谱色）
     src/orbital/shape.cpp        # 第 18 天：s / p / d 轨道网格
     src/orbital/cloud.cpp        # 第 20 天：电子云采样
     src/data/nucleus_layout.cpp  # 第 24 天：核内质子/中子的格点布局
@@ -369,7 +369,7 @@ message(STATUS "----------------------------------------------------")
 # ============================================================
 #  第 27 天：数据层单元测试（CTest）
 #  include(CTest) 定义 BUILD_TESTING（默认 ON）；Emscripten 不跑测试。
-#  测试 target 只链 data/ 与 orbital/element.cpp，不链 GL / GLFW / ImGui。
+#  测试 target 只链 chemistry/*.cpp 与 data/，不链 GL / GLFW / ImGui。
 # ============================================================
 include(CTest)
 if(BUILD_TESTING AND NOT EMSCRIPTEN)

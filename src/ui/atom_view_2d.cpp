@@ -132,7 +132,7 @@ void drawShell(ImDrawList* dl, ImVec2 center, float radius, int count,
 // ============================================================
 //  窗口
 // ============================================================
-void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom)
+void drawAtomView2D(const chemistry::ElementDatabase& db, app::AtomState& atom)
 {
     const ImGuiIO& io = ImGui::GetIO();
 
@@ -179,7 +179,7 @@ void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom)
         return;
     }
 
-    const orbital::Element* el = db.findByZ(atom.z);
+    const chemistry::ElementMeta* el = db.findByZ(atom.z);
     if (el == nullptr) el = &db.elements().front();   // 数据换过、Z 失效时的兜底
 
     // ---------- 画布 ----------
@@ -196,11 +196,12 @@ void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom)
     // 壳层电子数：和 3D 壳层（第 24 天）、--dump-shells 共用同一个聚合函数。
     // 第 26 天：正在跃迁（吸收阶段）时，把 1 个电子从 from 层挪到 to 层 ——
     // 屏幕上就是「2D 壳层电子跳层」。基态数组本身不动，只改这份副本。
-    const std::array<int, 8> baseShells =
-        orbital::electronsByShell(el->makeIon(atom.charge).subshells);
+    const chemistry::ElectronConfigResult ion =
+        chemistry::ElectronConfigEngine(db).computeIonByZ(el->Z, atom.charge);
+    const std::array<int, 8> baseShells = ion.shellElectrons;
     const std::array<int, 8> shells =
         app::displayedShells(baseShells, atom.z, atom.charge);
-    const int shellCount = orbital::highestShell(shells);
+    const int shellCount = chemistry::highestShell(shells);
 
     // 跃迁进行中：目标层（电子跳上去的那一层）用光子色画电子，
     // 让「跳到哪一层」一眼看得出来。不可见光的光子色是白色。
@@ -209,7 +210,7 @@ void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom)
                              app::excitationPhase(atom.z, atom.charge) ==
                                  app::TransitionPhase::Absorb;
     const std::array<float, 3> photonRgb =
-        orbital::wavelengthToRgb(excitedNow ? g_excitation.wavelengthNm : 0.0);
+        chemistry::wavelengthToRgb(excitedNow ? g_excitation.wavelengthNm : 0.0);
     const ImU32 photonCol = IM_COL32(static_cast<int>(photonRgb[0] * 255.0f + 0.5f),
                                      static_cast<int>(photonRgb[1] * 255.0f + 0.5f),
                                      static_cast<int>(photonRgb[2] * 255.0f + 0.5f), 255);
@@ -232,19 +233,19 @@ void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom)
     // ---------- 核 ----------
     dl->AddCircleFilled(center, rNuc * 1.18f, kNucleusGlow, 40);
 
-    if (el->atomicNumber > kMaxProtons)
+    if (el->Z > kMaxProtons)
     {
         // 退化分支：质子太多，点会糊成一团，改成实心圆 + Z 字样。
         dl->AddCircleFilled(center, rNuc, kProton, 40);
         char zText[16];
-        std::snprintf(zText, sizeof(zText), "%d", el->atomicNumber);
+        std::snprintf(zText, sizeof(zText), "%d", el->Z);
         const ImVec2 ts = ImGui::CalcTextSize(zText);
         dl->AddText(ImVec2(center.x - ts.x * 0.5f, center.y - ts.y * 0.5f),
                     IM_COL32(255, 245, 245, 255), zText);
     }
     else
     {
-        const NucleusLayout nuc = layoutNucleus(el->atomicNumber, rNuc);
+        const NucleusLayout nuc = layoutNucleus(el->Z, rNuc);
         const float dotR = std::clamp(nuc.spacing * 0.42f, 0.9f, rNuc * 0.50f);
         for (int k = 0; k < nuc.count; ++k)
         {
@@ -258,7 +259,7 @@ void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom)
     // ---------- 壳层与电子 ----------
     for (int n = 1; n <= shellCount; ++n)
     {
-        const int   count  = shells[static_cast<std::size_t>(n - 1)];
+        const int   count  = shells[static_cast<std::size_t>(n)];
         const bool  outer  = (n == shellCount);
         const float radius = shellRadius(n);
 
@@ -289,11 +290,11 @@ void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom)
     // 这几行和 `--dump-shells` 打印的是同一份数：屏幕上这几个数字若和终端
     // 输出不一致，说明两条路径里有一处没走 electronsByShell()。
     ImGui::TextColored(ImVec4(0.62f, 0.85f, 1.0f, 1.0f), "%s   %d e-",
-                       orbital::ionLabel(el->symbol, atom.charge).c_str(),
+                       chemistry::ionLabel(el->symbol, atom.charge).c_str(),
                        atom.electronCount());
     ImGui::Text("Z %d   A %d   (%d p + %d n)",
-                el->atomicNumber, el->massNumber(), el->atomicNumber, el->neutronCount);
-    ImGui::TextDisabled("shells %s", orbital::formatShells(shells).c_str());
+                el->Z, el->massNumber(), el->Z, el->neutronCount);
+    ImGui::TextDisabled("shells %s", chemistry::formatShells(shells).c_str());
 
     // 第 26 天：跃迁提示（和能级图、3D 壳层看的是同一个 g_excitation）
     if (excitedNow)
@@ -304,13 +305,13 @@ void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom)
                                    app::TransitionPhase::Absorb
                                ? "excited"
                                : "falling",
-                           orbital::subshellName(
-                               orbital::Subshell{ g_excitation.fromN, g_excitation.fromL, 0 }).c_str(),
-                           orbital::subshellName(
-                               orbital::Subshell{ g_excitation.toN, g_excitation.toL, 0 }).c_str(),
+                           chemistry::subshellName(
+                               chemistry::Subshell{ g_excitation.fromN, g_excitation.fromL, 0 }).c_str(),
+                           chemistry::subshellName(
+                               chemistry::Subshell{ g_excitation.toN, g_excitation.toL, 0 }).c_str(),
                            g_excitation.wavelengthNm,
-                           orbital::wavelengthBandName(g_excitation.wavelengthNm),
-                           orbital::isVisibleWavelength(g_excitation.wavelengthNm)
+                           chemistry::wavelengthBandName(g_excitation.wavelengthNm),
+                           chemistry::isVisibleWavelength(g_excitation.wavelengthNm)
                                ? ""
                                : "  (non-visible)");
     }

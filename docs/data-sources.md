@@ -1,8 +1,13 @@
 # 元素数据来源与取舍（schema v2）
 
-`assets/data/elements.v2.json` 由 `.dev/build_elements.py` 生成，**不要手改 JSON**；
+`assets/data/elements.json`（schema v2）由 `.dev/build_elements.py` 生成，**不要手改 JSON**；
 改数据请改脚本里的数据块后重新运行 `python3 .dev/build_elements.py`。
-D33 切换时该文件会改名为 `assets/data/elements.json` 并删除旧 v1 文件。
+D33 起 v2 数据已覆盖 `assets/data/elements.json`、旧 v1 与临时 `elements.v2.json` 均已删除；
+1–36 的历史字段（重量/中子数/CPK/常见离子）已内联在脚本的 `LEGACY_1_36` 中，脚本可独立重跑。
+
+**JSON 解析许可清单（D33 现状）**：`chemistry/element_database.cpp`（elements.json）、
+`chemistry/transition.cpp`（transitions.json，D33 随 D26 搬入）、`data/crystal_loader.cpp`
+（晶体文件）。除这三处外，`src/` 不允许 include `nlohmann/json.hpp`。
 
 ## 1. 字段与来源
 
@@ -75,7 +80,9 @@ D33 切换时该文件会改名为 `assets/data/elements.json` 并删除旧 v1 �
 
 ```bash
 python3 .dev/build_elements.py
-./build/molecule_viewer --validate-elements
-#   期望输出：118 elements, 118 valid, 0 errors
+#   期望输出：wrote assets/data/elements.json: 118 elements, 20 exception entries
+./build/molecule_viewer --dump O
+#   期望看到：element database: 118 elements | example O: 1s2 2s2 2p4
+#            config : 1s2 2s2 2p4 / shells : 2 6 等
 ctest --test-dir build --output-on-failure
 ```

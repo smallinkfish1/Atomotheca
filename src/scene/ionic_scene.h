@@ -16,7 +16,7 @@
 #pragma once
 
 #include "data/crystal.h"
-#include "orbital/element.h"
+#include "chemistry/element_database.h"
 #include "scene/ion_species.h"
 #include "scene/sphere_instance.h"
 
@@ -64,16 +64,16 @@ struct IonicScene
 // 单独一个函数是因为它必须能**不建场景**就报错：
 // 数据文件里写了个不存在的元素，应该在加载阶段就说清楚是 sites[k] 写错了。
 bool validateCrystalSpecies(const data::Crystal& crystal,
-                            const orbital::ElementDatabase& elements,
+                            const chemistry::ElementDatabase& elements,
                             std::string* error);
 
 IonicScene buildIonicScene(const data::Crystal& crystal,
-                           const orbital::ElementDatabase& elements,
+                           const chemistry::ElementDatabase& elements,
                            const IonicSceneParams& params);
 
 // `--dump-crystal` 的文本报告。
 std::string describeIonicScene(const data::Crystal& crystal,
-                               const orbital::ElementDatabase& elements,
+                               const chemistry::ElementDatabase& elements,
                                const IonicSceneParams& params);
 
 } // namespace scene

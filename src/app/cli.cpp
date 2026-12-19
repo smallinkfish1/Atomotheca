@@ -13,6 +13,7 @@
 #include "orbital/element.h"
 #include "orbital/shape.h"
 #include "scene/atom_scene.h"
+#include "scene/ionic_scene.h"
 #include "ui/energy_diagram.h"
 #include "ui/periodic_table.h"
 
@@ -39,6 +40,7 @@ void printHelp()
         << "                      [--dump-table] [--dump-levels <元素符号>]\n"
         << "                      [--dump-shells <元素符号> [电荷]]\n"
         << "                      [--dump-atom3d <元素符号> [电荷]]\n"
+        << "                      [--dump-crystal <晶体名> [复制次数]]\n"
         << "                      [--dump-orbital [形状]]\n"
         << "                      [--dump-cloud [n+形状]]\n\n"
         << "  [分子文件]   支持 .mol (V2000) 和 .pdb\n"
@@ -65,6 +67,14 @@ void printHelp()
         << "                 半径以「最外层壳半径 = 1」为单位。这是 --dump-shells 的\n"
         << "                 3D 版：壳层电子数必须与它逐字相同（同一个聚合函数）。\n"
         << "                 例: --dump-atom3d Fe   --dump-atom3d O -2\n\n"
+        << "  --dump-crystal <晶体名> [复制次数]\n"
+        << "                 打印离子晶体的构建结果：晶格常数、位点数、每种离子的\n"
+        << "                 半径与个数、最近邻距离与配位数、近邻壳层表，以及\n"
+        << "                 1 次 draw call 覆盖多少颗球。复制次数取 1..3（1×1×1 … 3×3×3），\n"
+        << "                 省略时用晶体文件里写的默认值。\n"
+        << "                 半径是 Shannon 六配位值，不是「球棍模型」的显示半径 ——\n"
+        << "                 NaCl 里 Na⁺ 102 pm 与 Cl⁻ 181 pm 之比就是这个功能的主题。\n"
+        << "                 例: --dump-crystal nacl   --dump-crystal nacl 2\n\n"
         << "  --dump-orbital [形状]  打印轨道网格的自检结果与 ASCII 剖面。\n"
         << "                 形状可取 s / px / py / pz /\n"
         << "                          dxy / dyz / dxz / dx2y2 / dz2，省略则九个全打。\n"
@@ -92,6 +102,7 @@ void printHelp()
         << "  A            显示 / 隐藏 3D 原子模型（核 + 电子壳层）\n"
         << "  N            显示 / 隐藏原子模型里的核子\n"
         << "  E            显示 / 隐藏原子模型里的电子壳层\n"
+        << "  I            显示 / 隐藏离子晶体（与原子模型互斥）\n"
         << "  Ctrl+O       打开分子文件\n"
         << "  + / -        当前原子的电荷 +1 / -1（0 → Fe2+ → Fe3+ …）\n"
         << "  Esc          取消选择；没有选中时退出\n";
@@ -157,7 +168,9 @@ int runDumpCloud(int n, orbital::ShapeKind kind, bool spec,
     return 0;
 }
 
-// 「可选电荷」的解析：只有下一个词确实能读成整数时才吃掉它。
+// 「可选整数」的解析：只有下一个词确实能读成整数时才吃掉它。
+// 第 23 天叫 takeOptionalCharge（电荷），第 25 天 --dump-crystal 的复制次数
+// 要的是同一套逻辑，于是改名 —— 名字说的是它做的事，不是某个调用点的语义。
 //
 // 为什么要有这条规则：可选参数在命令行里天生有歧义 —— 下一个词也可能是
 // 分子文件路径。`--dump-shells Fe methane.mol` 必须把 methane.mol 留给后面，
@@ -166,7 +179,7 @@ int runDumpCloud(int n, orbital::ShapeKind kind, bool spec,
 // 电荷是带符号的（O -2），所以首字符除了数字还允许 '+' / '-'。
 // 形如 "+x"、"2.5" 这种「看起来想写电荷」的，标记为 bad 而不是默默忽略：
 // 用户显然是想写电荷，静默丢弃会让他以为程序算错了。
-bool takeOptionalCharge(int argc, char** argv, int& i, int& charge, bool& bad)
+bool takeOptionalInt(int argc, char** argv, int& i, int& value, bool& bad)
 {
     if (i + 1 >= argc) return false;
 
@@ -181,7 +194,7 @@ bool takeOptionalCharge(int argc, char** argv, int& i, int& charge, bool& bad)
     std::size_t used = 0;
     try
     {
-        charge = std::stoi(next, &used);
+        value = std::stoi(next, &used);
     }
     catch (const std::exception&)
     {
@@ -230,6 +243,13 @@ Options parse(int argc, char** argv)
     std::string dumpAtomSymbol;
     int         dumpAtomCharge = 0;
     bool        dumpAtomBadCharge = false;
+
+    // --dump-crystal <晶体名> [复制次数]（第 25 天）
+    std::string dumpCrystalName;
+    // -1 = 命令行没给，用晶体文件里的默认值。
+    // 不用 0 当哨兵：0 是用户可能真的敲出来的值，那时应该报错而不是悄悄用默认值。
+    int         dumpCrystalRepeat    = -1;
+    bool        dumpCrystalBadRepeat = false;
 
     for (int i = 1; i < argc; ++i)
     {
@@ -296,7 +316,7 @@ Options parse(int argc, char** argv)
                 return opt;
             }
             dumpShellsSymbol = argv[++i];
-            takeOptionalCharge(argc, argv, i, dumpShellsCharge, dumpShellsBadCharge);
+            takeOptionalInt(argc, argv, i, dumpShellsCharge, dumpShellsBadCharge);
             continue;
         }
 
@@ -312,7 +332,25 @@ Options parse(int argc, char** argv)
                 return opt;
             }
             dumpAtomSymbol = argv[++i];
-            takeOptionalCharge(argc, argv, i, dumpAtomCharge, dumpAtomBadCharge);
+            takeOptionalInt(argc, argv, i, dumpAtomCharge, dumpAtomBadCharge);
+            continue;
+        }
+
+        // --dump-crystal <晶体名> [复制次数]（第 25 天）
+        // 晶体名是必填的，复制次数可选 —— 晶体名不会是纯数字，所以
+        // 「下一个词能读成整数」就能无歧义地判定要不要吃掉它。
+        if (arg == "--dump-crystal")
+        {
+            if (i + 1 >= argc)
+            {
+                std::cerr << "[错误] --dump-crystal 后面要跟晶体名，例如: --dump-crystal nacl\n"
+                          << "       可选第二个参数是复制次数 1..3: --dump-crystal nacl 2\n";
+                opt.exitNow  = true;
+                opt.exitCode = -1;
+                return opt;
+            }
+            dumpCrystalName = argv[++i];
+            takeOptionalInt(argc, argv, i, dumpCrystalRepeat, dumpCrystalBadRepeat);
             continue;
         }
 
@@ -387,6 +425,14 @@ Options parse(int argc, char** argv)
             std::cout << "  |  示例 O: " << oxygen->configString();
         std::cout << std::endl;
     }
+
+    // ---------- 晶体数据库（第 25 天）----------
+    // 和元素库一样，在 GLFW 之前加载：--dump-crystal 是纯数据/纯几何验证。
+    // 失败不致命：分子查看器照常运行，只是晶体面板与 --dump-crystal 不可用。
+    std::string crystalError;
+    const bool  crystalOk = scene::loadCrystalDatabase(&crystalError);
+    if (!crystalOk)
+        std::cerr << "[错误] 晶体数据库加载失败: " << crystalError << "\n";
 
     // ---------- --dump ----------
     if (!dumpSymbol.empty())
@@ -521,6 +567,67 @@ Options parse(int argc, char** argv)
         params.outerRadius = 1.0f;
 
         std::cout << scene::describeAtomScene(*element, dumpAtomCharge, params);
+        opt.exitCode = 0;
+        return opt;
+    }
+
+    // ---------- --dump-crystal ----------
+    // 第 25 天：晶体在窗口里画得对不对，最终只能靠肉眼；但「几个球、离多远、
+    // 配位数几」是纯几何，可以逐字核对。这份输出就是那三个问题的答案：
+    //   nacl  → 8 个离子、Na-Cl 282 pm、配位数 6（不是胞内可见的 3）
+    if (!dumpCrystalName.empty())
+    {
+        opt.exitNow = true;
+        if (!dbOk) { opt.exitCode = -1; return opt; }
+        if (!crystalOk) { opt.exitCode = -1; return opt; }
+
+        if (dumpCrystalBadRepeat)
+        {
+            std::cerr << "[错误] 复制次数要写成整数，例如: --dump-crystal nacl 2\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        const data::Crystal* crystal = g_crystals.find(dumpCrystalName);
+        if (crystal == nullptr)
+        {
+            std::cerr << "[错误] 没有叫这个的晶体: " << dumpCrystalName << "\n";
+            std::cerr << "       当前可用: ";
+            for (const data::Crystal& c : g_crystals.crystals())
+                std::cerr << c.name << ' ';
+            std::cerr << "\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        // 没给（-1）才用晶体文件里的默认值；给了就按给的校验
+        const int repeat = (dumpCrystalRepeat < 0) ? crystal->repeat
+                                                   : dumpCrystalRepeat;
+        if (repeat < 1 || repeat > 3)
+        {
+            std::cerr << "[错误] 复制次数只能取 1..3（现在是 " << repeat
+                      << "）；3×3×3 = 216 个球，再多就该等第 28 天的晶体库了\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        // 元素符号是否存在要在建场景之前查：数据文件里写错一个符号，
+        // 报错必须指到 sites[k]，而不是画面上少一颗球。
+        std::string speciesError;
+        if (!scene::validateCrystalSpecies(*crystal, g_elements, &speciesError))
+        {
+            std::cerr << "[错误] " << crystal->name << ": " << speciesError << "\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        // targetRadius = 1：和 --dump-atom3d 一样，所有长度以「包围半径」为单位，
+        // 输出因此与当前加载了哪个分子无关，可以逐字比对。
+        scene::IonicSceneParams params;
+        params.targetRadius = 1.0f;
+        params.repeat       = repeat;
+
+        std::cout << scene::describeIonicScene(*crystal, g_elements, params);
         opt.exitCode = 0;
         return opt;
     }

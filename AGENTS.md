@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Atomotheca（原子典）是一个用 C++17 + OpenGL 3.3 手写的分子与原子结构 3D 可视化程序。
-面向使用者的文档在 [README.md](README.md)，每日开发记录在 [devlog/](devlog/)。
+面向使用者的文档在 [README.md](README.md)；开发计划与规则在 [devlog/](devlog/)（`generalplan.md` / `milestone.md` / `dailyplan.md` / `backlog.md`，留在 main）；每日实现原理 `principles/`、截图 `screenshots/` 与发布说明 `releasenotes/` 在 GitHub 的 [devlog 分支](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/tree/devlog)（本地 worktree：`../molecule-viewer-devlog`）。
 本文件只放「代理干活需要、但不该塞进 README」的东西：构建命令、验证方式、架构约束、已知坑。
 
 ## 项目概览
@@ -137,7 +137,7 @@ ctest --test-dir build --output-on-failure   # 期望 2/2 passed：element_data 
   别写成 `grep -rl glad src/`：注释里的「不 include <glad>」也会被命中。
 - 改渲染、UI、交互：编译通过不足以证明正确，必须真的看一眼画面。
 - **按用户 2026-12-19 要求：开发过程中不要自动启动 GUI 截图**（会打扰用户）。
-  界面/交互改动把**预期结果**写进当日使用说明并在最终回复里说明，由用户自己启动查看；
+  界面/交互改动把**预期结果**写进当日原理文档（`principles/dayNN-主题.md`）并在最终回复里说明，由用户自己启动查看；
   数据层用 `--dump*` + `ctest` 验证。只有用户明确要求「截个图看看」时才启动窗口。
 - 沙箱有 GPU（2026-12-13 实测：`DISPLAY=:0`、`/dev/dri/card0`、`GLFW` 拿到 `OpenGL 3.3.0 NVIDIA 615.71.09 / GeForce GTX 1650`）。
   真要截图时：`./build/molecule_viewer &` → `WID=$(xwininfo -root -tree | grep -i atomotheca | awk '{print $1}')`
@@ -154,7 +154,7 @@ ctest --test-dir build --output-on-failure   # 期望 2/2 passed：element_data 
 - **现状（2026-12-19）**：已用 Emscripten 3.1.69（`emcmake` + build）编出四件产物，0 告警；
   在无头 Chromium（WebGL2 / SwiftShader）里实测：控制台 `Molecule Viewer v0.3.2 (WebAssembly)`、
   `OpenGL ES 3.0 (WebGL 2.0)`、`Loaded: methane.mol`，面板/周期表/球棍渲染与 `L`/`P`/`A` 交互正常。
-  证据与命令见 [devlog/wasm-编译支持/](devlog/wasm-编译支持/)。
+  原理与验证命令见 devlog 分支 `principles/day27-wasm编译实现原理.md`（原使用说明已移除）。
 - 能跑的是**内置示例分子与全部可视化**；本地文件对话框 / 拖拽在 Web 上仍不可用
   （`file_dialog.h` 直接报错，`drop_callback` 已 `#ifndef __EMSCRIPTEN__`），也没有触控与小屏布局。
   完整网页版按 [devlog/backlog.md](devlog/backlog.md) 顺延到 **UI 重做（D43–D49）之后**；具体日期待重新排期。
@@ -253,7 +253,8 @@ tests/             第 27 天：CTest 数据层单测（check.h / test_element.c
 
 assets/            示例分子 .mol / .pdb，以及 data/elements.json（36 个元素）、
                    data/crystals/{index,nacl}.json、data/transitions.json（7 条示意谱线）
-devlog/dayNN-主题/  每日交付文档（md 进 git，zip 不进）；devlog/wasm-编译支持/ 为 D27 补记
+devlog/            开发计划与规则（generalplan / milestone / dailyplan / backlog，留在 main）
+                   每日原理/截图/发布说明在独立 `devlog` 分支（principles/、screenshots/、releasenotes/；本地 worktree ../molecule-viewer-devlog）
 web/shell.html     Web 页面外壳（整页 canvas + 加载遮罩，替换 Emscripten 默认模板）
 .github/workflows/ build.yml（桌面两平台发布：Linux + Windows MSVC，用户维护）+ web.yml（WebAssembly artifact 验证）
 external/          glad、json、glm 随仓库；imgui、glfw 由使用者 clone
@@ -297,14 +298,14 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 
 - **一次只推进一天**。用户说「开始第 N 天」时，只输出第 N 天，不要顺手把后面几天写了。
 - 每天的输出固定六段：今日目标 / 核心概念 / 架构建议 / 代码实现（改现有文件要给修改前后对比）/ 编译与验证 / 排错清单。
-- 每天收尾产出五样：
-  - `devlog/dayNN-主题/使用说明-第N天-xxx.md`（怎么用 + 逐文件「改了什么/为什么改/影响哪些行为」+ 可直接复制的 Git commit 建议）
-  - `devlog/dayNN-主题/第N天实现功能原理.md`（面向零基础的原理推导）
-  - `devlog/dayNN-主题/releasenote.md`（front matter 写 `version` / `day` / `title`，正文即发布说明；CI 打 tag 时直接拿它当 Release 正文）
-  - 在「使用说明」最后一节写「今日功能的变化与修改」：用户视角的能力增量、行为变化、命令行变化、本版不支持什么
-  - 一份 zip（代码按原路径打包，不提交 git）
-- README 默认只给 `README-建议修改版.md`，不直接覆盖；用户明确要求「直接改 README」时才覆盖。
-- 收尾更新 `devlog/README.md` 的索引表和本文的进度表。
+- 每天收尾产出四样（写在 **`devlog` 分支**的 worktree `../molecule-viewer-devlog/`；没有就先 `git worktree add ../molecule-viewer-devlog devlog`）：
+  - `principles/dayNN-主题.md`（面向零基础的原理推导 + 逐文件「改了什么/为什么改/影响哪些行为」+ 可直接复制的 Git commit 建议 + 用户视角的「今日功能的变化与修改」：能力增量、行为变化、命令行变化、本版不支持什么）
+  - `releasenotes/dayNN-主题.md`（front matter 写 `version` / `day` / `title`，正文即发布说明；CI 打 tag 时直接拿它当 Release 正文）
+  - 截图（如有）放 `screenshots/dayNN-描述.png`
+  - 一份 zip（代码按原路径打包，不提交 git）；「使用说明」已取消，不再单独写
+- README 默认只给建议（写在回复或原理文档里），不直接覆盖；用户明确要求「直接改 README」时才覆盖。
+- 收尾更新 `devlog` 分支根目录 `README.md` 的索引表和本文的进度表；四份计划文档（`devlog/generalplan.md` 等）仍在 main，改计划直接改 main 的 `devlog/`。
+- **日志与计划分属两个分支**：`main` 只留代码、README/AGENTS 与四份计划；`devlog` 分支根目录只留 `README.md`、`.gitignore` 和 `principles/`、`screenshots/`、`releasenotes/` 三个文件夹（保留历史）。`devlog` 分支改完在 worktree 里 commit 并 `git push origin devlog`；打 `v*` tag 前必须先推。`main` 的 `.gitignore` 已忽略 `devlog/*.zip`，不要把日志目录再提交回 main。
 
 ## 当前进度
 
@@ -325,9 +326,9 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 23 | `AtomState` 收拢（z / charge / view 唯一来源）+ 2D 玻尔视图 + `electronsByShell()` 统一聚合 + `V` / `+` / `-` + `--dump-shells` | 完成，已发 `v0.3.1`；2D 画面已真机截图验证 |
 | Day 24 | 3D 原子核 + 电子壳层（`data/nucleus_layout`、`scene/atom_scene`、实例化球着色器、壳层两趟透明排序、`A` / `N` / `E`、键位表、`--dump-atom3d`） | 完成，已发 `v0.3.1`（D22–D24 合成一次 Release）；真机截图验证 |
 | Day 25 | 离子晶体（`data/crystal` + `crystal_loader`、`scene/ionic_scene`、`crystals/nacl.json`、`I` 键与原子模型互斥、`--dump-crystal`） | 完成，随 `v0.3.2` 发布（D27 收口）；真机截图 + 负向验证 |
-| Day 26 | 电子跃迁示意（`orbital/element` Rydberg/查表 + 色带 + `excitationTargets`、`app/excitation` 三相位状态机、`transitions.json`、能级图可点击虚拟目标 + 吸收/发射箭头、2D 跳层、3D 壳层闪光、`--dump-transition`、全部控制台输出改英文 ASCII） | 完成，随 `v0.3.2` 发布（D27 收口）；数据层/编译已验，按用户要求未截屏，GUI 预期结果见当日使用说明 |
-| Day 27 | 阶段 A 收口：`app/window.*` + `render::drawScene/printContextInfo` + `scene::printMoleculeSummary`、`main.cpp` 412→244 行、`tests/`（CTest 2 组 915 断言）、`CMakeLists` 版本 `0.3.2`、D25/D26 回填 `0.3.2`、阶段总览 `devlog/day22-27-原子与离子/` | 完成，**`v0.3.2`**（待用户打 tag）；全新目录 0 warning、ctest 2/2、25 条命令逐字回归（除版本号 2 处） |
-| D27 补记 | WebAssembly 构建打通：`emcmake` 真编过（Emscripten 3.1.69，0 告警）、`web/shell.html`、`.github/workflows/web.yml`、无头 Chromium 实测可运行与交互；**并入 `v0.3.2`**（未另起版本，`build.yml` 未改） | 完成，见 [devlog/wasm-编译支持/](devlog/wasm-编译支持/) |
+| Day 26 | 电子跃迁示意（`orbital/element` Rydberg/查表 + 色带 + `excitationTargets`、`app/excitation` 三相位状态机、`transitions.json`、能级图可点击虚拟目标 + 吸收/发射箭头、2D 跳层、3D 壳层闪光、`--dump-transition`、全部控制台输出改英文 ASCII） | 完成，随 `v0.3.2` 发布（D27 收口）；数据层/编译已验，按用户要求未截屏，GUI 预期结果见当日原理文档 |
+| Day 27 | 阶段 A 收口：`app/window.*` + `render::drawScene/printContextInfo` + `scene::printMoleculeSummary`、`main.cpp` 412→244 行、`tests/`（CTest 2 组 915 断言）、`CMakeLists` 版本 `0.3.2`、D25/D26 回填 `0.3.2`、阶段总览在 devlog 分支 `principles/day22-27-阶段A总览.md` | 完成，**`v0.3.2`**（待用户打 tag）；全新目录 0 warning、ctest 2/2、25 条命令逐字回归（除版本号 2 处） |
+| D27 补记 | WebAssembly 构建打通：`emcmake` 真编过（Emscripten 3.1.69，0 告警）、`web/shell.html`、`.github/workflows/web.yml`、无头 Chromium 实测可运行与交互；**并入 `v0.3.2`**（未另起版本，`build.yml` 未改） | 完成，说明见 devlog 分支 `principles/day27-wasm编译实现原理.md` |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
@@ -422,7 +423,7 @@ Web、晶体迭代、分子编辑器、f 轨道形状与 `1.0.0` 都在 [devlog/
 | 按 `V` 之后 2D 窗口没出现 | `g_atom.view` 改了但 `main` 里没画 | 调用点在 `renderFrame` 的周期表之后，`if (g_atom.view == app::ViewMode::Atom2D)`；窗口首次定位靠 `ImGuiCond_FirstUseEver`（`io.IniFilename = nullptr`，所以每次启动都回到右下角） |
 | 面板上出现 `??? methane.mol?5 ????` | UI 里有中文字面量，ImGui 默认字体只有 ASCII | 用户可见的字符串一律英文；中文只进注释、`std::cout`、`std::cerr` |
 | 2D 视图第一层贴在核上、圆看不见 | `shellRadius(1)` 取了 `rNuc` | 内层起点应为 `rNuc × 1.7`（第 23 天截图发现过一次） |
-| 3D 原子模型变成一颗实心金球 | 壳层写了深度（`glDepthMask(GL_TRUE)` 或忘了 `GL_FALSE`） | 透明批次一律 `glDepthMask(GL_FALSE)`，结尾还原 `GL_TRUE`；`devlog/day24-*/截图-负向验证-壳层写深度.png` 是这条的对照图 |
+| 3D 原子模型变成一颗实心金球 | 壳层写了深度（`glDepthMask(GL_TRUE)` 或忘了 `GL_FALSE`） | 透明批次一律 `glDepthMask(GL_FALSE)`，结尾还原 `GL_TRUE`；devlog 分支 `screenshots/day24-负向验证-壳层写深度.png` 是这条的对照图 |
 | 壳层层次反转（最外层最不透明） | 每层「背面 + 正面」连着画完 | 两趟：`GL_FRONT` 从外到内画背面，再 `GL_BACK` 从内到外画正面 |
 | 原子整颗灰蒙蒙、核看不见 | 壳层 `baseAlpha` 太大：每像素最多叠 8 个面，`1−(1−α)^8` | α = 0.04 + `rimStrength` 0.45；轨道外壳仍 0.55 |
 | 核子是「一半红一半灰」或数量差 1 | 质子分配按次序取，或中子数从原子量四舍五入 | 用 `mixBits()` 哈希排序取前 `protons` 个；中子数只读 `neutronCount` |
@@ -471,8 +472,8 @@ Web、晶体迭代、分子编辑器、f 轨道形状与 `1.0.0` 都在 [devlog/
 - 本项目没有 PR 流程，改动直接进 `main`；但提交前要告诉用户改了哪些文件、验证到什么程度。
 - 发版靠 tag：push `v*` tag 会自动两平台（Linux + Windows MSVC）编译并创建 Release。tag 由用户打（或用户明确授权我打建议命令），我不自行 `git tag` / `git push`。
 - tag 只在「当天文档写完 + 编译零告警 + 用户确认功能」之后打；版本号唯一来源是 `CMakeLists.txt` 的 `project(VERSION x.y.z)`（经 `APP_VERSION` 打印），tag 名必须与它一致，别用天数当版本号（`0.14.0` + `v0.2.0` 这种自相矛盾的事不要再出现）。
-- **发版四步（收口日与提前发版都照走）**：① `git tag --sort=-v:refname | head -5` 取「下一个未用号」；② 改 `CMakeLists.txt` 的 `VERSION`；③ 把这次 Release 覆盖的**所有天**的 `releasenote.md` 的 `version` 从 `pending` 回填成该号；④ 重建零告警 + 跑回归 + 给用户 commit / `git tag -f` / `push` 命令。
-- **Release 正文来自 `devlog/dayNN-*/releasenote.md`**：CI 取 tag 名去掉 `v` 的版本号，把所有 `version:` 相同的文件按天拼成一篇；一篇都没匹配到才退回 `generate_release_notes`。所以 `releasenote.md` 必须在打 tag **之前**提交，且 `version` 不能写错。
+- **发版五步（收口日与提前发版都照走）**：① `git tag --sort=-v:refname | head -5` 取「下一个未用号」；② 改 `CMakeLists.txt` 的 `VERSION`；③ 在 `devlog` 分支 worktree（`../molecule-viewer-devlog`）里把这次 Release 覆盖的**所有天**的 `releasenotes/dayNN-主题.md` 的 `version` 从 `pending` 回填成该号，commit 并 `git push origin devlog`；④ 重建零告警 + 跑回归 + 给用户 commit / `git tag -f` / `push` 命令；⑤ 确认 `origin/devlog` 已推送后再打 tag。
+- **Release 正文来自 `devlog` 分支的 `releasenotes/dayNN-主题.md`**：CI 在 tag 时额外把 `devlog` 分支检出到 `devlog-src`，取 tag 名去掉 `v` 的版本号，把所有 `version:` 相同的文件按 `dayNN` 文件名顺序拼成一篇；一篇都没匹配到才退回 `generate_release_notes`。所以发布说明必须在打 tag **之前**提交并 push 到 `origin/devlog`，且 `version` 不能写错。`build.yml` 的 release job 里已增加 `检出 devlog 分支（发布说明）` 步骤，`find` 路径为 `devlog-src/releasenotes`。
 - `.github/workflows/build.yml` 归用户维护：只有用户明确要求时才改，改完要把「为什么这样改、怎么本地验证」写进当天文档；CI 挂了先报告根因，不要顺手重写整个 workflow。
 
 ## 与用户协作

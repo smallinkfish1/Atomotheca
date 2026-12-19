@@ -8,6 +8,7 @@
 >
 > 2026-12-19 整理：取代已弃用的 `plan1.md` / `plan2.md` / `plan3.md`（旧版本保存在 git 历史里）。
 > **计划跟着代码走**：计划里出现的任何「某文件 N 行」「某能力已完成」都必须先用命令复核再写。
+> **分支约定（2026-12-19）**：代码与这四份计划文档留在 `main`（本文件的 `devlog/` 目录）；每日原理 `principles/`、截图 `screenshots/` 与发布说明 `releasenotes/` 在独立 `devlog` 分支（根目录只留这 3 个文件夹 + `README.md`；本地 worktree：`../molecule-viewer-devlog`；「使用说明」已取消）。
 
 ---
 
@@ -53,7 +54,7 @@ Web、晶体迭代、分子编辑器顺延到 D50+ 重新排期。
 | 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1207 行、`cli.cpp` 861 行、`app/window.cpp` 124 行 |
 | 工具链 | Linux GNU 14.2.0，桌面 `build/` 0 告警；Emscripten 3.1.69 可编译（沙箱经 `~/.cache/mv-scripts/with_em.sh`） |
 | CI | 桌面 **Linux + Windows MSVC 两平台**（`.github/workflows/build.yml`；`windows-mingw` job 已于 2026-12-19 移除）；Web 走独立 `web.yml`（冻结中） |
-| 未提交 | Web 相关改动（`web/`、`web.yml`、CMake/AGENTS/input 的 Web 段落、`wasm-编译支持/`）+ `README.md` 既有改动；**冻结，D50+ 再处理** |
+| 未提交 | Web 相关改动（`web/`、`web.yml`、CMake/AGENTS/input 的 Web 段落）+ `README.md` 既有改动；**冻结，D50+ 再处理**（wasm 原理文档已收进 devlog 分支） |
 
 **必须保持不减的既有能力**（本轮迁移的回归底线）：
 2D 玻尔视图 / 3D 原子核（需要 `neutronCount`、`cpkColor`）、NaCl 离子晶体与离子半径（`commonIons[].radiusPm`）、
@@ -361,7 +362,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 |---|---|---|
 | 数据层 | 不依赖 OpenGL 的独立测试程序 + 断言（CTest） | 改 `chemistry/` / `data/` / `orbital/element` / molfile |
 | 场景层 | 纯函数输出比对（`--dump*` 的实例/球/壳层数量、坐标） | 改 `scene/*` 或数据 |
-| 渲染层 | 窗口画面由用户自查（**不自动启动 GUI 截图**）；预期结果写进当日使用说明 | 改渲染状态、着色器、UI |
+| 渲染层 | 窗口画面由用户自查（**不自动启动 GUI 截图**）；预期结果写进当日原理文档 | 改渲染状态、着色器、UI |
 
 ### 每日收工前检查
 
@@ -376,8 +377,8 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 8. 新增 GL 调用不在 Web 黑名单（`glPolygonMode`、`glLineWidth(>1)` 等），详见 [backlog.md](backlog.md)「Web 差异清单」。
 9. 编译 0 告警（`cmake --build build -j$(nproc)`）；推送后看 CI 两平台是否绿。
 
-> Web / wasm 编译验证随 Web 一起冻结到 UI 重做后；D27 已实测通过，细节见
-> [devlog/wasm-编译支持/](wasm-编译支持/) 与 [backlog.md](backlog.md)。
+> Web / wasm 编译验证随 Web 一起冻结到 UI 重做后；D27 已实测通过，原理见 devlog 分支
+> `principles/day27-wasm编译实现原理.md`，差异清单见 [backlog.md](backlog.md)。
 
 ### 验证矩阵（单测必须覆盖，排布式用 ASCII）
 
@@ -497,13 +498,13 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 操作层硬要求：
 
 - 发版前先 `git tag --sort=-v:refname | head -5` 核对下一个未用号；**已发过的号不能回收**。
-- `CMakeLists.txt` 的 `project(VERSION x.y.z)`、**tag 名**、当天/覆盖各天 `releasenote.md` 的 `version` 三者必须一致；
+- `CMakeLists.txt` 的 `project(VERSION x.y.z)`、**tag 名**、当天/覆盖各天 `releasenotes/dayNN-主题.md` 的 `version` 三者必须一致；
   tag 前缀 `v`（桌面）或 `web-v`（Web 线）。
-- 一次 Release 覆盖多天时，这些天的 `releasenote.md` 全填**同一个**版本号，CI 按天拼成一篇。
+- 一次 Release 覆盖多天时，这些天的 `releasenotes/dayNN-主题.md` 全填**同一个**版本号，CI 按 `dayNN` 文件名顺序拼成一篇。
 - 跨阶段的功能日（不打算发版的日子）仍填 `version: pending`，避免被下一个 tag 一次吸进去。
 - **版本号唯一来源是 `CMakeLists.txt` 的 `project(VERSION x.y.z)`**（经 `APP_VERSION` 打印），
   绝不拿天数当版本号（历史坑：`0.14.0` 配 `v0.2.0`）。
-- 门槛不降：CI 两平台绿、本地编译零告警、GUI 预期结果写清、文档与 `releasenote.md` 已提交（且在打 tag 之前）。
+- 门槛不降：CI 两平台绿、本地编译零告警、GUI 预期结果写清、文档与 `releasenotes/dayNN-主题.md` 已提交（且在打 tag 之前）。
 - **不代用户执行 `git commit` / `git tag` / `git push`**，只给命令；`build.yml` 归用户维护，只有用户明确要求才改，
   改完说明改了哪几行与本地验证法。
 
@@ -512,7 +513,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 | 触发 | workflow | 产物 | 是否发 Release |
 |---|---|---|---|
 | push `main` | `build.yml` | Linux + Windows MSVC 两个桌面包 | 否，只编译验证 |
-| tag `v*` | `build.yml` | 同上 | **是**，正文来自 `releasenote.md` |
+| tag `v*` | `build.yml` | 同上 | **是**，正文来自 `releasenotes/dayNN-主题.md` |
 | push `main` / `workflow_dispatch` | `web.yml`（冻结中，D27 已建） | `molecule_viewer.{html,js,wasm,data}` 上传 artifact | 否，只验还能编过 |
 | tag `web-v*` | `web.yml`（顺延） | wasm zip | 独立 Release（顺延） |
 
@@ -526,26 +527,27 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 | 项 | 内容 |
 |---|---|
 | 代码 | 按原路径给全，改动的文件给「修改前 / 修改后」关键对比 |
-| 文档 | `devlog/dayNN-<主题>/`：`使用说明-第N天-xxx.md`、`第N天实现功能原理.md`、`releasenote.md` |
+| 文档 | 写在 **`devlog` 分支**（本地 worktree `../molecule-viewer-devlog`）：`principles/dayNN-<主题>.md`（原理 + commit 建议）、`releasenotes/dayNN-<主题>.md`、`screenshots/dayNN-<描述>.png`；本目录四份计划文件留在 main；「使用说明」已取消 |
 | 包 | `molecule-viewer-dayNN.zip`（已被 `.gitignore`；不提交） |
-| 提交 | 可复制的 commit message；代码与文档分提交（`feat(...)` / `docs(devlog): ...`） |
+| 提交 | 可复制的 commit message；代码进 main、文档进 devlog 分支，两边分开提交（`feat(...)` / `docs(devlog): ...`） |
 | 验证 | 明确写「跑过什么、没跑什么」，不把推测写成已验证 |
 
-- 使用说明最后一节固定「今日功能的变化与修改」，附一段可直接粘贴的 Release 正文；GUI 视觉项写「预期结果」由用户自查。
-- **`releasenote.md` 每天写**：front matter `version` / `day` / `title`；正文用 `## 新增 / ## 改进 / ## 修复 / ## 已知限制`；
+- 原理文档 `principles/dayNN-主题.md` 末尾写「今日功能的变化与修改」（用户视角的能力增量、行为变化、命令行变化、本版不支持什么）与可复制的 commit 建议；GUI 视觉项写「预期结果」由用户自查。
+- **`releasenotes/dayNN-主题.md` 每天写**：front matter `version` / `day` / `title`；正文用 `## 新增 / ## 改进 / ## 修复 / ## 已知限制`；
   非发版日 `version: pending`；收口日把上次发版后全部天数的 `version` 统一回填成目标版本号。
-- 提交粒度：每天至少一条 `feat(chemistry): ...` / `feat(ui): ...`，文档单独 `docs(devlog): ...`；
-  收口日一条 `refactor(...)`；tag 打在发版日最后一个 commit 上，且该 commit 必须包含当天 `releasenote.md`。
+- 提交粒度：每天至少一条 `feat(chemistry): ...` / `feat(ui): ...` 在 main；文档单独一条 `docs(devlog): ...` 在 `devlog` 分支；
+  收口日一条 `refactor(...)`；tag 打在 main 发版日最后一个 commit 上，且**该 commit 对应的版本说明必须已提交并 push 到 `origin/devlog`**（CI 打 tag 时从 `devlog` 分支读 `releasenotes/*.md`）。
 - 不自动启动可见 GUI 截图（会打扰用户）；需要无头验证时只能无可见窗口。
 
 ### 工作树冻结项（D28–D49 不提交、不修改）
 
 截至 2026-12-19，工作树里除了计划文档与 `build.yml` 改动之外，还有：
 
-- **Web 改动（冻结）**：`web/`、`.github/workflows/web.yml`、`devlog/wasm-编译支持/`、
+- **Web 改动（冻结）**：`web/`、`.github/workflows/web.yml`、
   `CMakeLists.txt` 的 Web 段落、`AGENTS.md` 的 Web 段落、`src/app/input.cpp` 的 Web 微调；
   备份在 `~/.cache/mv-scripts/web-backup-20261219/`。
 - **`README.md` 既有未提交改动**（非本轮代码，由用户决定何时提交）。
+- **日志与计划分属两个分支（2026-12-19）**：`devlog` 分支根目录只留 `README.md`、`.gitignore` 与 `principles/`（实现原理）、`screenshots/`（截图）、`releasenotes/`（发布说明，CI 读作 Release 正文）；使用说明已取消，旧日志在 git 历史里可查。本地 `git worktree add ../molecule-viewer-devlog devlog` 维护，改完 commit 并 `git push origin devlog`；main 的 `devlog/` 只保留四份计划文档。打 `v*` tag 前必须确认 `origin/devlog` 已包含该版本的发布说明。
 - 每天收尾只 `git add` 当天涉及的文件，**禁止 `git add -A`**；`build-web/`、`molecule-viewer-web.zip`、`devlog/*.zip` 已被 gitignore。
 - D49 收口后再解冻 Web 改动，按 [backlog.md](backlog.md) 重新排期。
 

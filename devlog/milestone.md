@@ -7,6 +7,7 @@
 > - [backlog.md](backlog.md) —— D50+ 顺延事项（Web / 晶体迭代 / 分子编辑器 / 1.0.0）
 >
 > 2026-12-19 整理：取代已弃用的 `plan1.md` / `plan2.md` / `plan3.md`（旧版本保存在 git 历史里）。
+> 本目录的四个计划文件留在 `main`；每日原理 `principles/`、截图 `screenshots/`、发布说明 `releasenotes/` 在独立 `devlog` 分支（本地 worktree `../molecule-viewer-devlog`；「使用说明」已取消）。
 
 ---
 
@@ -42,7 +43,7 @@
 - 交付：元素数据 14 字段（36 元素 H–Kr、43 条离子记录）、`AtomState` 单一来源、2D 玻尔视图、3D 原子核与壳层、
   NaCl 离子晶体、电子跃迁示意（能级图点击激发 + 2D 跳层 + 3D 闪光）、`app/window.*` 抽离、`main.cpp` 412→246 行、
   `tests/` 首次进 CTest（2 组 915 断言）。
-- 版本：`v0.3.1`（D24 提前）、`v0.3.2`（D27 收口；D25–D27 三份 `releasenote.md` 同填 `0.3.2`）。
+- 版本：`v0.3.1`（D24 提前）、`v0.3.2`（D27 收口；D25–D27 三份发布说明同填 `0.3.2`）。
 - 后续补记（2026-12-19）：Emscripten 3.1.69 实际编过 wasm 并无头 Chromium 实测可运行；改动冻结未提交。
 
 ### 阶段 B：化学规则引擎与 118 元素数据（D28–D33，收口 `0.4.0`）
@@ -53,7 +54,7 @@
 - **关键交付**：`src/chemistry/{orbital_state.h, element_database.*, aufbau_order.*, electron_config.*, transition.*}`、
   `assets/data/elements.json`（v2 schema，118 条 + `exceptions`）、`docs/data-sources.md`、`.dev/build_elements.py`、
   `tests/test_chemistry.cpp`；旧 `orbital/element.*` 与临时 `elements.v2.json` / `--dump-element` 清理完毕。
-- **文档目录**：`devlog/day28-33-化学引擎/`（阶段总览 + 逐日文档 + `releasenote.md` 全填 `0.4.0`）。
+- **文档目录**（devlog 分支）：阶段总览 `principles/day28-33-化学引擎.md` + 逐日 `principles/day28-*.md` ~ `day33-*.md`；`releasenotes/day28-*.md` ~ `day33-*.md` 全填 `0.4.0`；截图放 `screenshots/`。
 
 ### 阶段 C：周期表补全与元素详情 / 离子（D34–D38，收口 `0.5.0`）
 
@@ -62,7 +63,7 @@
   热路径不再每帧重算（缓存命中、指针稳定）。
 - **关键交付**：`ui/periodic_table.*` 118 格布局 + 详情 + 氧化态按钮（由 `common_oxidation_states` 生成）、
   `chemistry/electron_config.*` 离子排布与 `getCachedByZ`、`--dump-table` 新基线。
-- **文档目录**：`devlog/day34-38-周期表补全/`。
+- **文档目录**（devlog 分支）：阶段总览 `principles/day34-38-周期表补全.md` + 逐日 `principles/day34-*.md` ~ `day38-*.md`；`releasenotes/day34-*.md` ~ `day38-*.md`。
 
 ### 阶段 D：能级图与轨道面板接入新引擎（D39–D42，收口 `0.6.0`）
 
@@ -71,7 +72,7 @@
   全仓库只有一份洪特实现。
 - **关键交付**：`ui/energy_diagram.*` 改读 `chemistry::SubshellResult` 与 `rank` 排序、滚动定位 HOMO；
   `ui/orbital_panel.*` 亚层列表由引擎生成（选择状态在 `ui::OrbitalState`，不进 `AtomState`）。
-- **文档目录**：`devlog/day39-42-能级图与轨道接入/`。
+- **文档目录**（devlog 分支）：阶段总览 `principles/day39-42-能级图与轨道接入.md` + 逐日 `principles/day39-*.md` ~ `day42-*.md`；`releasenotes/day39-*.md` ~ `day42-*.md`。
 
 ### 阶段 E：UI 重做（D43–D49，收口 `0.7.0`）
 
@@ -88,7 +89,7 @@
 - **完成定义**：功能保全清单全部可达；1280×720 / 800×600 / 640×480 布局通过（预期结果 + 用户自查）；
   `main.cpp` ≤ 220 行；`grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/` 恰好 3 行；
   `ctest` 全绿；版本 `0.7.0`。
-- **文档目录**：`devlog/day43-49-UI重做/`。
+- **文档目录**（devlog 分支）：阶段总览 `principles/day43-49-UI重做.md` + 逐日 `principles/day43-*.md` ~ `day49-*.md`；`releasenotes/day43-*.md` ~ `day49-*.md`。
 
 ### 阶段 F+：顺延项（D50+，待重新排期）
 
@@ -104,17 +105,17 @@
 
 ## 阶段收口门槛（每个阶段的最后一天都逐条过）
 
-1. **功能与验收**：阶段完成定义逐条达到；新 GUI 视觉项把「预期结果」写进当日使用说明，由用户自查（**不自动启动 GUI 截图**）；
+1. **功能与验收**：阶段完成定义逐条达到；新 GUI 视觉项把「预期结果」写进当日原理文档，由用户自查（**不自动启动 GUI 截图**）；
    既有能力底线不回归（2D 玻尔 / 3D 原子核 / NaCl / D26 跃迁 / CPK / 所有 `--dump*`）。
 2. **构建与测试**：`cmake --build build -j$(nproc)` 零告警；`ctest --test-dir build --output-on-failure` 全绿；
    `grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/` 恰好 3 行；
    `chemistry/`、`data/`、`scene/`、`orbital/` 不 include glad / ImGui，`chemistry/` 不 include glm。
 3. **回归与清理**：既有 `--dump*` 命令逐字回归（功能日格式变化须在文档写明）；源码字符串字面量非 ASCII 扫描为 0（D26 规则）；
    阶段 §清理清单逐项通过（见 [generalplan.md](generalplan.md)「迁移与清理清单」）。
-4. **版本与文档**：`CMakeLists.txt` 升到阶段收口版本；本阶段所有天的 `releasenote.md` 回填同一版本号；
-   阶段总览 + 逐日文档写完；更新 [milestone.md](milestone.md) 进度快照与 `AGENTS.md` 当前进度；
-   写 README 建议修改版（不直接覆盖）。
-5. **提交与 CI**：`releasenote.md` 必须在打 tag 之前提交；push 后 CI（Linux + Windows MSVC 两平台）绿；
+4. **版本与文档**：`CMakeLists.txt` 升到阶段收口版本；本阶段所有天的 `releasenotes/dayNN-主题.md` 回填同一版本号；
+   阶段总览 + 逐日原理写完；更新 [milestone.md](milestone.md) 进度快照与 `AGENTS.md` 当前进度；
+   README 如有用户可见变化只给建议（不直接覆盖）。
+5. **提交与 CI**：发布说明 `releasenotes/dayNN-主题.md` 必须在打 tag 之前提交；push 后 CI（Linux + Windows MSVC 两平台）绿；
    tag 由用户打、`git push` 由用户执行。
 6. **行数预算**：`main.cpp` 246 行（D27 基线）——D33 不明显增长，D38 ≤ 246，D49 ≤ 220。
 
@@ -124,7 +125,7 @@
 
 | tag | 时间 | 内容 | 状态 |
 |---|---|---|---|
-| `v0.1.0` | Day 13 收尾 | 球棍/填充模型、文件解析、ImGui 面板、原子拾取（无 releasenote，正文自动生成） | 已发 |
+| `v0.1.0` | Day 13 收尾 | 球棍/填充模型、文件解析、ImGui 面板、原子拾取（当时无发布说明，正文自动生成） | 已发 |
 | `v0.2.0` | Day 18 收尾 + CI 修好 | 元素数据库、周期表、能级图、s/p 轨道 | 已发 |
 | `v0.2.1` | Day 19 收尾后 | 五个 d 轨道、逐瓣索引区间、体积自检 | 已发 |
 | `v0.2.2` | Day 20 收尾后 | 电子云点云、径向函数、相位染色、统计自检 | 已发 |
@@ -151,5 +152,7 @@
 | 2026-12-19 | 阶段 A 完成 | `main` 提交 `f9222f8`，tag `v0.3.2`；`CMakeLists` 版本 `0.3.2`；`main.cpp` 246 行；`elements.json` 36 元素；`tests/` CTest 2 组 915 断言；glad include 恰好 3 行 |
 | 2026-12-19 | 计划改为 v3.0（化学方向） | 按用户新方向重排 D28–D49 为 B/C/D/E 四阶段；Web、晶体迭代、分子编辑器顺延 D50+ |
 | 2026-12-19 | 计划文档整理 | 弃用 `plan1/2/3.md`，拆为 `generalplan.md` / `dailyplan.md` / `milestone.md` / `backlog.md`；`build.yml` 移除 MinGW job |
-| 2026-12-19 | 工作树冻结项 | 未提交：`README.md` 既有改动；Web 改动（`web/`、`web.yml`、`devlog/wasm-编译支持/`、`CMakeLists.txt` / `AGENTS.md` / `src/app/input.cpp` 的 Web 段落）。D28–D49 只 add 当天文件，禁止 `git add -A` |
+| 2026-12-19 | 工作树冻结项 | 未提交：`README.md` 既有改动；Web 改动（`web/`、`web.yml`、`CMakeLists.txt` / `AGENTS.md` / `src/app/input.cpp` 的 Web 段落）。D28–D49 只 add 当天文件，禁止 `git add -A` |
+| 2026-12-19 | devlog 分支拆分 | 每日日志/截图/`releasenote.md` 迁到 `devlog` 分支（`git subtree split` 保留 20 条历史）；四份计划文档留在 main 的 `devlog/`；`build.yml` release job 额外检出 `devlog` 分支读取发布说明（`devlog-src`）；打 tag 前先 `git push origin devlog` |
+| 2026-12-19 | devlog 目录整理 | `devlog` 分支根目录只留 `README.md` + `principles/` + `screenshots/` + `releasenotes/`；删除全部「使用说明」与旧 README 建议版；wasm 原理收进 `principles/day27-wasm编译实现原理.md`；main 清理旧 `devlog/dayNN-*`；`build.yml` 改扫 `devlog-src/releasenotes/*.md` |
 | 计划中 | B / C / D / E | 收口日 D33 / D38 / D42 / D49，版本 `0.4.0` / `0.5.0` / `0.6.0` / `0.7.0` |

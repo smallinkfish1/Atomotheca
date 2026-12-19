@@ -3,6 +3,7 @@
 > 一次只推进一天。开工前看 [milestone.md](milestone.md) 的当前位置与本文件当天的条目；
 > 通用规则、接口契约、schema、验证命令、版本规则都在 [generalplan.md](generalplan.md)。
 > 阶段结束后 D50+ 的顺延事项见 [backlog.md](backlog.md)。
+> 文档目录写法：原理文档写在 `devlog` 分支 `principles/dayNN-主题.md`、发布说明 `releasenotes/dayNN-主题.md`、截图 `screenshots/dayNN-描述.png`（本地 worktree `../molecule-viewer-devlog`）；「使用说明」已取消。本目录四份计划文件留在 main。发版前先 push devlog 分支。
 
 ## 日程总览
 
@@ -144,8 +145,8 @@
      `--dump <sym>` 改为输出新报告（含新字段 + config + shells），删除临时 `--dump-element`。
   4. `CMakeLists.txt` 加 `src/chemistry/*.cpp`；`tests/CMakeLists.txt` 的 `mv_data` 加 chemistry 源文件、
      加 `test_chemistry`（只链数据源，不链 glad）；`test_element` 保留跃迁/离子回归并按新接口改写。
-  5. 阶段收口：`devlog/day28-33-化学引擎/`（阶段总览）+ 逐日文档；`releasenote.md` 的 D28–D33 全部回填 `version: 0.4.0`；
-     `CMakeLists.txt` 升 `0.4.0`；写 README 建议修改版（不直接覆盖）。
+  5. 阶段收口：devlog 分支阶段总览 `principles/day28-33-化学引擎.md` + 逐日 `principles/day28-*.md` ~ `day33-*.md`；`releasenotes/day28-*.md` ~ `day33-*.md` 的 D28–D33 全部回填 `version: 0.4.0`；
+     `CMakeLists.txt` 升 `0.4.0`；README 如有用户可见变化只给建议（不直接覆盖）。
 - **验收**：
   - `ctest` 全绿（`element_data` / `crystal_data` / `chemistry_data`，或按实际测试名）；
   - `grep -rn "orbital/element" src tests` 无输出；`grep -rnE "include.*nlohmann" src/` 只剩 `chemistry/element_database.cpp` 与 `data/crystal_loader.cpp`；
@@ -235,11 +236,11 @@
 ### D38：阶段 C 收口（`v0.5.0`）
 
 - **目标**：回归、文档、发版。
-- **涉及**：`devlog/day34-38-周期表补全/`、`docs/data-sources.md`、`README.md` 建议版
+- **涉及**：devlog 分支 `principles/day34-38-周期表补全.md`（阶段总览）与逐日原理、`docs/data-sources.md`、README 建议（不直接覆盖）
 - **做法**：
   1. 四个面板回归（周期表 / 能级图 / 轨道 / 电子云）；118 周期表、O 详情、Cr 能级图按预期结果写进文档，由用户自查（不自动截图）。
   2. 回归全部既有 `--dump*` 命令；补 `docs/data-sources.md` 出处与不确定性说明。
-  3. 写 `devlog/day34-38-周期表补全/` 总览 + 5 天文档；`releasenote.md` 的 D34–D38 回填 `version: 0.5.0`；`CMakeLists` 升 `0.5.0`。
+  3. 写 devlog 分支阶段总览 `principles/day34-38-周期表补全.md` + 5 天原理 `principles/day34-*.md` ~ `day38-*.md`；`releasenotes/day34-*.md` ~ `day38-*.md` 的 D34–D38 回填 `version: 0.5.0`；`CMakeLists` 升 `0.5.0`。
 - **验收**：
   - `ctest` 全绿；118 周期表无重叠（800×600 与 1280×720 预期结果已写明）；
   - CI 两平台绿；版本 `0.5.0`；`main.cpp` 不增长（≤ 246 行）。
@@ -307,7 +308,7 @@
 - **做法**：
   1. 全流程验收（预期结果写文档，由用户自查）：周期表点 U → 详情 → 能级图 → 轨道 → 2D/3D → 离子切换。
   2. `grep` 清理（见 [generalplan.md](generalplan.md)「迁移与清理清单」）：`chemistry` 外无排布式字符串拼接、UI 无 JSON 解析、无旧 element 引用、无第二份洪特实现。
-  3. 写 `devlog/day39-42-能级图与轨道接入/`；`releasenote.md` 的 D39–D42 回填 `version: 0.6.0`；`CMakeLists` 升 `0.6.0`。
+  3. 写 devlog 分支阶段总览 `principles/day39-42-能级图与轨道接入.md` + 逐日原理 `principles/day39-*.md` ~ `day42-*.md`；`releasenotes/day39-*.md` ~ `day42-*.md` 的 D39–D42 回填 `version: 0.6.0`；`CMakeLists` 升 `0.6.0`。
   4. 更新 `devlog/milestone.md` 进度快照与 `AGENTS.md` 的当前进度。
 - **验收**：
   - `ctest` 全绿；118 元素遍历通过；CI 两平台绿；版本 `0.6.0`；
@@ -435,8 +436,8 @@
   1. 删除不再使用的旧窗口 Begin/End 残骸与重复状态；确认只有一份 `ShellState` + 既有状态（`AtomState` / `UiState` / 各面板状态）。
   2. `main.cpp` 只调用 `ui::drawAppShell(...)`（或等价单一入口）；`main.cpp` ≤ 220 行，GL 逻辑仍只在 render/。
   3. 回归清单逐项走一遍（不自动截图，写预期结果）；`ctest` 全绿；构建 0 告警；glad include 仍恰好 3 行。
-  4. 写 `devlog/day43-49-UI重做/` 总览 + 逐日文档（含布局示意图/尺寸表）；`releasenote.md` D43–D49 回填 `version: 0.7.0`；
-     `CMakeLists` 升 `0.7.0`；README 建议版更新功能表与按键表。
+  4. 写 devlog 分支阶段总览 `principles/day43-49-UI重做.md` + 逐日原理 `principles/day43-*.md` ~ `day49-*.md`（含布局示意图/尺寸表）；`releasenotes/day43-*.md` ~ `day49-*.md` 的 D43–D49 回填 `version: 0.7.0`；
+     `CMakeLists` 升 `0.7.0`；README 功能表与按键表如需更新只给建议（不直接覆盖）。
   5. 更新 `milestone.md` 进度快照；**之后解冻工作树里的 Web 改动**，按 [backlog.md](backlog.md) 重新排期 D50+。
 - **验收**：
   - 功能保全清单全部可达；1280×720 / 800×600 / 640×480 布局通过（预期结果 + 用户自查）；

@@ -43,7 +43,7 @@
 - **CI**：`.github/workflows/web.yml`（push `main` / `workflow_dispatch`，装 emsdk 3.1.69，上传 artifact
   `molecule-viewer-web`，不创建 Release）。
 - **本地运行**：`cd build-web && python3 -m http.server 8765` → `http://localhost:8765/molecule_viewer.html`
-  （必须 HTTP，`file://` 被浏览器拦截）。证据与原理见 [wasm-编译支持/](wasm-编译支持/)。
+  （必须 HTTP，`file://` 被浏览器拦截）。证据与原理见 devlog 分支 `principles/day27-wasm编译实现原理.md`。
 
 ### 1.3 仍缺什么
 
@@ -77,7 +77,7 @@
 - **D55 状态持久化、URL 与小文件导出**：URL 参数 `?mol=water&element=Fe&charge=2&view=3d` 语义与桌面 CLI 一致
   （小写也认）；localStorage 存相机与选择；导出 .mol 用 Blob + `a[download]`（依赖编辑器/`molfile_writer`，随编辑器顺延）。
 - **D56 收口：部署 + 文档 + 发版（`web-v1.1.0`）**：静态托管（GitHub Pages 等，子目录要用相对路径）；
-  README 加 demo 链接与限制表；`devlog/day50-56-web/`；`CMakeLists` 升 `1.1.0`；打 `web-v1.1.0`（不是 `v1.1.0`），
+  README 加 demo 链接与限制表；devlog 分支 `principles/day50-*.md` 与 `releasenotes/day50-*.md`；`CMakeLists` 升 `1.1.0`；打 `web-v1.1.0`（不是 `v1.1.0`），
   `web.yml` 生成独立 Release；验收 iOS Safari / Android Chrome 各完成一次导入+导出；`build.yml` 全程零改动。
 
 ### 1.5 Web 与桌面的差异清单（写跨平台代码时对照）
@@ -161,7 +161,7 @@ Web 化不改变非目标：不做移动端原生 App、不做 SSR、不做多�
    `main.cpp` 只做调度与单一入口。
 2. **性能与渲染统一**：渲染 pass 拆分 / 资源显式依赖、实例化覆盖、透明排序边界写进文档。
 3. **文档与示例**：README 功能表、按键表、示例分子/晶体；`docs/data-sources.md` 完整。
-4. **发布 `v1.0.0`**：三平台或两平台 CI 绿、干净机器可运行、文档与 `releasenote.md` 齐备。
+4. **发布 `v1.0.0`**：三平台或两平台 CI 绿、干净机器可运行、文档与发布说明齐备。
 
 ---
 

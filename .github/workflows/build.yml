@@ -11,9 +11,11 @@
 #    手动         → 只编译
 #
 #  Release 描述来源：
-#    devlog/dayNN-*/releasenote.md 里 version 与 tag 相同的文件，按天顺序拼接。
+#    独立 devlog 分支 releasenotes/dayNN-主题.md 里 version 与 tag 相同的文件，
+#    按 dayNN 文件名顺序拼接（release job 会额外检出 devlog 分支到 devlog-src）。
 #    一个版本跨多天（如 v0.2.0 含 Day 15–18）会把这几天的说明都带上。
 #    一个都没匹配到时，退回 GitHub 的自动生成说明（按 commit 标题）。
+#    打 tag 前必须先把 devlog 分支 push 到 origin。
 # ============================================================
 
 name: Build & Release
@@ -180,8 +182,17 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      # 需要仓库文件：Release 正文从 devlog/dayNN-*/releasenote.md 里读
+      # 需要仓库文件：Release 正文已迁到独立 devlog 分支，见下一步检出
       - uses: actions/checkout@v4
+
+      # 发布说明在独立 devlog 分支的 releasenotes/ 目录（dayNN-主题.md）。
+      # 打 tag 前需先把 devlog 分支 push 到 origin；分支缺失时退回自动生成说明，不阻断发布。
+      - name: 检出 devlog 分支（发布说明）
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: devlog
+          path: devlog-src
 
       - uses: actions/download-artifact@v4
         with:
@@ -195,7 +206,7 @@ jobs:
           echo "--- 将发布以下文件 ---"
           ls -lh out/
 
-      # 正文 = 所有 version 与 tag 一致的 releasenote.md，按天顺序拼接。
+      # 正文 = 所有 version 与 tag 一致的 releasenotes/*.md，按 dayNN 文件名顺序拼接。
       # 找不到就 matched=0，由下一步退回 GitHub 自动生成的说明。
       - name: 汇总 devlog 里的 Release 说明
         id: notes
@@ -206,7 +217,7 @@ jobs:
           echo "tag = ${GITHUB_REF_NAME}，按 version = ${TAG_VERSION} 找说明"
           : > release-body.md
           matched=0
-          for f in $(find devlog -maxdepth 2 -name releasenote.md | sort); do
+          for f in $(find devlog-src/releasenotes -maxdepth 1 -name '*.md' 2>/dev/null | sort); do
             ver=$(sed -n 's/^version:[[:space:]]*//p' "$f" | head -1 | tr -d '[:space:]')
             if [ "$ver" != "$TAG_VERSION" ]; then
               continue
@@ -234,7 +245,7 @@ jobs:
             echo "--- 生成的 Release 正文 ---"
             cat release-body.md
           else
-            echo "没有 version=${TAG_VERSION} 的 releasenote.md，退回自动生成的说明"
+            echo "没有 version=${TAG_VERSION} 的发布说明，退回自动生成的说明"
           fi
 
       - name: 创建 Release（用 devlog 里的说明）

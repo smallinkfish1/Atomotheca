@@ -12,7 +12,8 @@
 #    external/glm/   故意提交：Emscripten 的 sysroot 里没有 GLM，
 #                    Web 构建要靠这份兜底（见 CMakeLists 的 FATAL_ERROR 分支）
 #    cmake/          toolchain 文件
-#    devlog/         开发日志与每日说明文档（只有 zip 除外，见下）
+#    devlog/         开发计划与规则（generalplan/milestone/dailyplan/backlog）；
+#                    每日日志/截图/releasenote 在独立 `devlog` 分支
 # ============================================================
 
 # ---------- 构建产物 ----------
@@ -73,9 +74,14 @@ external/glfw/
 #       FATAL_ERROR 并提示 clone，那份兜底就是仓库里这份。
 
 # ---------- 打包产物 ----------
-# devlog 里放的是每日文档（要提交），zip 是打包结果（可重建，不提交）
+# zip 是打包结果（可重建，不提交）
 devlog/*.zip
 /*.zip
+
+# 说明：每日开发日志已迁到独立 `devlog` 分支，根目录只留 principles/（原理）、
+# screenshots/（截图）、releasenotes/（发布说明）+ README.md（保留历史）；
+# 本地用 `git worktree add ../molecule-viewer-devlog devlog` 维护。
+# main 的 `devlog/` 只保留开发计划与规则四个文件，不要把日志目录再提交回 main。
 
 # ---------- 本地工具数据 ----------
 # 智能体 / 编辑器插件的本地缓存，与项目本身无关

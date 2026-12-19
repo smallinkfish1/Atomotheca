@@ -83,6 +83,11 @@
 | D25 做法 5 | 「半径按 102 : 181 缩放」 | 直接用 Shannon 半径，**世界比例只由位点中心决定**；`Ion radius` 滑杆只缩放球 | 把球半径算进比例分母后，拖滑杆会让整个晶格跟着缩放，用户看到的是「格子变大」而不是「球变小」 |
 | D25 验收 4 | 「`frac` 写成 1.2 → 拒绝并指出 `sites[k]`」 | 实际拒绝了 **14 类**坏数据（含非正交轴、零长轴、charge 越界、repeat 越界、清单重名） | 每一条都对应一次真实可能的手写错误；拒绝的信息必须指到 `sites[k]` 或字段名 |
 | D25 涉及 | 「`ui/periodic_table.*` 加入口」 | 入口放**控制面板的 `IONIC CRYSTAL` 段**（`I` 键） | 晶体是「换个物体在看」，和 `ATOM MODEL` 同类；周期表是「编辑当前原子」，放那里会让两件事混在一起 |
+| D26 验收 1 | 「H 的 2p → 3s 显示红色」 | 场景验证加 `--dump-transition <符号> [电荷] [from to]`：`--dump-transition H 0 2p 3s` → `656.4 nm / 1.889 eV / red / visible`；界面点击源固定为 HOMO，红色界面示例用 Li 2s→2p（670.8 nm） | 单电子规则下 HOMO 是唯一源头（H 的 HOMO 是 1s）；`2p→3s` 通过同一条 Rydberg 入口验公式，不为此加「从已激发态再激发」的复杂状态 |
+| D26 涉及 / §11 | 只列 `element.*` / `energy_diagram.*` / `atom_view_2d.*` / `atom_scene.*` | 新增 `app/excitation.h/.cpp`（相位状态机）、`scene::loadTransitionDatabase()`、`--dump-transition`；3D 改动落在 `render/renderer.cpp` 的 `drawAtomSceneShells()`，未动 `atom_scene` | 跃迁是带时间的瞬态，不应塞进 `AtomState` 或实例化几何；3D 只需回落时改外壳层的 alpha/rim/color |
+| D26 数据 | 「类氢 Rydberg；其他查表」 | 查表只存**吸收方向**（Madelung 键 `(n+l,n)` 严格递增），发射反向读同一条；`note` 必填；loader 拒绝反向/重复/缺 note/非正波长等 8 类错误 | 同一对能级吸收/发射同波长，分两条存迟早对不上；错误必须定位到 `transitions[k]` |
+| D26 全局（用户要求） | 计划未规定控制台语言 | **所有控制台/报错/对话框输出改为英文 ASCII**；`nameZh` 只留数据不再打印；源码字符串字面量非 ASCII 扫描为 0 | 终端 / CI / Windows 编码不一致会导致中文乱码；属于对既有 `--dump*` 文本的破坏性变化，已写进 D26 releasenote |
+| D26 验证方式（用户要求） | 真机截图验证 | 本日**不启动 GUI 截图**（避免打扰用户）；数据层命令 + 全新构建 + 结构推理验证，GUI 项在当天使用说明 §五.7 写明预期结果 | 用户 2026-12-19 明确要求后续不自动截图，最后口头汇报预期结果 |
 
 ---
 
@@ -975,7 +980,7 @@ tag 名、`releasenote.md` 的 `version` 都必须与它一致，否则 CI 拼�
 
 ---
 
-## 16. 开工前状态核对（2026-12-12 23:30 复核）
+## 16. 开工前状态核对（2026-12-19 复核）
 
 ### 16.1 已完成
 
@@ -995,15 +1000,21 @@ tag 名、`releasenote.md` 的 `version` 都必须与它一致，否则 CI 拼�
 | 1 | HiDPI（200% 缩放）下目视一次 | D23/D24 已在 1100×700 / 100% 缩放的真机截图（GTX 1650 / OpenGL 3.3）验证；高分屏下的 2D 点径、字号与壳层透明度还没看过 |
 | 2 | 确认 `v0.3.1` 的 Release 正文正确 | 应拼成三段（`## 第 22 天` / `第 23 天` / `第 24 天`，`---` 分隔）；正文为空说明 `version` 匹配失败，回来改三份 `releasenote.md` |
 | 3 | 需要时再定：CI 是否加 wasm job / Web 版定位 | 见 §17.5，D50 之前定即可 |
+| 4 | D25 / D26 的 GUI 视觉自查 | 用户 2026-12-19 要求不再自动截图；晶体界面、能级图点击/2D 跳层/3D 闪光由用户自行打开查看，预期结果见 `devlog/day26-电子跃迁/使用说明-第26天-电子跃迁.md` §五.7 |
 
 > 现状快照（每次复核时更新这一节，不要另开文件）：
-> 最新 tag = **`v0.3.1`**（D24 收尾）、`CMakeLists` 版本 = `0.3.1`、`main.cpp` = 403 行。
+> 最新 tag = **`v0.3.1`**（D24 收尾）、`CMakeLists` 版本 = `0.3.1`、`main.cpp` = 412 行、
+> `cli.cpp` = 861 行、`element.cpp` = 1107 行、`renderer.cpp` = 1127 行（`wc -l` 2026-12-19 复核）。
 > **D22–D24 已完成并一起发布 `v0.3.1`**（元素数据补全 / `AtomState` + 2D 玻尔视图 /
 > 3D 核与电子壳层），三份 `releasenote.md` 的 `version` 均为 `0.3.1`。
 > **D25 已完成、尚未发版**（NaCl 离子晶体：`data/crystal*` loader + `scene/ionic_scene` +
-> `render::drawIonicSolid` + `I` 键），`releasenote.md` 填的是 `pending`；
-> 计划与 D26 一起在 D27 收口发 `v0.3.2`（届时两份一起回填 `0.3.2`）。
-> 下一天是 D26（电子跃迁示意：能级图 + 吸收/发射箭头 + 光子波长换算）。
+> `render::drawIonicSolid` + `I` 键），`releasenote.md` 填的是 `pending`。
+> **D26 已完成、尚未发版**（电子跃迁示意：`app/excitation` 三相位状态机 + `transitions.json` +
+> 能级图可点击虚拟目标行/吸收-发射箭头 + 2D 跳层 + 3D 壳层闪光 + `--dump-transition`；
+> 同日按用户要求把全部控制台输出改为英文 ASCII），`releasenote.md` 填的是 `pending`；
+> 数据层 / 全新构建 / ASCII 扫描已验证，**按用户要求未截屏**。
+> **计划在 D27 收口时把 D25 + D26 两份 `releasenote.md` 一起回填 `0.3.2` 并打 `v0.3.2`**；
+> 下一天是 D27（阶段 A 收口：抽离原子场景 + 挂 CTest + 发版）。
 >
 > **原先挂着的两件事已定（2026-12-12 晚，见 §17.5）**：CI 用独立 `web.yml` 补 wasm 编译验证
 > （**不改 `build.yml`**）；Web 版做**完整版**（保留导入/导出）。日常 Release 不带 wasm。

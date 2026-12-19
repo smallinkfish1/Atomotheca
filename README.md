@@ -63,6 +63,7 @@
 | 27+ | WebAssembly 构建打通（D27 补记，并入 `0.3.2`） | [principles/day27-wasm编译实现原理.md](principles/day27-wasm编译实现原理.md) | — | 并入 [day27 发布说明](releasenotes/day27-阶段A收口.md) |
 | 28 | 化学规则引擎第 1 天：schema v2 与 `ElementDatabase`（阶段 B 第 1 天） | [principles/day28-v2-schema与ElementDatabase.md](principles/day28-v2-schema与ElementDatabase.md) | — | [releasenotes/day28-v2-schema与ElementDatabase.md](releasenotes/day28-v2-schema与ElementDatabase.md)（`version: pending`） |
 | 29 | 化学规则引擎第 2 天：`AufbauOrder` 与 rank | [principles/day29-AufbauOrder与rank.md](principles/day29-AufbauOrder与rank.md) | — | [releasenotes/day29-AufbauOrder与rank.md](releasenotes/day29-AufbauOrder与rank.md)（`version: pending`） |
+| 30 | 化学规则引擎第 3 天：电子填充、例外补丁与壳层汇总 | [principles/day30-电子填充与例外补丁.md](principles/day30-电子填充与例外补丁.md) | — | [releasenotes/day30-电子填充与例外补丁.md](releasenotes/day30-电子填充与例外补丁.md)（`version: pending`） |
 
 阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（目标 / 每天验收记录 / 已知限制）。
 

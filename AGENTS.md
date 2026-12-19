@@ -8,11 +8,13 @@ Atomotheca（原子典）是一个用 C++17 + OpenGL 3.3 手写的分子与原�
 
 - 学习导向的桌面工具，不是工业级产品。不追求渲染百万原子，不做量子化学计算、不做分子动力学。
 - 分子查看器已完成：`.mol`(V2000) / `.pdb` 加载、球棍与空间填充模型、轨道相机、Blinn-Phong 双光源、ImGui 面板、射线拾取、键长键角测量、拖拽与文件对话框、无键表时按共价半径推断化学键。
-- Atomotheca 模块：**阶段 A（原子与离子补完，D22–D27）已完成并随 `v0.3.2` 发布** —— JSON 元素库（36 个元素 H–Kr；中子数、区块、43 条离子记录带 Shannon 六配位半径与中文名）、周期表面板、2D 能级图、3D 轨道形状（9 个）、电子云点云、2D 玻尔视图（D23）、3D 原子核与电子壳层（D24）、离子晶体 NaCl（D25）、电子跃迁示意（D26）。数据层单测已挂 CTest（D27，`tests/`）。待做：f 轨道、点云跟随原子、阶段 B 的晶体线框/多晶体/跨胞成键等。
+- Atomotheca 模块：**阶段 A（原子与离子补完，D22–D27）已完成并随 `v0.3.2` 发布** —— JSON 元素库（36 个元素 H–Kr；中子数、区块、43 条离子记录带 Shannon 六配位半径与中文名）、周期表面板、2D 能级图、3D 轨道形状（9 个）、电子云点云、2D 玻尔视图（D23）、3D 原子核与电子壳层（D24）、离子晶体 NaCl（D25）、电子跃迁示意（D26）。数据层单测已挂 CTest（D27，`tests/`）。**D28 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：化学规则引擎与 118 元素（D28–D33）→ 周期表补全（D34–D38）→ 能级图/轨道接入（D39–D42）→ UI 重做（D43–D49）；晶体迭代、分子编辑器与 Web 顺延到 D50+（见 [devlog/backlog.md](devlog/backlog.md)）。f 轨道形状、点云跟随原子仍未排期。阶段与版本总览见 [devlog/milestone.md](devlog/milestone.md)，长期规则与契约见 [devlog/generalplan.md](devlog/generalplan.md)。
 - 化学数据一律放 `assets/data/*.json`，C++ 代码里禁止硬编码大段化学数据。
 - 第 21 天完成架构拆分：`main.cpp` 只做窗口与调度，`app/` `render/` `ui/` `orbital/` 四层，依赖单向向下。
 - **最终形态包含网页版**：同一份 C++ 用 Emscripten 编成 WebAssembly 跑在浏览器里（不是另写一套前端）。
-  Web 分支自第 10–14 天就存在，但只做到「能编译」，正式支持排在 `plan2.md` 阶段 F（v1.1.0）。
+  Web 构建自第 10–14 天就存在；2026-12-19 已用 Emscripten 3.1.69 打通并做无头 Chromium 实测
+  （见「Web / WASM 的验证边界」）。完整网页版（文件导入/导出、触控、小屏、部署）原排阶段 F，
+  现在按 [devlog/backlog.md](devlog/backlog.md) **顺延到 UI 重做（D43–D49）之后**，日期待重新排；当前工作树里的 Web 改动冻结未提交。
 
 ### 技术栈（已锁定，不要更换）
 
@@ -56,13 +58,21 @@ git clone --depth 1 --branch 3.4 https://github.com/glfw/glfw.git external/glfw
 cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw64.cmake
 cmake --build build-win -j$(nproc)
 
-# Web / WASM（可选目标，需要激活过 emsdk；preload 参数已在 CMakeLists 里配好）
-emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release
+# Web / WASM（需要 emsdk 3.1.69 已 activate；或本沙箱的包装脚本）
+# 本沙箱：/home/tony/.cache/mv-scripts/with_em.sh emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DMV_BUILD_WEB=ON
+emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DMV_BUILD_WEB=ON
 cmake --build build-web -j$(nproc)
+cd build-web && python3 -m http.server 8765
+# 浏览器打开 http://localhost:8765/molecule_viewer.html（必须 HTTP，file:// 不行）
 ```
 
 - **Web 是可选构建目标**：不跑上面这三行，桌面构建完全不受影响。开关是工具链本身
-  （`emcmake` vs `cmake`），不是某个 `-D` 变量；`MV_BUILD_WEB` 只做防呆（见「Web / WASM 的验证边界」）。
+  （`emcmake` vs `cmake`）；`MV_BUILD_WEB=ON` 只做防呆 —— 普通工具链误开会在 configure 阶段
+  `FATAL_ERROR`（`MV_BUILD_WEB=ON 需要 emcmake 工具链。`），不会静默产出桌面 exe。
+- Web 产物：`molecule_viewer.{html,js,wasm,data}`（Release 约 1.01 MB，gzip ≈ 399 KB），
+  `.data` 用 `--preload-file` 打包 `assets/` 与 `src/shaders/`；页面外壳是 `web/shell.html`。
+- 本沙箱工具链在 `/home/tony/.local/emscripten-root`（Debian 3.1.69 .deb 解包），
+  `with_em.sh` 设置 `EM_CONFIG`/`PATH`/`LD_LIBRARY_PATH`；直接 `which emcc` 找不到是正常的。
 - 网页版产物**不进日常 Release**，走独立 workflow `web.yml` + `web-v*` tag。
 
 - 构建必须零告警。当前基线：GNU 14.2.0，0 warning。新增告警视为未完成。
@@ -141,28 +151,38 @@ ctest --test-dir build --output-on-failure   # 期望 2/2 passed：element_data 
 
 ### Web / WASM 的验证边界
 
-- **现状：只做到「能编译」，从未真正在浏览器里跑过**（第 14 天）。网页版正式支持排在
-  [devlog/plan2.md](devlog/plan2.md) 阶段 F（D50–D56，v1.1.0）。
-- **从 D22 起每个阶段收口日必须跑一次 wasm 编译**（`emcmake` + build）。只验「还能编过」，
-  这一条是为阶段 F 铺路：28 天的平台差异攒到最后一天会一次性爆掉。
-- 沙箱里**没有 emcc / emsdk**，所以 wasm 构建结论只能来自 CI artifact 或用户的机器。
-  写「CI 编译通过」可以，写「网页版可用」不行。
-- 写新代码前先看 plan2 §17.4 的差异表：`glPolygonMode` 在 WebGL 里不存在、
-  `glLineWidth(>1)` 常被静默忽略成 1 px、`gl_PointSize` 在 GLES3 里不需要 `GL_PROGRAM_POINT_SIZE`。
-- `build-web/` 被 `.gitignore` 的 `build-*/` 覆盖，产物不会误提交。
+- **现状（2026-12-19）**：已用 Emscripten 3.1.69（`emcmake` + build）编出四件产物，0 告警；
+  在无头 Chromium（WebGL2 / SwiftShader）里实测：控制台 `Molecule Viewer v0.3.2 (WebAssembly)`、
+  `OpenGL ES 3.0 (WebGL 2.0)`、`Loaded: methane.mol`，面板/周期表/球棍渲染与 `L`/`P`/`A` 交互正常。
+  证据与命令见 [devlog/wasm-编译支持/](devlog/wasm-编译支持/)。
+- 能跑的是**内置示例分子与全部可视化**；本地文件对话框 / 拖拽在 Web 上仍不可用
+  （`file_dialog.h` 直接报错，`drop_callback` 已 `#ifndef __EMSCRIPTEN__`），也没有触控与小屏布局。
+  完整网页版按 [devlog/backlog.md](devlog/backlog.md) 顺延到 **UI 重做（D43–D49）之后**；具体日期待重新排期。
+  **2026-12-19 工作树里的 Web 改动（`web/`、`web.yml`、CMake/AGENTS/input/plan2 的 Web 段落）尚未提交，冻结到阶段 F，D28–D49 不要动。**
+- **从 D22 起每个阶段收口日必须跑一次 wasm 编译**（`emcmake` + build）。2026-12-19 起 CI 由
+  `.github/workflows/web.yml`（push `main` / `workflow_dispatch`，装 emsdk 3.1.69）自动跑并上传
+  artifact `molecule-viewer-web`；**`build.yml` 一行不改**。
+- 写新代码前先看 [devlog/backlog.md](devlog/backlog.md)「Web 与桌面的差异清单」：`glPolygonMode` 在 WebGL 里不存在（已 `#ifndef __EMSCRIPTEN__`
+  隔离）、`glLineWidth(>1)` 常被静默忽略成 1 px、`gl_PointSize` 在 GLES3 里不需要 `GL_PROGRAM_POINT_SIZE`；
+  ImGui 在 `__EMSCRIPTEN__` 下默认选 ES2，必须给 imgui 加 `IMGUI_IMPL_OPENGL_ES3`。
+- 无头验证方法：`build-web/` 起 `python3 -m http.server 8765`，用 Playwright-core + 本机 Chromium
+  headless（`--use-gl=angle --use-angle=swiftshader`）打开 `http://127.0.0.1:8765/molecule_viewer.html`；
+  注意环境有代理变量，curl/node 需 `--noproxy '*'` 或 `NO_PROXY=127.0.0.1,localhost`。
+- `build-web/` 被 `.gitignore` 的 `build-*/` 覆盖，产物与打包 `molecule-viewer-web.zip` 不会误提交。
 
-**版本号数法**（plan2 §14.0，2026-12-13 定）：第一位 `0` 到 D49 收口才进 `1.0.0`；
-**第二位 = 阶段**（A `0.3` / B `0.4` / C `0.5` / D `0.6` / E `1.0` / Web `1.1`）；
+**版本号数法**（2026-12-13 定；规则全文见 [devlog/generalplan.md](devlog/generalplan.md)「版本号规则」）：
+第一位 `0` 一直不动，直到最终收口日才进 `1.0.0`（原 D49 节点已随 plan3 顺延）；
+**第二位 = 阶段**（A `0.3` / B `0.4` 化学引擎 / C `0.5` 周期表补全 / D `0.6` 能级图与轨道 / E `0.7` UI 重做 / Web `1.1` 独立线）；
 **第三位 = 该阶段第几次发布**（`.0` 起，只增不减、不复用）。
-中途提前发版消耗一个 patch 号，收口日取「下一个未用号」；`1.0.0` 只在收口日。
+中途提前发版消耗一个 patch 号，收口日取「下一个未用号」；`1.0.0` 只在最终收口日。
 发版前 `git tag --sort=-v:refname | head -5` 核对，**已发过的号不许回收**。
 
-**两条发布线不能混**（plan2 §14.1，2026-12-12 定）：
+**两条发布线不能混**（2026-12-12 定；见 [devlog/generalplan.md](devlog/generalplan.md)「两条发布线」）：
 
 | 线 | 触发 | 产物 | 产物去向 |
 |---|---|---|---|
-| 桌面 | `build.yml`，`v*` tag | 三个桌面包 | Release 附件 |
-| 网页版 | `web.yml`（D50 新建），`web-v*` tag | `.html/.js/.wasm/.data` | 独立 Release + 静态托管 |
+| 桌面 | `build.yml`，`v*` tag | 两个桌面包（Linux tar.gz + Windows MSVC zip） | Release 附件 |
+| 网页版 | `web.yml`（2026-12-19 已建，D50 前提前落地），push `main` 只传 artifact；`web-v*` tag | `.html/.js/.wasm/.data` | 独立 Release + 静态托管 |
 
 - **`build.yml` 里永远不出现 wasm 步骤。** 日常阶段收口的 Release **不带任何 wasm 文件**，
   web 编译只上临时 artifact 做「还能编过」的回归看守。
@@ -233,7 +253,9 @@ tests/             第 27 天：CTest 数据层单测（check.h / test_element.c
 
 assets/            示例分子 .mol / .pdb，以及 data/elements.json（36 个元素）、
                    data/crystals/{index,nacl}.json、data/transitions.json（7 条示意谱线）
-devlog/dayNN-主题/  每日交付文档（md 进 git，zip 不进）
+devlog/dayNN-主题/  每日交付文档（md 进 git，zip 不进）；devlog/wasm-编译支持/ 为 D27 补记
+web/shell.html     Web 页面外壳（整页 canvas + 加载遮罩，替换 Emscripten 默认模板）
+.github/workflows/ build.yml（桌面两平台发布：Linux + Windows MSVC，用户维护）+ web.yml（WebAssembly artifact 验证）
 external/          glad、json、glm 随仓库；imgui、glfw 由使用者 clone
 ```
 
@@ -290,8 +312,8 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 |---|---|---|
 | Day 1–6 | 窗口、GLAD、VBO/VAO/EBO、GLM、轨道相机、球体与光照 | 完成 |
 | Day 7–9 | 球棍模型、空间填充与 Z-fighting、CPK 配色与双光源 | 完成 |
-| Day 10–14 | .mol/.pdb 解析、ImGui 面板、射线拾取、跨平台路径、Emscripten | 完成（Web 仅编译级） |
-| 附加 | 拖拽与文件对话框、三平台 CI、MinGW 交叉编译 | 完成 |
+| Day 10–14 | .mol/.pdb 解析、ImGui 面板、射线拾取、跨平台路径、Emscripten | 完成（Web 2026-12-19 起实测可运行，见 D27 补记） |
+| 附加 | 拖拽与文件对话框、CI（Linux + Windows MSVC）、MinGW 本地交叉编译 | 完成（CI 的 MinGW job 已于 2026-12-19 移除，Windows 只发 MSVC 包） |
 | Day 15 | 元素数据库 + 电子排布（Atomotheca 第 1 天） | 完成 |
 | Day 16 | ImGui 元素周期表面板（18 族网格、族号表头、点击详情、离子切换、`--dump-table`） | 完成 |
 | Day 17 | 2D 能级图（能量顺序 + 洪特规则箭头、占位空层、`--dump-levels`） | 完成 |
@@ -304,7 +326,8 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 24 | 3D 原子核 + 电子壳层（`data/nucleus_layout`、`scene/atom_scene`、实例化球着色器、壳层两趟透明排序、`A` / `N` / `E`、键位表、`--dump-atom3d`） | 完成，已发 `v0.3.1`（D22–D24 合成一次 Release）；真机截图验证 |
 | Day 25 | 离子晶体（`data/crystal` + `crystal_loader`、`scene/ionic_scene`、`crystals/nacl.json`、`I` 键与原子模型互斥、`--dump-crystal`） | 完成，随 `v0.3.2` 发布（D27 收口）；真机截图 + 负向验证 |
 | Day 26 | 电子跃迁示意（`orbital/element` Rydberg/查表 + 色带 + `excitationTargets`、`app/excitation` 三相位状态机、`transitions.json`、能级图可点击虚拟目标 + 吸收/发射箭头、2D 跳层、3D 壳层闪光、`--dump-transition`、全部控制台输出改英文 ASCII） | 完成，随 `v0.3.2` 发布（D27 收口）；数据层/编译已验，按用户要求未截屏，GUI 预期结果见当日使用说明 |
-| Day 27 | 阶段 A 收口：`app/window.*` + `render::drawScene/printContextInfo` + `scene::printMoleculeSummary`、`main.cpp` 412→244 行、`tests/`（CTest 2 组 915 断言）、`CMakeLists` 版本 `0.3.2`、D25/D26 回填 `0.3.2`、阶段总览 `devlog/day22-27-原子与离子/` | 完成，**`v0.3.2`**（待用户打 tag）；全新目录 0 warning、ctest 2/2、25 条命令逐字回归（除版本号 2 处）；wasm 未验证（无 emcc / CI 无 wasm job） |
+| Day 27 | 阶段 A 收口：`app/window.*` + `render::drawScene/printContextInfo` + `scene::printMoleculeSummary`、`main.cpp` 412→244 行、`tests/`（CTest 2 组 915 断言）、`CMakeLists` 版本 `0.3.2`、D25/D26 回填 `0.3.2`、阶段总览 `devlog/day22-27-原子与离子/` | 完成，**`v0.3.2`**（待用户打 tag）；全新目录 0 warning、ctest 2/2、25 条命令逐字回归（除版本号 2 处） |
+| D27 补记 | WebAssembly 构建打通：`emcmake` 真编过（Emscripten 3.1.69，0 告警）、`web/shell.html`、`.github/workflows/web.yml`、无头 Chromium 实测可运行与交互；**并入 `v0.3.2`**（未另起版本，`build.yml` 未改） | 完成，见 [devlog/wasm-编译支持/](devlog/wasm-编译支持/) |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
@@ -312,11 +335,14 @@ Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子�
 Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面板要读它就传引用，
 **不要**再往 `PeriodicTableState` 或别的地方加一份 `z` / `charge`。
 
-**从 Day 22 起按 [devlog/plan2.md](devlog/plan2.md)（v2.1）推进**：D22–D56 共 35 天、六个阶段
-（A 原子离子 / B 晶体 / C 编辑器 / D Vim UI / E 收尾 v1.0.0 / **F Web 网页版 v1.1.0**），
-阶段末的收口日才打 tag。开工前读它的 §0.1（五个决定）、§1（基线实测值）、§16（状态核对）；
-写涉及平台差异的代码前读 §17.4（Web 与桌面的差异清单）。
-`devlog/plan1.md` 只剩架构 / 契约 / 数据格式 / 验证策略的参考价值，执行顺序已作废。
+**D28 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：D28–D49 共 22 天、四个阶段
+（B 化学规则引擎与 118 元素 D28–D33 / C 周期表补全 D34–D38 / D 能级图与轨道接入 D39–D42 / E UI 重做 D43–D49），
+阶段末的收口日才打 tag（`0.4.0` / `0.5.0` / `0.6.0` / `0.7.0`）。
+开工前读 [devlog/milestone.md](devlog/milestone.md)（当前位置、完成定义、收口门槛）与
+[devlog/generalplan.md](devlog/generalplan.md)（基线、D1–D12、模块边界、接口契约、schema v2）。
+**D28–D49 不提交工作树里冻结的 Web 改动与 README 既有改动。**
+Web、晶体迭代、分子编辑器、f 轨道形状与 `1.0.0` 都在 [devlog/backlog.md](devlog/backlog.md) 等 D50+ 重新排期。
+旧的三份计划 `plan1/2/3.md` 已于 2026-12-19 弃用移除，历史版本看 git 历史。
 
 ## 技术债
 
@@ -336,8 +362,10 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 | `element.cpp` 按值返回 `std::vector<Subshell>` | 能级图已在 `EnergyDiagramState` 里按「元素 + 电荷」缓存，不再每帧重建 | 其它调用点频率低，保持现状 |
 | 2D 视图在小窗口下会压住周期表 | 800×600 时屏幕已被控制面板(340) + 周期表(652) 占满，周期表自己就压着控制面板 | 属既有布局限制；2D 窗口可拖动。真要解决得做停靠布局（ImGui docking 分支），不急 |
 | 轨道形状 / 电子云的「看哪个轨道」不在 `AtomState` 里 | 它们是形状选择器（带 alpha / 点数 / 种子），不是「看哪个原子」 | 若将来要「按元素的 n 约束可选轨道」，再考虑把 n 提进 `AtomState` |
-| `elements.json` 只到 Kr（Z=36） | 5–7 周期未收录，f 区完全没有 | 界面按 `maxPeriod` 自适应，会显示 5 行淡框「未收录」；要扩需同时设计镧系锕系的行外摆放 |
-| Web / WASM 未实机验证 | 只有编译级结论 | 后续在 CI 或本地补 |
+| `elements.json` 只到 Kr（Z=36） | 5–7 周期未收录，f 区完全没有 | **阶段 B/C 处理**（[dailyplan.md](devlog/dailyplan.md) D28–D38）：D28–D33 换 v2 规则引擎并扩到 118，D34 起 18 列 + 镧系/锕系两行布局 |
+| Web / WASM 交互层 | 2026-12-19 已实测内置示例与 `L`/`P`/`A` 等按键；本地文件对话框/拖拽、触控、小屏布局仍缺；改动在工作树冻结未提交 | **顺延到 UI 重做（D43–D49）之后**（见 [devlog/backlog.md](devlog/backlog.md)）：`<input type=file>` + MEMFS、触控与响应式、部署 |
+| 异常捕获 | Emscripten 默认 `DISABLE_EXCEPTION_CATCHING=1`，当前内置数据合法所以无影响 | D52 接入任意用户文件时评估 `-fexceptions`，避免坏文件中止页面 |
+| 体积未知/无预算 | 2026-12-19 Release 实测 1.01 MB（gzip ≈ 399 KB） | 阶段 F 定预算（wasm ≤ 4 MB、data ≤ 2 MB、gzip ≤ 3 MB）并写进 CI |
 | Windows MSVC 产物未实机验证 | CI 编过，未双击运行 | 需要一台 Windows |
 | 中文 UI 缺字形 | ImGui 默认字体不含中文 | 面板标签暂用英文；要中文得加载字体文件 |
 | 跃迁参考波长是示意值 | `transitions.json` 只有 7 条，非精确光谱；类氢走 13.6 eV Rydberg 近似（Hα 算 656.4 而非 656.28） | 只用于教学演示；要精确需接光谱数据库，不在计划内 |
@@ -354,7 +382,7 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 | MSVC 报 C2666 重载不明确 | `MultiByteToWideChar` 参数个数与缓冲区长度算错 | 参数 6 个；按 `need` 分配后 `pop_back()` |
 | MSVC 报 `min`/`max` 语法错误 | `<windows.h>` 的宏污染 | 编译选项加 `NOMINMAX` |
 | MSVC 中文乱码 | 源码是 UTF-8 | 编译选项加 `/utf-8` |
-| MinGW CI 报 `git: command not found`，退出码 127 | MSYS2 环境隔离，没装 git | 在 `install:` 列表补 `git` |
+| MinGW CI 报 `git: command not found`，退出码 127（历史：CI 的 MinGW job 已于 2026-12-19 移除；本地 MSYS2 构建仍可能遇到） | MSYS2 环境隔离，没装 git | 在 `install:` / `pacman` 列表补 `git` |
 | 拷贝 exe 到别的机器缺 DLL | MinGW 默认动态链接 GCC 运行时 | 加 `-static -static-libgcc -static-libstdc++`，分发前 `objdump -p` 查依赖 |
 | 着色器读取失败 | 文件名写错（`rect.flag`） | 逐字核对报错里的文件名 |
 | `glad/glad.h` 找不到 | 文件被平铺到 `external/` 根 | 必须是 `external/glad/include/glad/glad.h` |
@@ -415,6 +443,15 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 | `ctest` 报 `No tests were found` 或测试没被编译 | 没重新配置 CMake（`include(CTest)` 与 `add_subdirectory(tests)` 是 D27 才加的），或设了 `-DBUILD_TESTING=OFF` | 重新 `cmake -S . -B build`；测试在非 Emscripten 下默认开启；`ctest --test-dir build -N` 应列出 `element_data` / `crystal_data` |
 | 测试报 `cannot open .../assets/data/elements.json` | `MV_SOURCE_DIR` 是配置期写进编译器的路径，源码目录移动后旧 build 里的路径失效 | 重新配置 CMake；测试不用工作目录相对路径 |
 | 窗口启动时 `[error]` 后只有一行 `GLFW init failed!` 提示丢失 | `app::createMainWindow()` 返回的 `winError` 含换行，main 一次性 `std::cerr << "[error] " << winError << std::endl;` | 这是 D27 搬迁后的格式；若缺行检查 `src/app/window.cpp` 的错误串是否被截断 |
+| wasm 链接报 `No such file or directory` 指向第二个 `--preload-file` 路径 | CMake 对 `target_link_options` 里重复的 option token 去重，第二个 `--preload-file` 被吞，路径被 emcc 当输入文件 | 写成 `--preload-file=${src}/assets@assets` 的形式（带 `=` 连成一个 token） |
+| wasm 里 ImGui 编译/运行报 GLSL 版本或 ES2 符号问题 | ImGui 在 `__EMSCRIPTEN__` 下默认选 OpenGL ES2（`#version 100`） | 给 imgui 加 `IMGUI_IMPL_OPENGL_ES3`（Web 构造里 `target_compile_definitions(imgui PUBLIC IMGUI_IMPL_OPENGL_ES3)`） |
+| wasm 编译报 `glPolygonMode` 未声明 | WebGL2 / GLES3 没有该函数 | 调用处用 `#ifndef __EMSCRIPTEN__` 包起来（`renderer.cpp`） |
+| emcc 链接报 `html-minifier-terser was not found!` | Debian 打包的 emscripten 3.1.69 把 HTML 压缩交给外部命令，系统没装 | 链接选项加 `-sMINIFY_HTML=0`（只省几 KB，不是功能问题） |
+| `emcmake` 工作但 `emcc --version` 说 `No such file or directory` | Debian 脚本硬编码 `exec /usr/share/emscripten/emcc`，实际解包在 `~/.local/emscripten-root/share/emscripten/` | 用 `with_em.sh` 包装（设 `PATH`/`LD_LIBRARY_PATH`/`EM_CONFIG`），或按官方 emsdk 安装 |
+| 浏览器打开本地 `.html` 白屏/报加载 `.wasm`/`.data` 失败 | `file://` 下 fetch/XHR 被拦截 | 必须 `cd build-web && python3 -m http.server 8765` 走 HTTP |
+| Web 版拖拽浏览器窗口后整个界面被放大/缩小且发糊 | Emscripten GLFW 不自动响应 window resize：canvas CSS 被 100vw/100vh 拉伸，但 `canvas.width/height` 与 GLFW 窗口尺寸还是加载时的值 | `app/window.cpp` 在 `__EMSCRIPTEN__` 下注册 `emscripten_set_resize_callback`，回调里 `glfwSetWindowSize(window, innerWidth, innerHeight)` |
+| Web 版在 HiDPI / 浏览器缩放下发糊 | `GLFW_SCALE_TO_MONITOR` 默认关，canvas 后备缓冲按 CSS 像素而非物理像素 | 创建窗口前（Web 分支）`glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE)`，ImGui 靠 `DisplayFramebufferScale` 自动适配 |
+| 3D 画面缩在左下角 / 被裁，和 UI 对不上 | 初始 `glViewport` 写死 `SCR_WIDTH × SCR_HEIGHT`，不是实际 framebuffer 尺寸（Web 高 DPI 与 HiDPI 桌面都会中招） | `render::init()` 用 `glfwGetFramebufferSize()` 设置视口 |
 
 ## 安全与注意事项
 
@@ -432,7 +469,7 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 - 一个逻辑改动一个提交；「改代码」与「补文档」分开提交。
 - 提交前必须：`cmake --build build -j$(nproc)` 零告警 + 跑一遍「测试与验证」里的命令。
 - 本项目没有 PR 流程，改动直接进 `main`；但提交前要告诉用户改了哪些文件、验证到什么程度。
-- 发版靠 tag：push `v*` tag 会自动三平台编译并创建 Release。tag 由用户打（或用户明确授权我打建议命令），我不自行 `git tag` / `git push`。
+- 发版靠 tag：push `v*` tag 会自动两平台（Linux + Windows MSVC）编译并创建 Release。tag 由用户打（或用户明确授权我打建议命令），我不自行 `git tag` / `git push`。
 - tag 只在「当天文档写完 + 编译零告警 + 用户确认功能」之后打；版本号唯一来源是 `CMakeLists.txt` 的 `project(VERSION x.y.z)`（经 `APP_VERSION` 打印），tag 名必须与它一致，别用天数当版本号（`0.14.0` + `v0.2.0` 这种自相矛盾的事不要再出现）。
 - **发版四步（收口日与提前发版都照走）**：① `git tag --sort=-v:refname | head -5` 取「下一个未用号」；② 改 `CMakeLists.txt` 的 `VERSION`；③ 把这次 Release 覆盖的**所有天**的 `releasenote.md` 的 `version` 从 `pending` 回填成该号；④ 重建零告警 + 跑回归 + 给用户 commit / `git tag -f` / `push` 命令。
 - **Release 正文来自 `devlog/dayNN-*/releasenote.md`**：CI 取 tag 名去掉 `v` 的版本号，把所有 `version:` 相同的文件按天拼成一篇；一篇都没匹配到才退回 `generate_release_notes`。所以 `releasenote.md` 必须在打 tag **之前**提交，且 `version` 不能写错。

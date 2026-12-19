@@ -51,6 +51,7 @@ devlog/
 | 25 | 离子晶体：NaCl 与 2×2×2（阶段 A 第 4 天） | [day25-离子晶体](day25-离子晶体/) | `data/crystal.*`（分数坐标 / 周期近邻 / 复制）、`data/crystal_loader.*`（14 类校验）、`scene/ionic_scene.*`、`assets/data/crystals/{index,nacl}.json`、`I` 键与晶体/原子模型互斥、`--dump-crystal` | [releasenote](day25-离子晶体/releasenote.md)（`version: pending`） |
 | 26 | 电子跃迁示意：能级图点击激发 + 三处联动（阶段 A 第 5 天） | [day26-电子跃迁](day26-电子跃迁/) | `orbital/element.*`（Rydberg / 查表跃迁、色带、`excitationTargets`）、`app/excitation.*`（三相位 500 ms 状态机）、`assets/data/transitions.json`、能级图可点击虚拟目标行与箭头、2D 跳层、3D 回落闪光、`--dump-transition`；**全部控制台输出改英文 ASCII** | [releasenote](day26-电子跃迁/releasenote.md)（`version: pending`） |
 | 27 | 阶段 A 收口：main 瘦身 + 首次 CTest + 发版（阶段 A 第 6 天） | [day27-阶段A收口](day27-阶段A收口/) | `src/app/window.*`、`render::printContextInfo/drawScene`、`scene::printMoleculeSummary`、`tests/`（CTest 2 组 915 断言）、`main.cpp` 412→244 行、版本 `0.3.2` | [releasenote](day27-阶段A收口/releasenote.md)（`version: 0.3.2`，与 D25/D26 拼成一次 Release） |
+| 27+ | WebAssembly 构建打通（D27 补记，并入 `0.3.2`） | [wasm-编译支持](wasm-编译支持/) | `emcmake` 实际编过（Emscripten 3.1.69，0 告警）、`web/shell.html`、`.github/workflows/web.yml`、无头 Chromium 实测可运行；`build.yml` 未改 | 并入 [day27 releasenote](day27-阶段A收口/releasenote.md) |
 
 
 ## 阶段总览
@@ -58,15 +59,25 @@ devlog/
 | 阶段 | 天数 | 目录 | 内容 |
 |---|---|---|---|
 | A | D22–D27 | [day22-27-原子与离子](day22-27-原子与离子/) | 元素数据补全 → 2D 玻尔视图 → 3D 原子核与壳层 → 离子晶体 → 电子跃迁 → 收口与 CTest；`v0.3.1`（D24 提前）、`v0.3.2`（D27 收口） |
+| B（计划） | D28–D33 | `day28-*` ~ `day33-*` | 化学规则引擎与 118 元素数据；收口 `v0.4.0` |
+| C（计划） | D34–D38 | `day34-*` ~ `day38-*` | 周期表补全（118 格 + 镧系/锕系）与元素详情 / 离子；收口 `v0.5.0` |
+| D（计划） | D39–D42 | `day39-*` ~ `day42-*` | 能级图与轨道面板接入新引擎；收口 `v0.6.0` |
+| E（计划） | D43–D49 | `day43-*` ~ `day49-*` | UI 重做（App Shell / 检查器 / 浮层 / 响应式）；收口 `v0.7.0` |
+| 顺延 | D50+ | 待排期 | Web / WebAssembly、晶体与晶胞迭代、分子编辑器、`1.0.0`（见 [backlog.md](backlog.md)） |
 ## 计划文档
 
 | 文件 | 作用 | 状态 |
 |---|---|---|
-| [plan1.md](plan1.md) | v1 计划：架构分层、接口契约草案、数据格式、验证策略、风险登记 | **仅作参考**。执行顺序已被取代，顶部有一张「哪些条目已过期」对照表 |
-| [plan2.md](plan2.md) | v2.1 计划：D22–D56 按天推进、六个阶段（含 Web/WebAssembly）、收口日发版、技术债偿还表 | **当前有效**。开工前读 §0.1（五个决定）与 §16（状态核对）；写平台相关代码前读 §17.4 |
+| [generalplan.md](generalplan.md) | **总纲与长期规则**：目标与非目标、基线、架构边界、接口契约、schema v2、验证与清理清单、版本发布、交付规范 | **当前有效**。改代码前查契约 / 数据格式 / 版本规则 |
+| [milestone.md](milestone.md) | **里程碑**：阶段总表、各阶段目标与完成定义、阶段收口门槛、tag 表、进度快照 | **当前有效**。看「现在在哪、下一个版本是什么」 |
+| [dailyplan.md](dailyplan.md) | **逐日计划**：D28–D49 每天的目标、涉及文件、做法、验收、预估 | **当前有效**。开工前读当天条目 |
+| [backlog.md](backlog.md) | **顺延事项（D50+）**：Web / WebAssembly 参考与差异表、晶体与晶胞迭代、分子编辑器、f 轨道、`1.0.0` | **当前有效**。UI 重做收口后从这里重新排期 |
 
-两份计划都要跟着代码改。硬规则：计划里出现的「某文件 N 行」「某能力已完成」，
-**必须用命令复核再写**。plan2 v2.0 就是照抄了重构前的数字，
+旧的三份计划 `plan1.md` / `plan2.md` / `plan3.md` 已于 2026-12-19 弃用，内容拆入上面四份文件；
+需要查历史原文用 `git log --all -- devlog/plan2.md` 等命令。
+
+计划文档都要跟着代码改。硬规则：计划里出现的「某文件 N 行」「某能力已完成」，
+**必须用命令复核再写**。旧 plan2 v2.0 就是照抄了重构前的数字，
 把 `main.cpp` 写成 2200 行（实际 368）、把根本没做的 2D 视图与 3D 原子核写成「已完成」。
 
 ## 每天收尾时我会做四件事
@@ -78,21 +89,21 @@ devlog/
 
 ## 版本与发版
 
-**版本号怎么数**（规则全文见 [plan2.md](plan2.md) §14.0）：
+**版本号怎么数**（规则全文见 [generalplan.md](generalplan.md)「版本号规则」；阶段表见 [milestone.md](milestone.md)）：
 
-- 第一位 `0`：整个 0.x 阶段都不动，直到 D49 收口才进 `1.0.0`；
+- 第一位 `0`：整个 0.x 阶段都不动，直到**最终收口日**才进 `1.0.0`（原 D49 节点已随 plan3 顺延）；
 - 第二位 = **阶段（板块）**，由计划的阶段表定死：A = `0.3`、B = `0.4`、C = `0.5`、D = `0.6`、
-  E = `1.0`、Web = `1.1`（走 `web-v` 线）；
+  E = `0.7`、Web = `1.1`（走 `web-v` 线）；D50+ 的顺延阶段号待重新排期时再定；
 - 第三位 = **这个阶段的第几次发布**，从 `.0` 起只增不减、**不复用**。所以「中途提前发一次」
   会让收口号往后挪：阶段 A 在 D24 发了 `0.3.1`，收口就变成 `0.3.2`。
 
-发版**时机**是灵活的（你说够一次就发），但阶段边界不变、门槛不降；`1.0.0` 只出现在收口日。
+发版**时机**是灵活的（你说够一次就发），但阶段边界不变、门槛不降；`1.0.0` 只出现在最终收口日。
 发版前用 `git tag --sort=-v:refname | head -5` 核对「下一个未用号」。
 
 发布流程由 [.github/workflows/build.yml](../.github/workflows/build.yml) 负责：
 
-- push 到 `main` → 三平台编译验证，不发版；
-- push `v*` tag → 三平台编译 + 创建 Release（附三个平台的包）；
+- push 到 `main` → 两平台（Linux + Windows MSVC）编译验证，不发版；
+- push `v*` tag → 两平台编译 + 创建 Release（附两个平台的包）；
 - 手动触发 → 只编译。
 
 **Release 正文现在直接从 `devlog/dayNN-*/releasenote.md` 来**。打 tag 后 CI 会：
@@ -128,16 +139,17 @@ title: 第 18 天 · 3D s / p 轨道形状   ← 在 Release 里作为这一段�
 | `v0.2.2` | Day 20 收尾后 | 电子云点云、径向函数、相位染色、四类统计自检 |
 | `v0.3.0` | Day 21 收尾后（`3e652e4`，**已发**） | 架构拆分：四层目录、`main.cpp` 2200→368 行、行为不变 |
 | `v0.3.1` | Day 24 收尾后（2026-12-13，**已发**） | 原子视觉补完：元素数据补全（D22）、`AtomState` + 2D 玻尔视图（D23）、3D 核与电子壳层（D24）——三天合成一篇 Release |
-| `v0.3.2` | Day 27 收尾后 | 阶段 A 收口：离子化合物、电子跃迁、原子场景抽离 + CTest |
-| `v0.4.0` | Day 33 收尾后 | 晶体：加载器、晶胞线框、周期边界、实例化、五种晶体、跨胞成键 |
-| `v0.5.0` | Day 40 收尾后 | 分子编辑器：放置/选择/建键/撤销/导出 .mol |
-| `v0.6.0` | Day 45 收尾后 | Vim 风格 UI：等宽字体、状态栏、hjkl 键位、`:命令`、`?` 帮助 |
-| `v1.0.0` | Day 49 收尾后 | 六层架构总收口、渲染统一、文档与三平台发布 |
-| `v1.1.0` | Day 56 收尾后 | **Web / WebAssembly 网页版**（tag 名 `web-v1.1.0`，走独立 workflow，不进桌面发布线）：浏览器内导入导出、触控与小屏、静态托管 |
+| `v0.3.2` | Day 27 收尾后（**已发**） | 阶段 A 收口：离子化合物、电子跃迁、原子场景抽离 + CTest |
+| `v0.4.0` | Day 33 收尾后（计划） | 阶段 B 化学规则引擎：v2 数据、Aufbau/ElectronConfig、118 元素、旧模块切换 |
+| `v0.5.0` | Day 38 收尾后（计划） | 阶段 C 周期表补全：118 格 + 镧系/锕系、元素详情、离子排布、缓存 |
+| `v0.6.0` | Day 42 收尾后（计划） | 阶段 D 能级图与轨道面板接入新引擎（全部元素、能级交错、滚动） |
+| `v0.7.0` | Day 49 收尾后（计划） | 阶段 E UI 重做：App Shell、检查器、周期表/能级图浮层、响应式与 HiDPI |
+| `web-v1.1.0` | 顺延（D50+，待排期） | **Web / WebAssembly 网页版**（独立 workflow，不进桌面发布线）：等 UI 重做完成后再启动 |
+| `v1.0.0` | 顺延（待定） | 最终收口；原 D49 节点随新计划顺延 |
 
-> 上表从 `v0.3.1` 起按 [`plan2.md`](plan2.md)（v2.1）排，不再按「一天一个 tag」。
+> 上表从 `v0.3.1` 起按阶段收口发版，不再按「一天一个 tag」；`v0.4.0` 起按 [milestone.md](milestone.md) 与 [dailyplan.md](dailyplan.md) 排。
 > 阶段制的收口日才打 tag，中间的功能日**只写 `releasenote.md` 但 `version` 填 `pending`**，
-> 这样 CI 不会把它们误拼进 Release 正文（详见 plan2 §9.1）。
+> 这样 CI 不会把它们误拼进 Release 正文（详见 [generalplan.md](generalplan.md)「每天固定交付物」）。
 
 
 打 tag 的时机：当天文档写完、编译零告警、用户确认功能没问题之后。

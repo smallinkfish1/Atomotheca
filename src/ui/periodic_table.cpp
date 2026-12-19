@@ -228,7 +228,7 @@ void drawPeriodicTable(const orbital::ElementDatabase& db,
     // ---------- 收录统计 ----------
     // 一行小字，用来确认「数据补到哪了」：第 4 周期应当是 36 个元素、18 格满。
     ImGui::Spacing();
-    ImGui::TextDisabled("%d elements  ·  periods 1-%d",
+    ImGui::TextDisabled("%d elements  -  periods 1-%d",
                         static_cast<int>(db.elements().size()), rows);
 
     // ---------- 选中元素详情 ----------
@@ -335,7 +335,7 @@ void printPeriodicTableAscii(const orbital::ElementDatabase& db)
 {
     if (db.empty())
     {
-        std::printf("元素数据库为空\n");
+        std::printf("element database is empty\n");
         return;
     }
 
@@ -365,7 +365,7 @@ void printPeriodicTableAscii(const orbital::ElementDatabase& db)
         std::printf("\n");
     }
 
-    std::printf("\n图例: 符号=已收录   . =真实存在但未收录   空白=该位置没有元素\n");
+    std::printf("\nlegend: symbol=in database   . =exists but not in database   blank=no element there\n");
 }
 
 } // namespace ui

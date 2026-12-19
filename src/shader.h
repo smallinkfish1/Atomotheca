@@ -103,8 +103,8 @@ inline unsigned int Shader::compileShader(unsigned int type, const std::string& 
     if (!success)
     {
         glGetShaderInfoLog(id, 1024, nullptr, infoLog);
-        std::cerr << "[着色器编译失败] "
-                  << (type == GL_VERTEX_SHADER ? "顶点着色器" : "片段着色器")
+        std::cerr << "[shader compile failed] "
+                  << (type == GL_VERTEX_SHADER ? "vertex shader" : "fragment shader")
                   << "\n" << infoLog << std::endl;
     }
     return id;
@@ -134,7 +134,7 @@ inline Shader::Shader(const char* vertexPath, const char* fragmentPath)
     }
     catch (std::ifstream::failure& e)
     {
-        std::cerr << "[错误] 着色器文件读取失败: " << e.what()
+        std::cerr << "[error] failed to read shader file: " << e.what()
                   << "\n  vertexPath   = " << vertexPath
                   << "\n  fragmentPath = " << fragmentPath << std::endl;
     }
@@ -157,7 +157,7 @@ inline Shader::Shader(const char* vertexPath, const char* fragmentPath)
     if (!success)
     {
         glGetProgramInfoLog(ID, 1024, nullptr, infoLog);
-        std::cerr << "[着色器链接失败]\n" << infoLog << std::endl;
+        std::cerr << "[shader link failed]\n" << infoLog << std::endl;
     }
 
     glDeleteShader(vertex);

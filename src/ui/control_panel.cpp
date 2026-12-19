@@ -164,7 +164,7 @@ void drawControlPanel(const orbital::CloudStats& stats)
         if (ImGui::Combo("Example", &g_webMolIndex, WEB_LABELS, WEB_MOLECULE_COUNT))
         {
             if (!scene::loadMoleculeFile(WEB_MOLECULES[g_webMolIndex]))
-                std::cerr << "[错误] 加载失败: " << WEB_MOLECULES[g_webMolIndex] << std::endl;
+                std::cerr << "[error] load failed: " << WEB_MOLECULES[g_webMolIndex] << std::endl;
         }
 #else
         ImGui::Text("File   %s", g_app.fileName.c_str());
@@ -172,7 +172,7 @@ void drawControlPanel(const orbital::CloudStats& stats)
         // 入口二：系统文件对话框（入口一是把文件拖进窗口）
         if (ImGui::Button("Open .mol / .pdb ..."))
         {
-            const std::string picked = filedialog::openMoleculeDialog("打开分子文件");
+            const std::string picked = filedialog::openMoleculeDialog("Open molecule file");
             if (!picked.empty())
                 scene::loadMoleculeFile(picked);
             else if (!filedialog::lastError().empty())

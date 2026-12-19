@@ -178,7 +178,7 @@ void key_callback(GLFWwindow* window, int key, int /*scancode*/, int action, int
     // ImGui 还握着键盘焦点时，快捷键就按不出来了。
     if (key == GLFW_KEY_O && (mods & GLFW_MOD_CONTROL))
     {
-        const std::string picked = filedialog::openMoleculeDialog("打开分子文件");
+        const std::string picked = filedialog::openMoleculeDialog("Open molecule file");
         if (!picked.empty())
             scene::loadMoleculeFile(picked);
         else if (!filedialog::lastError().empty())

@@ -507,16 +507,16 @@ bool validOrbital(int n, ShapeKind kind, std::string* why)
     };
 
     if (n < 1 || n > 6)
-        return fail("主量子数 n 必须是 1..6（再高的壳层这个窗口也看不清）");
+        return fail("principal quantum number n must be 1..6 (higher shells are too small to see in this window)");
 
     const int k = static_cast<int>(kind);
     if (k < 0 || k >= SHAPE_COUNT)
-        return fail("角向形状无效");
+        return fail("invalid angular shape");
 
     const int l = angularL(kind);
     if (l > n - 1)
-        return fail("不存在 " + std::to_string(n) + std::string(shapeName(kind)) +
-                    "：n = " + std::to_string(n) + " 最多到 l = " + std::to_string(n - 1));
+        return fail("no such orbital: " + std::to_string(n) + std::string(shapeName(kind)) +
+                    " (n = " + std::to_string(n) + " allows at most l = " + std::to_string(n - 1) + ")");
 
     return true;
 }
@@ -701,7 +701,7 @@ std::string describeCloud(int n, ShapeKind kind, int count)
     std::string why;
     if (!validOrbital(n, kind, &why))
     {
-        os << "无效轨道: " << why << "\n";
+        os << "invalid orbital: " << why << "\n";
         return os.str();
     }
 

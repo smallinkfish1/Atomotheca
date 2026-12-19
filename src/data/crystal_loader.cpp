@@ -54,19 +54,19 @@ bool readVec3(const json& node, const std::string& what,
 {
     if (!node.is_array() || node.size() != 3)
     {
-        *error = what + " 必须是长度 3 的数字数组";
+        *error = what + " must be a numeric array of length 3";
         return false;
     }
     for (const json& v : node)
     {
         if (!v.is_number())
         {
-            *error = what + " 的每个分量都必须是数字";
+            *error = what + " must contain only numbers";
             return false;
         }
         if (!std::isfinite(v.get<double>()))
         {
-            *error = what + " 含非有限数值（NaN / inf）";
+            *error = what + " contains a non-finite value (NaN / inf)";
             return false;
         }
     }
@@ -85,14 +85,14 @@ bool loadCrystalFile(const std::string& path, Crystal* out, std::string* error)
 
     if (out == nullptr)
     {
-        *err = "loadCrystalFile: 输出指针为空";
+        *err = "loadCrystalFile: output pointer is null";
         return false;
     }
 
     std::ifstream file(path);
     if (!file.is_open())
     {
-        *err = "打不开晶体文件: " + path;
+        *err = "cannot open crystal file: " + path;
         return false;
     }
 
@@ -103,13 +103,13 @@ bool loadCrystalFile(const std::string& path, Crystal* out, std::string* error)
     }
     catch (const json::parse_error& e)
     {
-        *err = "JSON 解析失败（字节偏移 " + std::to_string(e.byte) + "）: " + e.what();
+        *err = "JSON parse failed (byte offset " + std::to_string(e.byte) + "): " + e.what();
         return false;
     }
 
     if (!root.is_object())
     {
-        *err = "顶层必须是对象";
+        *err = "top level must be an object";
         return false;
     }
 
@@ -119,7 +119,7 @@ bool loadCrystalFile(const std::string& path, Crystal* out, std::string* error)
     if (!root.contains("name") || !root["name"].is_string() ||
         root["name"].get<std::string>().empty())
     {
-        *err = "缺少非空字符串字段 name（命令行用它选晶体，例如 --dump-crystal nacl）";
+        *err = "missing non-empty string field name (the CLI selects crystals by it, e.g. --dump-crystal nacl)";
         return false;
     }
     crystal.name      = root["name"].get<std::string>();
@@ -129,7 +129,7 @@ bool loadCrystalFile(const std::string& path, Crystal* out, std::string* error)
     // ---------- 晶格 ----------
     if (!root.contains("lattice") || !root["lattice"].is_object())
     {
-        *err = "缺少对象字段 lattice（含 a / b / c 三个晶格矢量）";
+        *err = "missing object field lattice (holds the three lattice vectors a / b / c)";
         return false;
     }
     const json& lattice = root["lattice"];
@@ -140,7 +140,7 @@ bool loadCrystalFile(const std::string& path, Crystal* out, std::string* error)
                                          : &crystal.c;
         if (!lattice.contains(axis))
         {
-            *err = std::string("lattice 缺少字段 ") + axis;
+            *err = std::string("lattice is missing field ") + axis;
             return false;
         }
         if (!readVec3(lattice[axis], std::string("lattice.") + axis, target, err))
@@ -150,7 +150,7 @@ bool loadCrystalFile(const std::string& path, Crystal* out, std::string* error)
     if (length(crystal.a) <= 0.0 || length(crystal.b) <= 0.0 ||
         length(crystal.c) <= 0.0)
     {
-        *err = "lattice 的 a / b / c 长度都必须大于 0";
+        *err = "lattice vectors a / b / c must all have length > 0";
         return false;
     }
 
@@ -158,21 +158,21 @@ bool loadCrystalFile(const std::string& path, Crystal* out, std::string* error)
     // 现在放进来会得到「看起来能画、距离全错」的晶体 —— 宁可拒绝。
     if (!isOrthogonal(crystal))
     {
-        *err = "只支持正交晶格（a / b / c 两两垂直）；"
-               "带角度的晶格要等第 28 天补 alpha / beta / gamma";
+        *err = "only orthogonal lattices are supported (a / b / c mutually perpendicular); "
+               "angled lattices wait for alpha / beta / gamma on day 28";
         return false;
     }
 
     // ---------- 位点 ----------
     if (!root.contains("sites") || !root["sites"].is_array())
     {
-        *err = "缺少数组字段 sites";
+        *err = "missing array field sites";
         return false;
     }
     const json& sites = root["sites"];
     if (sites.empty())
     {
-        *err = "sites 是空的 —— 一个晶胞至少要有 1 个位点";
+        *err = "sites is empty -- a unit cell needs at least 1 site";
         return false;
     }
 
@@ -185,7 +185,7 @@ bool loadCrystalFile(const std::string& path, Crystal* out, std::string* error)
 
         if (!node.is_object())
         {
-            *err = where + " 不是对象";
+            *err = where + " is not an object";
             return false;
         }
 
@@ -194,17 +194,17 @@ bool loadCrystalFile(const std::string& path, Crystal* out, std::string* error)
         if (!node.contains("element") || !node["element"].is_string() ||
             node["element"].get<std::string>().empty())
         {
-            *err = where + " 缺少非空字符串字段 element";
+            *err = where + " is missing a non-empty string field element";
             return false;
         }
         site.element = node["element"].get<std::string>();
 
         if (!node.contains("frac"))
         {
-            *err = where + "（" + site.element + "）缺少字段 frac";
+            *err = where + " (" + site.element + ") is missing field frac";
             return false;
         }
-        if (!readVec3(node["frac"], where + "（" + site.element + "）的 frac",
+        if (!readVec3(node["frac"], where + " (" + site.element + ") frac",
                       &site.frac, err))
         {
             return false;
@@ -217,8 +217,8 @@ bool loadCrystalFile(const std::string& path, Crystal* out, std::string* error)
         {
             if (comps[k] < 0.0 || comps[k] > 1.0)
             {
-                *err = where + "（" + site.element + "）的 frac 必须在 [0, 1] 内（现在是 " +
-                       std::to_string(comps[k]) + "）";
+                *err = where + " (" + site.element + ") frac must be within [0, 1] (got " +
+                       std::to_string(comps[k]) + ")";
                 return false;
             }
         }
@@ -227,13 +227,13 @@ bool loadCrystalFile(const std::string& path, Crystal* out, std::string* error)
         {
             if (!node["charge"].is_number_integer())
             {
-                *err = where + "（" + site.element + "）的 charge 必须是整数";
+                *err = where + " (" + site.element + ") charge must be an integer";
                 return false;
             }
             site.charge = node["charge"].get<int>();
             if (std::abs(site.charge) > 8)
             {
-                *err = where + "（" + site.element + "）的 charge 超出 [-8, 8]";
+                *err = where + " (" + site.element + ") charge is out of range [-8, 8]";
                 return false;
             }
         }
@@ -246,14 +246,14 @@ bool loadCrystalFile(const std::string& path, Crystal* out, std::string* error)
     {
         if (!root["repeat"].is_number_integer())
         {
-            *err = "repeat 必须是整数";
+            *err = "repeat must be an integer";
             return false;
         }
         crystal.repeat = root["repeat"].get<int>();
         if (crystal.repeat < 1 || crystal.repeat > 3)
         {
-            *err = "repeat 必须取 1..3（现在是 " + std::to_string(crystal.repeat) +
-                   "）；>3 会有 512 个以上的球，第 25 天不打算默认承担这个量";
+            *err = "repeat must be 1..3 (got " + std::to_string(crystal.repeat) +
+                   "); >3 means over 512 spheres, more than day 25 wants to handle by default";
             return false;
         }
     }
@@ -271,7 +271,7 @@ bool CrystalDatabase::loadFromIndex(const std::string& indexPath, std::string* e
     std::ifstream file(indexPath);
     if (!file.is_open())
     {
-        *err = "打不开晶体清单: " + indexPath;
+        *err = "cannot open crystal index: " + indexPath;
         return false;
     }
 
@@ -282,21 +282,21 @@ bool CrystalDatabase::loadFromIndex(const std::string& indexPath, std::string* e
     }
     catch (const json::parse_error& e)
     {
-        *err = "JSON 解析失败（字节偏移 " + std::to_string(e.byte) + "）: " + e.what();
+        *err = "JSON parse failed (byte offset " + std::to_string(e.byte) + "): " + e.what();
         return false;
     }
 
     if (!root.is_object() || !root.contains("crystals") ||
         !root["crystals"].is_array())
     {
-        *err = "清单顶层必须是对象，且含一个数组字段 \"crystals\"";
+        *err = "index top level must be an object with an array field \"crystals\"";
         return false;
     }
 
     const json& list = root["crystals"];
     if (list.empty())
     {
-        *err = "清单里的 \"crystals\" 数组是空的";
+        *err = "the \"crystals\" array in the index is empty";
         return false;
     }
 
@@ -309,7 +309,7 @@ bool CrystalDatabase::loadFromIndex(const std::string& indexPath, std::string* e
     {
         if (!list[i].is_string())
         {
-            *err = "crystals[" + std::to_string(i) + "] 不是字符串";
+            *err = "crystals[" + std::to_string(i) + "] is not a string";
             return false;
         }
 
@@ -329,8 +329,7 @@ bool CrystalDatabase::loadFromIndex(const std::string& indexPath, std::string* e
         {
             if (lowerCase(other.name) == lowered)
             {
-                *err = file + ": 名称 \"" + crystal.name + "\" 与 " + other.name +
-                       " 重复";
+                *err = file + ": name \"" + crystal.name + "\" duplicates " + other.name;
                 return false;
             }
         }

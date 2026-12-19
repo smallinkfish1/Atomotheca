@@ -129,7 +129,7 @@ inline std::string openMoleculeDialog(const std::string& title = "Open molecule"
 
 inline std::string openMoleculeDialog(const std::string& = "")
 {
-    lastErrorRef() = "网页版暂不支持文件对话框";
+    lastErrorRef() = "file dialog is not supported in the web build";
     return std::string();
 }
 
@@ -211,8 +211,8 @@ inline std::string openMoleculeDialog(const std::string& title = "Open molecule"
         return trimCopy(out);
 
     if (code != 1)
-        lastErrorRef() = "文件对话框启动失败（退出码 " + std::to_string(code) +
-                         "），请检查图形环境是否正常。";
+        lastErrorRef() = "file dialog failed to launch (exit code " + std::to_string(code) +
+                         "); check the graphical environment.";
 
     return std::string();
 }
@@ -240,8 +240,8 @@ inline std::string openMoleculeDialog(const std::string& title = "Open molecule"
     }
     else
     {
-        lastErrorRef() = "系统里没有 zenity 或 kdialog，无法弹出文件对话框。"
-                         "请安装其中一个：sudo apt install zenity";
+        lastErrorRef() = "neither zenity nor kdialog is installed; cannot open a file dialog. "
+                         "Install one of them: sudo apt install zenity";
         return std::string();
     }
 
@@ -252,8 +252,8 @@ inline std::string openMoleculeDialog(const std::string& title = "Open molecule"
         return trimCopy(out);
 
     if (code != 1)
-        lastErrorRef() = "文件对话框启动失败（退出码 " + std::to_string(code) +
-                         "），请确认图形环境正常。";
+        lastErrorRef() = "file dialog failed to launch (exit code " + std::to_string(code) +
+                         "); check the graphical environment.";
 
     return std::string();
 }

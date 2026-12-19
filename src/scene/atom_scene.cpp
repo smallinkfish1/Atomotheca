@@ -175,8 +175,9 @@ std::string describeAtomScene(const orbital::Element& el, int charge,
     std::ostringstream out;
     out << std::fixed << std::setprecision(3);
 
+    // 只印英文名：nameZh 是数据里的中文字段，控制台按纯 ASCII 输出
     out << orbital::ionLabel(el.symbol, charge)
-        << "  (" << el.name << ", " << el.nameZh << ")\n";
+        << "  (" << el.name << ")\n";
 
     const int nucleons = s.protons + s.neutrons;
     out << "  nucleus     : " << nucleons << " spheres ("

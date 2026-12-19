@@ -163,7 +163,7 @@ inline bool parseMol(const std::string& path, Molecule& out)
     std::ifstream f(path);
     if (!f.is_open())
     {
-        std::cerr << "[错误] 无法打开文件: " << path << std::endl;
+        std::cerr << "[error] cannot open file: " << path << std::endl;
         return false;
     }
 
@@ -174,7 +174,7 @@ inline bool parseMol(const std::string& path, Molecule& out)
     {
         if (!std::getline(f, line))
         {
-            std::cerr << "[错误] .mol 文件不完整（缺少头部）" << std::endl;
+            std::cerr << "[error] .mol file is truncated (missing header)" << std::endl;
             return false;
         }
     }
@@ -183,7 +183,7 @@ inline bool parseMol(const std::string& path, Molecule& out)
     // 前 3 列 = 原子数，第 4~6 列 = 键数
     if (!std::getline(f, line))
     {
-        std::cerr << "[错误] .mol 文件不完整（缺少计数行）" << std::endl;
+        std::cerr << "[error] .mol file is truncated (missing counts line)" << std::endl;
         return false;
     }
     padRight(line, 6);
@@ -197,13 +197,13 @@ inline bool parseMol(const std::string& path, Molecule& out)
     }
     catch (const std::exception&)
     {
-        std::cerr << "[错误] 无法解析计数行: " << line << std::endl;
+        std::cerr << "[error] cannot parse counts line: " << line << std::endl;
         return false;
     }
 
     if (atomCount <= 0)
     {
-        std::cerr << "[错误] 原子数为 0" << std::endl;
+        std::cerr << "[error] atom count is 0" << std::endl;
         return false;
     }
 
@@ -213,8 +213,8 @@ inline bool parseMol(const std::string& path, Molecule& out)
     {
         if (!std::getline(f, line))
         {
-            std::cerr << "[错误] .mol 原子块提前结束（应为 "
-                      << atomCount << " 个原子）" << std::endl;
+            std::cerr << "[error] .mol atom block ended early (expected "
+                      << atomCount << " atoms)" << std::endl;
             return false;
         }
         padRight(line, 34);   // 原子行至少需要 34 列
@@ -230,8 +230,8 @@ inline bool parseMol(const std::string& path, Molecule& out)
         }
         catch (const std::exception&)
         {
-            std::cerr << "[错误] 无法解析第 " << (i + 1)
-                      << " 个原子行: " << line << std::endl;
+            std::cerr << "[error] cannot parse atom line " << (i + 1)
+                      << ": " << line << std::endl;
             return false;
         }
     }
@@ -242,7 +242,7 @@ inline bool parseMol(const std::string& path, Molecule& out)
     {
         if (!std::getline(f, line))
         {
-            std::cerr << "[警告] .mol 键块提前结束" << std::endl;
+            std::cerr << "[warning] .mol bond block ended early" << std::endl;
             break;
         }
         padRight(line, 9);
@@ -256,7 +256,7 @@ inline bool parseMol(const std::string& path, Molecule& out)
             // 边界检查，防止损坏的文件导致越界访问
             if (a < 0 || b < 0 || a >= atomCount || b >= atomCount)
             {
-                std::cerr << "[警告] 键的原子编号越界，已跳过: "
+                std::cerr << "[warning] bond atom index out of range, skipped: "
                           << (a + 1) << " - " << (b + 1) << std::endl;
                 continue;
             }
@@ -264,7 +264,7 @@ inline bool parseMol(const std::string& path, Molecule& out)
         }
         catch (const std::exception&)
         {
-            std::cerr << "[警告] 无法解析键行，已跳过: " << line << std::endl;
+            std::cerr << "[warning] cannot parse bond line, skipped: " << line << std::endl;
         }
     }
 
@@ -320,7 +320,7 @@ inline bool parsePdb(const std::string& path, Molecule& out)
     std::ifstream f(path);
     if (!f.is_open())
     {
-        std::cerr << "[错误] 无法打开文件: " << path << std::endl;
+        std::cerr << "[error] cannot open file: " << path << std::endl;
         return false;
     }
 
@@ -353,7 +353,7 @@ inline bool parsePdb(const std::string& path, Molecule& out)
             }
             catch (const std::exception&)
             {
-                std::cerr << "[警告] 无法解析原子坐标，已跳过: "
+                std::cerr << "[warning] cannot parse atom coordinates, skipped: "
                           << trim(line) << std::endl;
                 continue;
             }
@@ -382,7 +382,7 @@ inline bool parsePdb(const std::string& path, Molecule& out)
 
     if (out.atoms.empty())
     {
-        std::cerr << "[错误] PDB 文件里没有找到 ATOM / HETATM 记录" << std::endl;
+        std::cerr << "[error] no ATOM / HETATM records found in the PDB file" << std::endl;
         return false;
     }
 
@@ -457,7 +457,7 @@ inline bool loadMolecule(const std::string& path, Molecule& out)
     // 如果文件没有提供键表，按原子间距自动推断
     if (out.bonds.empty())
     {
-        std::cout << "[提示] 文件中没有键表，正在按原子间距自动推断..."
+        std::cout << "[note] no bond table in the file; inferring bonds from atom distances..."
                   << std::endl;
         inferBonds(out);
     }

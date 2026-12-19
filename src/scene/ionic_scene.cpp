@@ -84,8 +84,8 @@ bool validateCrystalSpecies(const data::Crystal& crystal,
         const data::CrystalSite& site = crystal.sites[i];
         if (elements.find(site.element) == nullptr)
         {
-            *err = "sites[" + std::to_string(i) + "] 的元素 \"" + site.element +
-                   "\" 不在元素数据库里";
+            *err = "element \"" + site.element + "\" of sites[" + std::to_string(i) +
+                   "] is not in the element database";
             return false;
         }
     }
@@ -201,7 +201,6 @@ std::string describeIonicScene(const data::Crystal& crystal,
 
     // 第一行：名字 + 结构类型 + 这次展开的规模
     out << crystal.name;
-    if (!crystal.nameZh.empty()) out << "  (" << crystal.nameZh << ")";
     if (!crystal.structure.empty()) out << "  " << crystal.structure;
     out << "   repeat " << params.repeat << " -> " << scene.cells
         << " cell(s), " << scene.siteCount << " ions\n";

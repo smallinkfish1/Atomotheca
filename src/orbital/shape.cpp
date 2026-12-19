@@ -596,7 +596,7 @@ std::string describeShape(ShapeKind kind)
 
     if (vcount == 0 || m.indices.empty())
     {
-        oss << "  [!] 空网格\n";
+        oss << "  [!] empty mesh\n";
         return oss.str();
     }
 
@@ -682,8 +682,8 @@ std::string describeShape(ShapeKind kind)
     oss << "  on surface : max | |p| - r | = " << maxSurfaceErr << "\n";
     oss << "  winding    : " << reversed << " / " << tcount
         << " triangles reversed"
-        << (reversed == 0 ? "  (ok, CCW outward)\n" : "  [!!] 绕序反了\n");
-    oss << "  degenerate : " << degenerate << " (极点/节面上的退化三角形，正常)\n";
+        << (reversed == 0 ? "  (ok, CCW outward)\n" : "  [!!] winding reversed\n");
+    oss << "  degenerate : " << degenerate << " (degenerate triangles on poles/nodes, expected)\n";
 
     // ---------- 体积（散度定理） ----------
     // 这一项和法线、绕序都不相关：法线是算绕序用的，绕序是算几何法线用的，
@@ -695,7 +695,7 @@ std::string describeShape(ShapeKind kind)
     oss << std::setprecision(4);
     oss << "  volume     : mesh " << vmesh << "   analytic " << vtrue
         << "   (" << std::setprecision(1) << (ratio * 100.0) << "%)"
-        << (std::fabs(ratio - 1.0) < 0.05 ? "  ok\n" : "  [!!] 偏差过大\n");
+        << (std::fabs(ratio - 1.0) < 0.05 ? "  ok\n" : "  [!!] too far off\n");
     oss << std::setprecision(3);
 
     // ---------- 剖面 ----------

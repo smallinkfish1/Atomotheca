@@ -61,6 +61,7 @@
 | 26 | 电子跃迁示意：能级图点击激发 + 三处联动（阶段 A 第 5 天） | [principles/day26-电子跃迁.md](principles/day26-电子跃迁.md) | — | [releasenotes/day26-电子跃迁.md](releasenotes/day26-电子跃迁.md)（`version: pending`） |
 | 27 | 阶段 A 收口：main 瘦身 + 首次 CTest + 发版（阶段 A 第 6 天） | [principles/day27-阶段A收口.md](principles/day27-阶段A收口.md) | — | [releasenotes/day27-阶段A收口.md](releasenotes/day27-阶段A收口.md)（`version: 0.3.2`，与 D25/D26 拼成一次 Release） |
 | 27+ | WebAssembly 构建打通（D27 补记，并入 `0.3.2`） | [principles/day27-wasm编译实现原理.md](principles/day27-wasm编译实现原理.md) | — | 并入 [day27 发布说明](releasenotes/day27-阶段A收口.md) |
+| 28 | 化学规则引擎第 1 天：schema v2 与 `ElementDatabase`（阶段 B 第 1 天） | [principles/day28-v2-schema与ElementDatabase.md](principles/day28-v2-schema与ElementDatabase.md) | — | [releasenotes/day28-v2-schema与ElementDatabase.md](releasenotes/day28-v2-schema与ElementDatabase.md)（`version: pending`） |
 
 阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（目标 / 每天验收记录 / 已知限制）。
 

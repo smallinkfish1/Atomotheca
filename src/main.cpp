@@ -69,7 +69,7 @@
 // 不挂这个回调，出错时只能看到一句"初始化失败"，排查全靠猜。
 static void glfwErrorCallback(int code, const char* description)
 {
-    std::cerr << "[GLFW 错误 " << code << "] " << description << std::endl;
+    std::cerr << "[GLFW error " << code << "] " << description << std::endl;
 }
 
 // 窗口尺寸变化时同步视口。放在 main 而不是 render 层：
@@ -93,6 +93,10 @@ static void renderFrame()
     float       deltaTime    = currentFrame - g_lastFrame;
     g_lastFrame = currentFrame;
     if (deltaTime > 0.1f) deltaTime = 0.1f;   // 断点/切窗口回来时不要跳一大步
+
+    // 第 26 天：跃迁演示按真实时间推进（吸收 500 ms → 回落 500 ms → 自动清空）。
+    // 放在事件处理之前：这一帧 UI 点击刚触发的跃迁，下一帧才走到这里，时序一致。
+    app::updateExcitation(glfwGetTime());
 
     glfwPollEvents();
     glfwGetWindowSize(g_app.window, &g_winW, &g_winH);
@@ -229,11 +233,16 @@ int main(int argc, char** argv)
     // Web：资源已打包进虚拟文件系统，路径固定
     std::string dbError;
     if (!scene::loadElementDatabase(&dbError))
-        std::cerr << "[错误] 元素数据库加载失败: " << dbError << std::endl;
+        std::cerr << "[error] failed to load element database: " << dbError << std::endl;
 
     // 第 25 天：晶体清单同理。失败只影响晶体面板，不影响分子查看器。
     if (!scene::loadCrystalDatabase(&dbError))
-        std::cerr << "[错误] 晶体数据库加载失败: " << dbError << std::endl;
+        std::cerr << "[error] failed to load crystal database: " << dbError << std::endl;
+
+    // 第 26 天：跃迁参考波长（transitions.json）。非类氢元素的跃迁靠它出波长；
+    // 加载失败只意味着这些元素「没有可点的跃迁」，类氢体系（Rydberg 现算）照常工作。
+    if (!scene::loadTransitionDatabase(&dbError))
+        std::cerr << "[error] failed to load transition database: " << dbError << std::endl;
 #else
     const cli::Options opt = cli::parse(argc, argv);
     if (opt.exitNow)
@@ -246,9 +255,9 @@ int main(int argc, char** argv)
     const std::string molPath = pathutil::resolveResource(opt.moleculePath);
     if (molPath.empty())
     {
-        std::cerr << "[错误] 找不到分子文件: " << opt.moleculePath << "\n";
+        std::cerr << "[error] molecule file not found: " << opt.moleculePath << "\n";
 #ifndef __EMSCRIPTEN__
-        std::cerr << "       当前工作目录: " << std::filesystem::current_path() << "\n";
+        std::cerr << "       working directory: " << std::filesystem::current_path() << "\n";
 #endif
         return -1;
     }
@@ -261,11 +270,11 @@ int main(int argc, char** argv)
 
     if (!glfwInit())
     {
-        std::cerr << "[错误] GLFW 初始化失败！" << std::endl;
-        std::cerr << "       常见原因：" << std::endl;
-        std::cerr << "       1. 没有图形界面（SSH / 纯 TTY），DISPLAY 未设置" << std::endl;
-        std::cerr << "       2. GLFW 编译时没启用 X11 / Wayland 后端（见上方 GLFW 错误码）" << std::endl;
-        std::cerr << "       3. 缺少 libGL / 显卡驱动" << std::endl;
+        std::cerr << "[error] GLFW init failed!" << std::endl;
+        std::cerr << "       common causes:" << std::endl;
+        std::cerr << "       1. no display (SSH / plain TTY); DISPLAY is not set" << std::endl;
+        std::cerr << "       2. GLFW was built without the X11 / Wayland backend (see GLFW error code above)" << std::endl;
+        std::cerr << "       3. missing libGL / GPU driver" << std::endl;
         return -1;
     }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -282,12 +291,12 @@ int main(int argc, char** argv)
                                           nullptr, nullptr);
     if (!window)
     {
-        std::cerr << "[错误] 创建窗口失败！" << std::endl;
-        std::cerr << "       GLFW 初始化成功，但拿不到 OpenGL 3.3 Core 上下文。" << std::endl;
-        std::cerr << "       如果上面出现 'GLX: Failed to create context'，说明是驱动/GLX 的问题：" << std::endl;
-        std::cerr << "         - 虚拟机、远程桌面、无 GPU 的环境常常提供不了 3.3 Core" << std::endl;
-        std::cerr << "         - 用 glxinfo -B 自查：Renderer 是 llvmpipe 或直接报错，就是软件渲染/没装驱动" << std::endl;
-        std::cerr << "         - NVIDIA 显卡需要装闭源驱动，nouveau 通常到不了 3.3 Core" << std::endl;
+        std::cerr << "[error] failed to create window!" << std::endl;
+        std::cerr << "       GLFW initialised, but no OpenGL 3.3 Core context is available." << std::endl;
+        std::cerr << "       If 'GLX: Failed to create context' appears above, it is a driver / GLX problem:" << std::endl;
+        std::cerr << "         - VMs, remote desktops and GPU-less machines often cannot provide 3.3 Core" << std::endl;
+        std::cerr << "         - check with glxinfo -B: Renderer = llvmpipe or an outright error means software rendering" << std::endl;
+        std::cerr << "         - NVIDIA cards need the proprietary driver; nouveau usually stops before 3.3 Core" << std::endl;
         glfwTerminate();
         return -1;
     }
@@ -302,7 +311,7 @@ int main(int argc, char** argv)
 #ifndef __EMSCRIPTEN__
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
     {
-        std::cerr << "[错误] GLAD 初始化失败！" << std::endl;
+        std::cerr << "[error] GLAD init failed!" << std::endl;
         glfwTerminate();
         return -1;
     }
@@ -357,25 +366,25 @@ int main(int argc, char** argv)
     // ---------- 加载分子 ----------
     if (!scene::loadMoleculeFile(molPath))
     {
-        std::cerr << "[错误] 加载分子文件失败，程序退出。" << std::endl;
+        std::cerr << "[error] failed to load molecule file, exiting." << std::endl;
         shutdownImGui(window);
         return -1;
     }
 
-    std::cout << "已加载: " << g_app.fileName << std::endl;
-    std::cout << "  原子数: " << g_app.molecule.atoms.size()
-              << "，键数: " << g_app.molecule.bonds.size() << std::endl;
-    std::cout << "  元素组成: ";
+    std::cout << "Loaded: " << g_app.fileName << std::endl;
+    std::cout << "  atoms: " << g_app.molecule.atoms.size()
+              << ", bonds: " << g_app.molecule.bonds.size() << std::endl;
+    std::cout << "  elements: ";
     for (const auto& el : g_app.elements) std::cout << el << " ";
     std::cout << std::endl;
-    std::cout << "  分子半径: " << g_app.molR
-              << "，相机距离: " << g_radius << std::endl;
+    std::cout << "  molecule radius: " << g_app.molR
+              << ", camera distance: " << g_radius << std::endl;
 
     // ---------- 渲染资源（着色器 + 网格）----------
     std::string renderError;
     if (!render::init(&renderError))
     {
-        std::cerr << "[错误] " << renderError << std::endl;
+        std::cerr << "[error] " << renderError << std::endl;
         shutdownImGui(window);
         return -1;
     }
@@ -398,6 +407,6 @@ int main(int argc, char** argv)
     render::shutdown();
     shutdownImGui(window);
 
-    std::cout << "程序正常退出。" << std::endl;
+    std::cout << "Normal exit." << std::endl;
     return 0;
 }

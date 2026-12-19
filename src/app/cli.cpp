@@ -19,8 +19,10 @@
 
 #include <cctype>
 #include <exception>
+#include <iomanip>
 #include <iostream>
 #include <string>
+#include <vector>
 
 #ifndef APP_VERSION
 #  define APP_VERSION "0.3.0-dev"
@@ -36,83 +38,93 @@ void printHelp()
 {
     std::cout
         << "Molecule Viewer v" << APP_VERSION << "\n\n"
-        << "用法: molecule_viewer [分子文件] [--dump <元素符号>]\n"
-        << "                      [--dump-table] [--dump-levels <元素符号>]\n"
-        << "                      [--dump-shells <元素符号> [电荷]]\n"
-        << "                      [--dump-atom3d <元素符号> [电荷]]\n"
-        << "                      [--dump-crystal <晶体名> [复制次数]]\n"
-        << "                      [--dump-orbital [形状]]\n"
-        << "                      [--dump-cloud [n+形状]]\n\n"
-        << "  [分子文件]   支持 .mol (V2000) 和 .pdb\n"
-        << "               省略时默认加载 assets/methane.mol\n\n"
-        << "  --dump <符号>  打印元素的原子参数（中子数、区块、电子排布）与所有常见离子\n"
-        << "                 （含 Shannon 六配位离子半径），然后退出。\n"
-        << "                 用来单独验证数据层，不打开窗口。\n\n"
-        << "                 例: --dump O   --dump Fe\n\n"
-        << "  --dump-table   以 ASCII 打印周期表（18 族 × N 周期），然后退出。\n"
-        << "                 用来核对「按 period/group 定位」的排布是否正确，\n"
-        << "                 同样不需要显卡。'.' 表示真实存在但数据库没收录。\n\n"
-        << "  --dump-levels <符号> 以 ASCII 打印能级图（中性原子 + 所有常见离子）。\n"
-        << "                 从上到下是能量由高到低，所以 4s 会出现在 3d 下面。\n"
-        << "                 例: --dump-levels Fe\n\n"
-        << "  --dump-shells <符号> [电荷]\n"
-        << "                 以 ASCII 打印「核 + 电子层」：质子/中子数、每层几个电子，\n"
-        << "                 以及一个 o 代表一个电子的条形图。这是 2D 玻尔视图的文本版，\n"
-        << "                 也是第 24 天 3D 壳层的同一份数据。\n"
-        << "                 电荷省略时为中性原子。\n"
-        << "                 例: --dump-shells Fe   --dump-shells Fe 2   --dump-shells O -2\n\n"
-        << "  --dump-atom3d <符号> [电荷]\n"
-        << "                 打印 3D 原子模型（核 + 电子壳层）的构建结果：核子数、\n"
-        << "                 核半径、每层半径与电子数、以及两个批次各自的 draw call 数。\n"
-        << "                 半径以「最外层壳半径 = 1」为单位。这是 --dump-shells 的\n"
-        << "                 3D 版：壳层电子数必须与它逐字相同（同一个聚合函数）。\n"
-        << "                 例: --dump-atom3d Fe   --dump-atom3d O -2\n\n"
-        << "  --dump-crystal <晶体名> [复制次数]\n"
-        << "                 打印离子晶体的构建结果：晶格常数、位点数、每种离子的\n"
-        << "                 半径与个数、最近邻距离与配位数、近邻壳层表，以及\n"
-        << "                 1 次 draw call 覆盖多少颗球。复制次数取 1..3（1×1×1 … 3×3×3），\n"
-        << "                 省略时用晶体文件里写的默认值。\n"
-        << "                 半径是 Shannon 六配位值，不是「球棍模型」的显示半径 ——\n"
-        << "                 NaCl 里 Na⁺ 102 pm 与 Cl⁻ 181 pm 之比就是这个功能的主题。\n"
-        << "                 例: --dump-crystal nacl   --dump-crystal nacl 2\n\n"
-        << "  --dump-orbital [形状]  打印轨道网格的自检结果与 ASCII 剖面。\n"
-        << "                 形状可取 s / px / py / pz /\n"
-        << "                          dxy / dyz / dxz / dx2y2 / dz2，省略则九个全打。\n"
-        << "                 检查顶点数、包围盒、法线长度、三角形绕序、\n"
-        << "                 顶点是否落在解析曲面上、有向体积是否对得上。\n"
-        << "                 例: --dump-orbital   --dump-orbital dz2\n\n"
-        << "  --dump-cloud [n形状]  打印电子云采样的自检结果与 ASCII 剖面。\n"
-        << "                 写法是「主量子数 + 形状」：1s / 2pz / 3dz2 / 4dxy，\n"
-        << "                 省略则打一组默认轨道的摘要表。\n"
-        << "                 检查 <r> 与 <r2> 是否对上闭式解、<cos2> 是否对上球面积分、\n"
-        << "                 径向节面数是否等于 n-l-1、径向 CDF 的 KS 统计量。\n"
-        << "                 例: --dump-cloud   --dump-cloud 3dz2\n\n"
-        << "操作:\n"
-        << "  左键拖拽     旋转视角\n"
-        << "  左键单击     选中原子\n"
-        << "  Shift+单击   追加选中第二个原子\n"
-        << "  滚轮         缩放\n"
-        << "  空格         切换 球棍 / 空间填充 模型\n"
-        << "  Tab          显示 / 隐藏控制面板\n"
-        << "  P            显示 / 隐藏元素周期表\n"
-        << "  L            显示 / 隐藏能级图\n"
-        << "  O            显示 / 隐藏轨道形状（s / p / d）\n"
-        << "  C            显示 / 隐藏电子云（概率密度点云）\n"
-        << "  V            切换原子视图 2D（玻尔壳层）/ 3D\n"
-        << "  A            显示 / 隐藏 3D 原子模型（核 + 电子壳层）\n"
-        << "  N            显示 / 隐藏原子模型里的核子\n"
-        << "  E            显示 / 隐藏原子模型里的电子壳层\n"
-        << "  I            显示 / 隐藏离子晶体（与原子模型互斥）\n"
-        << "  Ctrl+O       打开分子文件\n"
-        << "  + / -        当前原子的电荷 +1 / -1（0 → Fe2+ → Fe3+ …）\n"
-        << "  Esc          取消选择；没有选中时退出\n";
+        << "Usage: molecule_viewer [molecule file] [--dump <symbol>]\n"
+        << "                      [--dump-table] [--dump-levels <symbol>]\n"
+        << "                      [--dump-shells <symbol> [charge]]\n"
+        << "                      [--dump-atom3d <symbol> [charge]]\n"
+        << "                      [--dump-crystal <name> [repeat]]\n"
+        << "                      [--dump-transition <symbol> [charge] [from to]]\n"
+        << "                      [--dump-orbital [shape]]\n"
+        << "                      [--dump-cloud [n+shape]]\n\n"
+        << "  [molecule file]  .mol (V2000) or .pdb\n"
+        << "                   defaults to assets/methane.mol when omitted\n\n"
+        << "  --dump <symbol>  print atomic parameters (neutrons, block, configuration)\n"
+        << "                   and every common ion (with Shannon CN=6 radius), then exit.\n"
+        << "                   verifies the data layer alone; no window is opened.\n\n"
+        << "                   e.g. --dump O   --dump Fe\n\n"
+        << "  --dump-table     print the periodic table as ASCII (18 groups x N periods), then exit.\n"
+        << "                   verifies the period/group placement; no GPU needed.\n"
+        << "                   '.' marks a real element that is not in the database.\n\n"
+        << "  --dump-levels <symbol>  print the energy level diagram as ASCII\n"
+        << "                   (neutral atom + every common ion).\n"
+        << "                   top to bottom is high to low energy, so 4s appears below 3d.\n"
+        << "                   e.g. --dump-levels Fe\n\n"
+        << "  --dump-shells <symbol> [charge]\n"
+        << "                   print nucleus + electron shells as ASCII: protons/neutrons,\n"
+        << "                   electrons per shell, and one 'o' per electron.\n"
+        << "                   text version of the 2D Bohr view and the same data as the\n"
+        << "                   3D shells. charge is omitted for the neutral atom.\n"
+        << "                   e.g. --dump-shells Fe   --dump-shells Fe 2   --dump-shells O -2\n\n"
+        << "  --dump-atom3d <symbol> [charge]\n"
+        << "                   print the 3D atom model (nucleus + electron shells) build\n"
+        << "                   result: nucleon counts, nucleus radius, per-shell radius and\n"
+        << "                   electron count, and the draw call count of both batches.\n"
+        << "                   radii are in units of the outermost shell radius = 1.\n"
+        << "                   shell electron counts must match --dump-shells verbatim.\n"
+        << "                   e.g. --dump-atom3d Fe   --dump-atom3d O -2\n\n"
+        << "  --dump-crystal <name> [repeat]\n"
+        << "                   print the ionic crystal build result: lattice constants,\n"
+        << "                   site count, radius and count of each ion, nearest neighbour\n"
+        << "                   distance and coordination number, neighbour shell table, and\n"
+        << "                   how many spheres one draw call covers. repeat is 1..3\n"
+        << "                   (1x1x1 ... 3x3x3); defaults to the value in the crystal file.\n"
+        << "                   radii are Shannon CN=6 values, not display radii.\n"
+        << "                   e.g. --dump-crystal nacl   --dump-crystal nacl 2\n\n"
+        << "  --dump-transition <symbol> [charge] [from to]\n"
+        << "                   print excitation reference wavelengths for the ion:\n"
+        << "                   from the highest occupied subshell (HOMO) to the first\n"
+        << "                   three empty subshells above it, or one explicit pair.\n"
+        << "                   hydrogen-like ions (H / He+ / Li2+) use the Rydberg formula;\n"
+        << "                   everything else looks up transitions.json (schematic values).\n"
+        << "                   e.g. --dump-transition H   --dump-transition H 0 2p 3s\n"
+        << "                        --dump-transition Na\n\n"
+        << "  --dump-orbital [shape]  print the orbital mesh self-check and an ASCII slice.\n"
+        << "                   shape: s / px / py / pz /\n"
+        << "                          dxy / dyz / dxz / dx2y2 / dz2; all nine when omitted.\n"
+        << "                   checks vertex count, bounding box, normal length, winding,\n"
+        << "                   surface error, and signed volume.\n"
+        << "                   e.g. --dump-orbital   --dump-orbital dz2\n\n"
+        << "  --dump-cloud [n+shape]  print the cloud sampling self-check and an ASCII slice.\n"
+        << "                   written as principal n + shape: 1s / 2pz / 3dz2 / 4dxy;\n"
+        << "                   prints a summary table of default orbitals when omitted.\n"
+        << "                   checks <r>, <r2>, <cos2>, radial node count, and the KS statistic.\n"
+        << "                   e.g. --dump-cloud   --dump-cloud 3dz2\n\n"
+        << "Controls:\n"
+        << "  drag LMB      rotate view\n"
+        << "  click LMB     select atom\n"
+        << "  Shift+click   add a 2nd atom\n"
+        << "  wheel         zoom\n"
+        << "  Space         ball-and-stick / space-filling\n"
+        << "  Tab           show / hide control panel\n"
+        << "  P             show / hide periodic table\n"
+        << "  L             show / hide energy levels\n"
+        << "  O             show / hide orbital shape (s / p / d)\n"
+        << "  C             show / hide electron cloud (probability density points)\n"
+        << "  V             toggle atom view 2D (Bohr shells) / 3D\n"
+        << "  A             show / hide 3D atom model (nucleus + shells)\n"
+        << "  N             show / hide nucleons in the atom model\n"
+        << "  E             show / hide electron shells in the atom model\n"
+        << "  I             show / hide ionic crystal (exclusive with atom model)\n"
+        << "  Ctrl+O        open molecule file\n"
+        << "  + / -         charge of the current atom +1 / -1 (0 -> Fe2+ -> Fe3+ ...)\n"
+        << "  Esc           clear selection; quit when nothing is selected\n";
 }
 
 // 元素不存在时把可用符号列出来 —— 比只说"没有这个元素"有用得多
 void printUnknownElement(const std::string& symbol)
 {
-    std::cerr << "[错误] 数据库里没有元素: " << symbol << "\n";
-    std::cerr << "       当前可用: ";
+    std::cerr << "[error] no such element in the database: " << symbol << "\n";
+    std::cerr << "       available: ";
     for (const orbital::Element& e : g_elements.elements())
         std::cerr << e.symbol << ' ';
     std::cerr << "\n";
@@ -128,10 +140,10 @@ int runDumpCloud(int n, orbital::ShapeKind kind, bool spec,
 
     if (!badSpec.empty())
     {
-        std::cerr << "[错误] 不存在这个轨道: " << badSpec << "\n";
-        std::cerr << "       写法是「主量子数 + 形状」，例如 3dz2 / 4p_x / 1s。\n";
-        std::cerr << "       n 只能取 1..6，并且 l <= n-1（所以 1p、2d 都不存在）；\n"
-                  << "       角向部分目前只做到 s / p / d，f 及更高还没实现。\n";
+        std::cerr << "[error] no such orbital: " << badSpec << "\n";
+        std::cerr << "       format is principal n + shape, e.g. 3dz2 / 4p_x / 1s.\n";
+        std::cerr << "       n is 1..6 and l <= n-1 (so 1p and 2d do not exist);\n"
+                  << "       angular shapes only go up to s / p / d so far.\n";
         return -1;
     }
 
@@ -207,6 +219,52 @@ bool takeOptionalInt(int argc, char** argv, int& i, int& value, bool& bad)
     return true;
 }
 
+// 整词是否恰好是一个整数（可带 +/- 号）。
+// --dump-transition H 2p 3s 里的 "2p" 不能被当成电荷 2 + 垃圾后缀，
+// 所以这里要求整词全是数字（sign 除外），与 takeOptionalInt 的宽松规则不同。
+bool isPureInt(const std::string& s)
+{
+    if (s.empty()) return false;
+    std::size_t i = 0;
+    if (s[0] == '+' || s[0] == '-') i = 1;
+    if (i >= s.size()) return false;
+    for (; i < s.size(); ++i)
+    {
+        if (!std::isdigit(static_cast<unsigned char>(s[i]))) return false;
+    }
+    return true;
+}
+
+// --dump-transition 的单行输出：from -> to   波长   能量   波段   可见性。
+// 没有参考波长时打印 "(no reference wavelength)" 而不是 0 nm ——
+// 0 会被读成一个波长值，且 0 nm 本身没有物理意义。
+void printTransitionLine(const orbital::Element& element, int charge,
+                         const orbital::Subshell& from,
+                         const orbital::Subshell& to,
+                         const orbital::TransitionDatabase& db)
+{
+    const double nm = orbital::transitionWavelengthNm(
+        element, charge, from.n, from.l, to.n, to.l, db);
+
+    std::cout << "  " << orbital::subshellName(from) << " -> "
+              << orbital::subshellName(to);
+    if (nm <= 0.0)
+    {
+        std::cout << "   (no reference wavelength)";
+        if (!orbital::isHydrogenLike(element, charge))
+            std::cout << "   not in transitions.json";
+        std::cout << "\n";
+        return;
+    }
+
+    const double ev = 1239.841984 / nm;
+    std::cout << "   " << std::fixed << std::setprecision(1) << nm << " nm   "
+              << std::setprecision(3) << ev << " eV   "
+              << orbital::wavelengthBandName(nm)
+              << (orbital::isVisibleWavelength(nm) ? "   visible" : "   (non-visible)")
+              << "\n";
+}
+
 #endif   // !__EMSCRIPTEN__
 
 }   // namespace
@@ -251,6 +309,13 @@ Options parse(int argc, char** argv)
     int         dumpCrystalRepeat    = -1;
     bool        dumpCrystalBadRepeat = false;
 
+    // --dump-transition <符号> [电荷] [from to]（第 26 天）
+    std::string dumpTransitionSymbol;
+    int         dumpTransitionCharge = 0;
+    bool        dumpTransitionBadCharge = false;
+    std::string dumpTransitionFrom;   // 空 = 打印 HOMO -> 前 3 个目标亚层的默认表
+    std::string dumpTransitionTo;
+
     for (int i = 1; i < argc; ++i)
     {
         const std::string arg = argv[i];
@@ -275,7 +340,7 @@ Options parse(int argc, char** argv)
         {
             if (i + 1 >= argc)
             {
-                std::cerr << "[错误] --dump 后面要跟元素符号，例如: --dump Fe\n";
+                std::cerr << "[error] --dump needs an element symbol, e.g. --dump Fe\n";
                 opt.exitNow  = true;
                 opt.exitCode = -1;
                 return opt;
@@ -294,7 +359,7 @@ Options parse(int argc, char** argv)
         {
             if (i + 1 >= argc)
             {
-                std::cerr << "[错误] --dump-levels 后面要跟元素符号，例如: --dump-levels Fe\n";
+                std::cerr << "[error] --dump-levels needs an element symbol, e.g. --dump-levels Fe\n";
                 opt.exitNow  = true;
                 opt.exitCode = -1;
                 return opt;
@@ -309,8 +374,8 @@ Options parse(int argc, char** argv)
         {
             if (i + 1 >= argc)
             {
-                std::cerr << "[错误] --dump-shells 后面要跟元素符号，例如: --dump-shells Fe\n"
-                          << "       可选第二个参数是电荷: --dump-shells Fe 2\n";
+                std::cerr << "[error] --dump-shells needs an element symbol, e.g. --dump-shells Fe\n"
+                          << "       optional second argument is the charge: --dump-shells Fe 2\n";
                 opt.exitNow  = true;
                 opt.exitCode = -1;
                 return opt;
@@ -325,8 +390,8 @@ Options parse(int argc, char** argv)
         {
             if (i + 1 >= argc)
             {
-                std::cerr << "[错误] --dump-atom3d 后面要跟元素符号，例如: --dump-atom3d Fe\n"
-                          << "       可选第二个参数是电荷: --dump-atom3d Fe 2\n";
+                std::cerr << "[error] --dump-atom3d needs an element symbol, e.g. --dump-atom3d Fe\n"
+                          << "       optional second argument is the charge: --dump-atom3d Fe 2\n";
                 opt.exitNow  = true;
                 opt.exitCode = -1;
                 return opt;
@@ -343,14 +408,51 @@ Options parse(int argc, char** argv)
         {
             if (i + 1 >= argc)
             {
-                std::cerr << "[错误] --dump-crystal 后面要跟晶体名，例如: --dump-crystal nacl\n"
-                          << "       可选第二个参数是复制次数 1..3: --dump-crystal nacl 2\n";
+                std::cerr << "[error] --dump-crystal needs a crystal name, e.g. --dump-crystal nacl\n"
+                          << "       optional second argument is the repeat 1..3: --dump-crystal nacl 2\n";
                 opt.exitNow  = true;
                 opt.exitCode = -1;
                 return opt;
             }
             dumpCrystalName = argv[++i];
             takeOptionalInt(argc, argv, i, dumpCrystalRepeat, dumpCrystalBadRepeat);
+            continue;
+        }
+
+        // --dump-transition <符号> [电荷] [from to]（第 26 天）
+        if (arg == "--dump-transition")
+        {
+            if (i + 1 >= argc)
+            {
+                std::cerr << "[error] --dump-transition needs an element symbol, e.g. --dump-transition H\n"
+                          << "       optional: charge, then from and to subshells: "
+                             "--dump-transition H 0 2p 3s\n";
+                opt.exitNow  = true;
+                opt.exitCode = -1;
+                return opt;
+            }
+            dumpTransitionSymbol = argv[++i];
+
+            // 电荷必须是一个完整整数才会被吃掉（"2p" 留给后面的 from）
+            if (i + 1 < argc && isPureInt(argv[i + 1]))
+            {
+                try
+                {
+                    dumpTransitionCharge = std::stoi(argv[i + 1]);
+                }
+                catch (const std::exception&)
+                {
+                    dumpTransitionBadCharge = true;
+                }
+                ++i;
+            }
+
+            // 剩下的两个词是显式的 from / to 亚层名；只给一个时留给后面的校验报错
+            if (i + 1 < argc)
+            {
+                dumpTransitionFrom = argv[++i];
+                if (i + 1 < argc) dumpTransitionTo = argv[++i];
+            }
             continue;
         }
 
@@ -414,15 +516,15 @@ Options parse(int argc, char** argv)
     const bool  dbOk = scene::loadElementDatabase(&dbError);
     if (!dbOk)
     {
-        std::cerr << "[错误] 元素数据库加载失败: " << dbError << "\n";
-        std::cerr << "       分子查看器继续运行，但 Atomotheca 面板不可用。\n";
+        std::cerr << "[error] failed to load element database: " << dbError << "\n";
+        std::cerr << "       the molecule viewer keeps running, but the Atomotheca panels are unavailable.\n";
     }
     else
     {
-        std::cout << "元素数据库: " << g_elements.size() << " 个元素";
+        std::cout << "element database: " << g_elements.size() << " elements";
         // 顺带打印氧的排布，一眼确认数据层是通的
         if (const orbital::Element* oxygen = g_elements.find("O"))
-            std::cout << "  |  示例 O: " << oxygen->configString();
+            std::cout << "  |  example O: " << oxygen->configString();
         std::cout << std::endl;
     }
 
@@ -432,7 +534,14 @@ Options parse(int argc, char** argv)
     std::string crystalError;
     const bool  crystalOk = scene::loadCrystalDatabase(&crystalError);
     if (!crystalOk)
-        std::cerr << "[错误] 晶体数据库加载失败: " << crystalError << "\n";
+        std::cerr << "[error] failed to load crystal database: " << crystalError << "\n";
+
+    // ---------- 跃迁参考波长（第 26 天）----------
+    // 纯数据层：非类氢元素的跃迁波长靠这份表；类氢体系（H / He+ / Li2+）
+    // 走 Rydberg 现算，不依赖它。失败只表示那些元素没有可点的跃迁。
+    std::string transitionError;
+    if (!scene::loadTransitionDatabase(&transitionError))
+        std::cerr << "[error] failed to load transition database: " << transitionError << "\n";
 
     // ---------- --dump ----------
     if (!dumpSymbol.empty())
@@ -499,7 +608,7 @@ Options parse(int argc, char** argv)
 
         if (dumpShellsBadCharge)
         {
-            std::cerr << "[错误] 电荷要写成整数，例如: --dump-shells Fe 2 / --dump-shells O -2\n";
+            std::cerr << "[error] charge must be an integer, e.g. --dump-shells Fe 2 / --dump-shells O -2\n";
             opt.exitCode = -1;
             return opt;
         }
@@ -516,8 +625,8 @@ Options parse(int argc, char** argv)
         const int charge = dumpShellsCharge;
         if (charge > element->atomicNumber || charge < app::MIN_CHARGE)
         {
-            std::cerr << "[错误] " << element->symbol << " 的电荷 " << charge
-                      << " 超出范围 [" << app::MIN_CHARGE << ", "
+            std::cerr << "[error] charge " << charge << " for " << element->symbol
+                      << " is out of range [" << app::MIN_CHARGE << ", "
                       << element->atomicNumber << "]\n";
             opt.exitCode = -1;
             return opt;
@@ -539,7 +648,7 @@ Options parse(int argc, char** argv)
 
         if (dumpAtomBadCharge)
         {
-            std::cerr << "[错误] 电荷要写成整数，例如: --dump-atom3d Fe 2 / --dump-atom3d O -2\n";
+            std::cerr << "[error] charge must be an integer, e.g. --dump-atom3d Fe 2 / --dump-atom3d O -2\n";
             opt.exitCode = -1;
             return opt;
         }
@@ -554,8 +663,8 @@ Options parse(int argc, char** argv)
 
         if (dumpAtomCharge > element->atomicNumber || dumpAtomCharge < app::MIN_CHARGE)
         {
-            std::cerr << "[错误] " << element->symbol << " 的电荷 " << dumpAtomCharge
-                      << " 超出范围 [" << app::MIN_CHARGE << ", "
+            std::cerr << "[error] charge " << dumpAtomCharge << " for " << element->symbol
+                      << " is out of range [" << app::MIN_CHARGE << ", "
                       << element->atomicNumber << "]\n";
             opt.exitCode = -1;
             return opt;
@@ -583,7 +692,7 @@ Options parse(int argc, char** argv)
 
         if (dumpCrystalBadRepeat)
         {
-            std::cerr << "[错误] 复制次数要写成整数，例如: --dump-crystal nacl 2\n";
+            std::cerr << "[error] repeat must be an integer, e.g. --dump-crystal nacl 2\n";
             opt.exitCode = -1;
             return opt;
         }
@@ -591,8 +700,8 @@ Options parse(int argc, char** argv)
         const data::Crystal* crystal = g_crystals.find(dumpCrystalName);
         if (crystal == nullptr)
         {
-            std::cerr << "[错误] 没有叫这个的晶体: " << dumpCrystalName << "\n";
-            std::cerr << "       当前可用: ";
+            std::cerr << "[error] no such crystal: " << dumpCrystalName << "\n";
+            std::cerr << "       available: ";
             for (const data::Crystal& c : g_crystals.crystals())
                 std::cerr << c.name << ' ';
             std::cerr << "\n";
@@ -605,8 +714,8 @@ Options parse(int argc, char** argv)
                                                    : dumpCrystalRepeat;
         if (repeat < 1 || repeat > 3)
         {
-            std::cerr << "[错误] 复制次数只能取 1..3（现在是 " << repeat
-                      << "）；3×3×3 = 216 个球，再多就该等第 28 天的晶体库了\n";
+            std::cerr << "[error] repeat must be 1..3 (got " << repeat
+                      << "); 3x3x3 = 216 spheres, anything larger waits for the day 28 crystal library\n";
             opt.exitCode = -1;
             return opt;
         }
@@ -616,7 +725,7 @@ Options parse(int argc, char** argv)
         std::string speciesError;
         if (!scene::validateCrystalSpecies(*crystal, g_elements, &speciesError))
         {
-            std::cerr << "[错误] " << crystal->name << ": " << speciesError << "\n";
+            std::cerr << "[error] " << crystal->name << ": " << speciesError << "\n";
             opt.exitCode = -1;
             return opt;
         }
@@ -628,6 +737,89 @@ Options parse(int argc, char** argv)
         params.repeat       = repeat;
 
         std::cout << scene::describeIonicScene(*crystal, g_elements, params);
+        opt.exitCode = 0;
+        return opt;
+    }
+
+    // ---------- --dump-transition ----------
+    // 第 26 天：跃迁示意。不带 from/to 时打印「HOMO -> 前 3 个空亚层」；
+    // 带 from/to（如 H 0 2p 3s）时单查一条。纯数据层，不需要窗口。
+    if (!dumpTransitionSymbol.empty())
+    {
+        opt.exitNow = true;
+        if (!dbOk) { opt.exitCode = -1; return opt; }
+
+        if (dumpTransitionBadCharge)
+        {
+            std::cerr << "[error] charge must be an integer, e.g. --dump-transition Fe 2\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        const orbital::Element* element = scene::findElementLoose(dumpTransitionSymbol);
+        if (element == nullptr)
+        {
+            printUnknownElement(dumpTransitionSymbol);
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        if (dumpTransitionCharge > element->atomicNumber ||
+            dumpTransitionCharge < app::MIN_CHARGE)
+        {
+            std::cerr << "[error] charge " << dumpTransitionCharge << " for " << element->symbol
+                      << " is out of range [" << app::MIN_CHARGE << ", "
+                      << element->atomicNumber << "]\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+
+        const orbital::Ion ion = element->makeIon(dumpTransitionCharge);
+        const bool hydrogenLike = orbital::isHydrogenLike(*element, dumpTransitionCharge);
+
+        // 显式给了 from / to：必须成对，且都是合法亚层名（如 2p / 3s）
+        if (!dumpTransitionFrom.empty() || !dumpTransitionTo.empty())
+        {
+            orbital::Subshell from, to;
+            if (dumpTransitionTo.empty() ||
+                !orbital::parseSubshell(dumpTransitionFrom, &from) ||
+                !orbital::parseSubshell(dumpTransitionTo, &to))
+            {
+                std::cerr << "[error] expected an optional integer charge and/or two subshell names\n"
+                          << "       e.g. --dump-transition H 0 2p 3s   (or just: --dump-transition H)\n"
+                          << "       got: '" << dumpTransitionFrom << "' '"
+                          << dumpTransitionTo << "'\n"
+                          << "       a subshell is n (1..7) + s/p/d/f with l < n; "
+                             "1p and 2d do not exist\n";
+                opt.exitCode = -1;
+                return opt;
+            }
+
+            std::cout << ion.label(element->symbol) << "  (" << element->name << ")"
+                      << (hydrogenLike ? "   hydrogen-like: Rydberg formula"
+                                       : "   reference wavelengths from transitions.json")
+                      << "\n";
+            printTransitionLine(*element, dumpTransitionCharge, from, to, g_transitions);
+            opt.exitCode = 0;
+            return opt;
+        }
+
+        std::cout << ion.label(element->symbol) << "  (" << element->name << ")   "
+                  << (hydrogenLike ? "hydrogen-like: Rydberg formula"
+                                   : "reference wavelengths from transitions.json")
+                  << "\n";
+
+        orbital::Subshell homo;
+        if (!orbital::highestOccupied(ion, &homo))
+        {
+            std::cout << "  no occupied subshell (0 electrons); nothing to excite\n";
+            opt.exitCode = 0;
+            return opt;
+        }
+
+        const std::vector<orbital::Subshell> targets = orbital::excitationTargets(ion, 3);
+        for (const orbital::Subshell& t : targets)
+            printTransitionLine(*element, dumpTransitionCharge, homo, t, g_transitions);
         opt.exitCode = 0;
         return opt;
     }

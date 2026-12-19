@@ -1,14 +1,18 @@
 // src/ui/energy_diagram.cpp
 // 第 17 天：2D 能级图实现。
+// 第 26 天：可点击激发 —— 虚拟目标行、虚线/实线箭头、光子波长与颜色。
 //
 // 三件事：把亚层按能量排成一列、在每个亚层里画轨道方框、按洪特规则往方框里放箭头。
 // 电子排布一律来自 element.h —— 这里不重新算一遍化学，只负责「怎么画」。
 
 #include "ui/energy_diagram.h"
 
+#include "app/app_state.h"
+
 #include <imgui.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <string>
 #include <utility>
@@ -62,6 +66,55 @@ void drawArrow(ImDrawList* dl, ImVec2 base, float height, ImU32 color, bool up)
                           color);
 }
 
+// 第 26 天：跃迁箭头（吸收 = 虚线，发射 = 实线）。
+// 和自旋箭头不同，这条是「路径」而不是「占位」：线从起点指向终点，箭头头部在终点。
+void drawTransitionArrow(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 color, bool dashed)
+{
+    const ImVec2 d(b.x - a.x, b.y - a.y);
+    const float  len = std::sqrt(d.x * d.x + d.y * d.y);
+    if (len < 1e-3f) return;
+
+    const ImVec2 u(d.x / len, d.y / len);              // 单位方向（a → b）
+    const ImVec2 n(-u.y, u.x);                         // 垂直方向，用来画箭头头部
+    const float  headLen  = 9.0f;
+    const ImVec2 shaftEnd(b.x - u.x * headLen, b.y - u.y * headLen);
+    const float  shaftLen = len - headLen;
+
+    if (dashed)
+    {
+        // 虚线：5 px 实 / 4 px 空。方向靠箭头头部，不靠线型。
+        const float dash = 5.0f;
+        const float gap  = 4.0f;
+        for (float t = 0.0f; t < shaftLen; t += dash + gap)
+        {
+            const float t2 = std::min(t + dash, shaftLen);
+            if (t2 <= t) break;
+            dl->AddLine(ImVec2(a.x + u.x * t, a.y + u.y * t),
+                        ImVec2(a.x + u.x * t2, a.y + u.y * t2), color, 2.2f);
+        }
+    }
+    else
+    {
+        dl->AddLine(a, shaftEnd, color, 2.2f);
+    }
+
+    const ImVec2 base(b.x - u.x * headLen, b.y - u.y * headLen);
+    dl->AddTriangleFilled(b,
+                          ImVec2(base.x + n.x * 4.5f, base.y + n.y * 4.5f),
+                          ImVec2(base.x - n.x * 4.5f, base.y - n.y * 4.5f),
+                          color);
+}
+
+// 把 [0,1] 的 RGB 打包成 ImU32（光子颜色来自 wavelengthToRgb，不可见光为白）
+ImU32 packRgb(const std::array<float, 3>& rgb)
+{
+    const auto c = [](float v)
+    {
+        return static_cast<int>(std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f);
+    };
+    return IM_COL32(c(rgb[0]), c(rgb[1]), c(rgb[2]), 255);
+}
+
 } // namespace
 
 // ============================================================
@@ -76,9 +129,11 @@ void EnergyDiagramState::refresh(const orbital::Element& element, int charge)
 
     cachedZ      = element.atomicNumber;
     cachedCharge = charge;
+    lastHint.clear();
+    lastHintTime = -1.0;
 
-    const std::vector<orbital::Subshell> subs =
-        (charge == 0) ? element.subshells : element.makeIon(charge).subshells;
+    const orbital::Ion ion = element.makeIon(charge);
+    const std::vector<orbital::Subshell>& subs = ion.subshells;
 
     // 已有亚层按能量高低排好（低能量的在前），直接铺成行。
     // 注意这里包含「电子数为 0 的亚层」：Fe2+ 的 4s 就是 0 个电子，
@@ -129,6 +184,27 @@ void EnergyDiagramState::refresh(const orbital::Element& element, int charge)
             break;
         }
     }
+
+    // ---- 第 26 天：可点击的激发目标行 ----
+    // 规则只有一条（和 --dump-transition 默认表共用 orbital::excitationTargets）：
+    // 最高占据亚层之上，按 Madelung 顺序取前 3 个还没有的亚层。它们都是空格。
+    // 不补这些行的话 H 的能级图只有 1s 一行，没有任何方框可点。
+    for (const orbital::Subshell& t : orbital::excitationTargets(ion, 3))
+    {
+        bool exists = false;
+        for (const LevelRow& r : rows)
+        {
+            if (r.sub.n == t.n && r.sub.l == t.l) { exists = true; break; }
+        }
+        if (exists) continue;          // 「下一个填这里」的占位行可能已经占了同一个位次
+
+        LevelRow r;
+        r.sub           = t;
+        r.orbitals      = orbitalCount(t.l);
+        r.capacity      = 2 * r.orbitals;
+        r.virtualTarget = true;
+        rows.push_back(r);
+    }
 }
 
 // ============================================================
@@ -148,9 +224,9 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
     const int rowCount = static_cast<int>(state.rows.size());
     if (rowCount == 0) return;
 
-    const float gridW    = kMaxBoxes * (kBoxW + kBoxGap);
-    // 右侧留 80px：够放 "10/10" 这列计数，也让图例那几行英文不用换行。
-    // 留窄了 ImGui 不会自动折行，文字直接被窗口边缘裁掉。
+    const float now   = static_cast<float>(ImGui::GetTime());
+    const float gridW = kMaxBoxes * (kBoxW + kBoxGap);
+    // 右侧留 80px：放 "10/10" 计数列 + 跃迁箭头。
     const float contentW = kLabelW + gridW + 80.0f;
     const float winW     = contentW + kPadX * 2.0f;
 
@@ -178,6 +254,28 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
     ImGui::TextDisabled("energy increases upward");
     ImGui::Spacing();
 
+    // ---------- 第 26 天：当前跃迁状态 ----------
+    const bool exciting = app::excitationOn(el->atomicNumber, charge);
+    const app::TransitionPhase phase =
+        app::excitationPhase(el->atomicNumber, charge);
+
+    const double photonNm = exciting ? g_excitation.wavelengthNm : 0.0;
+    const std::array<float, 3> photonRgb = orbital::wavelengthToRgb(photonNm);
+    const ImU32 photonCol = packRgb(photonRgb);
+
+    int fromRow = -1;
+    int toRow   = -1;
+    int homoRow = -1;
+    for (int i = 0; i < rowCount; ++i)
+    {
+        const LevelRow& r = state.rows[static_cast<std::size_t>(i)];
+        if (r.sub.electrons > 0) homoRow = i;       // 行按能量升序，最后一个有电子的就是 HOMO
+        if (exciting && r.sub.n == g_excitation.fromN && r.sub.l == g_excitation.fromL)
+            fromRow = i;
+        if (exciting && r.sub.n == g_excitation.toN && r.sub.l == g_excitation.toL)
+            toRow = i;
+    }
+
     // ---------- 画布 ----------
     // 整块区域做成一个 InvisibleButton：既能拿 hover，又不用为每个方框生成 ID。
     // 鼠标落在哪一行靠坐标反算（行高固定，算得出来，不必逐行判矩形）。
@@ -190,11 +288,60 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
     const ImVec2 mouse   = ImGui::GetIO().MousePos;
 
     int hoverRow = -1;                             // 0 = 最低能量那一行
+    int hoverBox = -1;                             // 命中的方框下标（-1 = 不在方框上）
     if (hovered)
     {
         const int fromTop = static_cast<int>((mouse.y - canvasPos.y) / kRowH);
         if (fromTop >= 0 && fromTop < rowCount)
             hoverRow = rowCount - 1 - fromTop;     // rows[0] 画在最下面
+
+        if (hoverRow >= 0)
+        {
+            const LevelRow& hr = state.rows[static_cast<std::size_t>(hoverRow)];
+            const float relX = mouse.x - (canvasPos.x + kLabelW);
+            if (relX >= 0.0f)
+            {
+                const int   col   = static_cast<int>(relX / (kBoxW + kBoxGap));
+                const float inBox = relX - static_cast<float>(col) * (kBoxW + kBoxGap);
+                if (col >= 0 && col < hr.orbitals && inBox <= kBoxW) hoverBox = col;
+            }
+        }
+    }
+
+    // 空方框 + 在 HOMO 上方 = 可以点来激发（「只允许单电子跃迁」：源永远是 HOMO）
+    const bool clickable = hovered && homoRow >= 0 && hoverRow > homoRow && hoverBox >= 0;
+
+    // 悬停的可点击方框：先把这次跃迁算出来（点击和 tooltip 用同一个结果）
+    double hoverNm = 0.0;
+    if (clickable)
+    {
+        const orbital::Subshell& fromSub = state.rows[static_cast<std::size_t>(homoRow)].sub;
+        const orbital::Subshell& toSub   = state.rows[static_cast<std::size_t>(hoverRow)].sub;
+        hoverNm = orbital::transitionWavelengthNm(*el, charge,
+                                                  fromSub.n, fromSub.l,
+                                                  toSub.n, toSub.l, g_transitions);
+    }
+
+    if (clickable && ImGui::IsItemClicked())
+    {
+        const orbital::Subshell& fromSub = state.rows[static_cast<std::size_t>(homoRow)].sub;
+        const orbital::Subshell& toSub   = state.rows[static_cast<std::size_t>(hoverRow)].sub;
+        if (hoverNm > 0.0)
+        {
+            // 新跃迁替换旧跃迁（不叠加）：见 app/excitation.h
+            app::startExcitation(el->atomicNumber, charge,
+                                 fromSub.n, fromSub.l, toSub.n, toSub.l,
+                                 hoverNm, static_cast<double>(now));
+        }
+        else
+        {
+            // 查不到参考波长就不硬编一个：说清楚缺什么，比画一条假箭头诚实
+            state.lastHint = "no reference wavelength for " +
+                             orbital::subshellName(fromSub) + " -> " +
+                             orbital::subshellName(toSub) +
+                             " (not in transitions.json)";
+            state.lastHintTime = now;
+        }
     }
 
     ImDrawList*  dl     = ImGui::GetWindowDrawList();
@@ -203,26 +350,56 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
     const ImU32  frame  = ImGui::GetColorU32(ImGuiCol_Border);
     const ImU32  slotBg = ImGui::GetColorU32(ImGuiCol_FrameBg, 0.55f);
     const ImU32  hlBg   = ImGui::GetColorU32(ImGuiCol_Header, 0.18f);
+    const ImU32  excBg  = IM_COL32(90, 200, 255, 36);
 
-    const float boxH     = kRowH - 12.0f;
-    const float countX   = canvasPos.x + kLabelW + gridW + 10.0f;
+    const float boxH   = kRowH - 12.0f;
+    const float countX = canvasPos.x + kLabelW + gridW + 10.0f;
+    const float arrowX = canvasPos.x + kLabelW + gridW + 62.0f;
 
     for (int i = 0; i < rowCount; ++i)
     {
-        const LevelRow& row = state.rows[i];
+        const LevelRow& row = state.rows[static_cast<std::size_t>(i)];
         // 能量高的画在上面：i 越大 → 越靠近画布顶部
         const float rowTop = canvasPos.y + (rowCount - 1 - i) * kRowH;
+        // 目标是虚拟行时，吸收阶段要把它当正常行画（电子真的显示在那儿了）；
+        // 否则行会一直是「空框」而右侧计数却写着 1/6。
+        const bool  dim    = (row.placeholder || row.virtualTarget) &&
+                             !(exciting && phase == app::TransitionPhase::Absorb && i == toRow);
 
         if (i == hoverRow)
             dl->AddRectFilled(ImVec2(canvasPos.x, rowTop),
                               ImVec2(canvasPos.x + contentW, rowTop + kRowH),
                               hlBg, 3.0f);
 
+        // 正在演示的跃迁：起点行与终点行染一层底色（吸收时终点更亮；发射时起点让位）
+        if (exciting && !dim && (i == fromRow || i == toRow))
+        {
+            ImU32 bg = excBg;
+            if (phase == app::TransitionPhase::Absorb && i == fromRow)
+                bg = IM_COL32(120, 120, 140, 24);
+            if (phase == app::TransitionPhase::Emit && i == toRow)
+                bg = IM_COL32(120, 120, 140, 24);
+            dl->AddRectFilled(ImVec2(canvasPos.x, rowTop),
+                              ImVec2(canvasPos.x + contentW, rowTop + kRowH), bg, 3.0f);
+        }
+
         // ---- 亚层名（4s / 3d …） ----
         const std::string name = orbital::subshellName(row.sub);
         const ImVec2      ts   = ImGui::CalcTextSize(name.c_str());
         dl->AddText(ImVec2(canvasPos.x + 6.0f, rowTop + (kRowH - ts.y) * 0.5f),
-                    row.placeholder ? dimInk : ink, name.c_str());
+                    dim ? dimInk : ink, name.c_str());
+
+        // ---- 这一行此刻显示几个电子（吸收阶段：from 少 1、to 多 1） ----
+        int rowE = row.sub.electrons;
+        if (exciting && phase == app::TransitionPhase::Absorb)
+        {
+            if (i == fromRow) --rowE;
+            else if (i == toRow) ++rowE;
+        }
+        rowE = std::max(0, rowE);
+
+        int paired = 0, single = 0;
+        splitElectrons(rowE, row.orbitals, &paired, &single);
 
         // ---- 轨道方框 ----
         const float boxTop = rowTop + (kRowH - boxH) * 0.5f;
@@ -233,17 +410,18 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
             const float  bx = x0 + k * (kBoxW + kBoxGap);
             const ImVec2 a(bx, boxTop);
             const ImVec2 b(bx + kBoxW, boxTop + boxH);
+            const bool   hot = (i == hoverRow && k == hoverBox && clickable);
 
-            if (!row.placeholder)
-                dl->AddRectFilled(a, b, slotBg, 2.0f);   // 空框也要有底，否则像没画
-            dl->AddRect(a, b, row.placeholder ? frame : dimInk, 2.0f);
+            if (!dim)
+                dl->AddRectFilled(a, b, hot ? IM_COL32(90, 200, 255, 60) : slotBg, 2.0f);
+            dl->AddRect(a, b, dim ? frame : (hot ? photonCol : dimInk), 2.0f);
 
-            if (row.placeholder) continue;               // 空层不放电子
+            if (dim) continue;                     // 空层不放电子
 
             // 洪特规则：前 paired 个框双占，接着 single 个框单占
             int e = 0;
-            if (k < row.paired)                        e = 2;
-            else if (k < row.paired + row.single)      e = 1;
+            if (k < paired)                        e = 2;
+            else if (k < paired + single)          e = 1;
             if (e == 0) continue;
 
             const float cx = bx + kBoxW * 0.5f;
@@ -264,23 +442,103 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
 
         // ---- 右侧电子计数 ----
         char count[16];
-        std::snprintf(count, sizeof(count), "%d/%d", row.sub.electrons, row.capacity);
+        std::snprintf(count, sizeof(count), "%d/%d", rowE, row.capacity);
         const ImVec2 cs = ImGui::CalcTextSize(count);
         dl->AddText(ImVec2(countX, rowTop + (kRowH - cs.y) * 0.5f),
-                    row.placeholder ? dimInk : ImGui::GetColorU32(ImGuiCol_Text), count);
+                    dim ? dimInk : ImGui::GetColorU32(ImGuiCol_Text), count);
+    }
+
+    // ---------- 第 26 天：跃迁箭头 ----------
+    // 吸收：从 HOMO 行指向目标行（向上虚线）
+    // 发射：从目标行指回 HOMO 行（向下实线）
+    if (exciting && fromRow >= 0 && toRow >= 0)
+    {
+        const float yFrom = canvasPos.y + (rowCount - 1 - fromRow) * kRowH + kRowH * 0.5f;
+        const float yTo   = canvasPos.y + (rowCount - 1 - toRow) * kRowH + kRowH * 0.5f;
+
+        if (phase == app::TransitionPhase::Absorb)
+            drawTransitionArrow(dl, ImVec2(arrowX, yFrom), ImVec2(arrowX, yTo), photonCol, true);
+        else
+            drawTransitionArrow(dl, ImVec2(arrowX, yTo), ImVec2(arrowX, yFrom), photonCol, false);
     }
 
     // ---------- 悬停说明 ----------
     if (hoverRow >= 0)
     {
-        const LevelRow& row = state.rows[hoverRow];
+        const LevelRow& row  = state.rows[static_cast<std::size_t>(hoverRow)];
         const std::string name = orbital::subshellName(row.sub);
-        if (row.placeholder)
+
+        if (clickable)
+        {
+            const orbital::Subshell& fromSub = state.rows[static_cast<std::size_t>(homoRow)].sub;
+            if (hoverNm > 0.0)
+            {
+                const bool visible = orbital::isVisibleWavelength(hoverNm);
+                ImGui::SetTooltip("click to excite  %s -> %s\n%.1f nm   %s%s",
+                                  orbital::subshellName(fromSub).c_str(), name.c_str(),
+                                  hoverNm, orbital::wavelengthBandName(hoverNm),
+                                  visible ? "" : "   (non-visible)");
+            }
+            else
+            {
+                ImGui::SetTooltip("click to excite  %s -> %s\nno reference wavelength (not in transitions.json)",
+                                  orbital::subshellName(fromSub).c_str(), name.c_str());
+            }
+        }
+        else if (row.placeholder || row.virtualTarget)
+        {
             ImGui::SetTooltip("%s is empty here\nthis is the next subshell to fill", name.c_str());
+        }
         else
+        {
             ImGui::SetTooltip("%s   %d / %d electrons\n%d orbital(s)   %d paired   %d unpaired",
                               name.c_str(), row.sub.electrons, row.capacity,
                               row.orbitals, row.paired, row.single);
+        }
+    }
+
+    // ---------- 光子 / 提示 ----------
+    ImGui::Spacing();
+    ImGui::Separator();
+
+    if (exciting && fromRow >= 0 && toRow >= 0)
+    {
+        const std::string fromName =
+            orbital::subshellName(state.rows[static_cast<std::size_t>(fromRow)].sub);
+        const std::string toName =
+            orbital::subshellName(state.rows[static_cast<std::size_t>(toRow)].sub);
+
+        ImGui::ColorButton("##photon", ImVec4(photonRgb[0], photonRgb[1], photonRgb[2], 1.0f),
+                           ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop,
+                           ImVec2(16.0f, 16.0f));
+        ImGui::SameLine();
+
+        const bool   visible = orbital::isVisibleWavelength(photonNm);
+        const double eV      = (photonNm > 0.0) ? (1239.841984 / photonNm) : 0.0;
+
+        if (phase == app::TransitionPhase::Absorb)
+            ImGui::TextColored(ImVec4(photonRgb[0], photonRgb[1], photonRgb[2], 1.0f),
+                               "ABSORB  %s -> %s   %.3f eV   %.1f nm   %s%s",
+                               fromName.c_str(), toName.c_str(), eV, photonNm,
+                               orbital::wavelengthBandName(photonNm),
+                               visible ? "" : "   (non-visible)");
+        else
+            ImGui::TextColored(ImVec4(photonRgb[0], photonRgb[1], photonRgb[2], 1.0f),
+                               "EMIT    %s -> %s   %.3f eV   %.1f nm   %s%s",
+                               toName.c_str(), fromName.c_str(), eV, photonNm,
+                               orbital::wavelengthBandName(photonNm),
+                               visible ? "" : "   (non-visible)");
+    }
+    else
+    {
+        ImGui::TextDisabled("click an empty box above the electron to excite one electron");
+        ImGui::TextDisabled("Rydberg for H / He+ / Li2+; others from transitions.json");
+    }
+
+    if (!state.lastHint.empty() &&
+        (now - static_cast<float>(state.lastHintTime)) < 4.0f)
+    {
+        ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.35f, 1.0f), "%s", state.lastHint.c_str());
     }
 
     // ---------- 图例 ----------
@@ -289,7 +547,8 @@ void drawEnergyDiagram(const orbital::ElementDatabase& db,
     // 不用 "↑↓" 字符：默认字体没有这些字形，会显示成方块
     ImGui::TextDisabled("two arrows in a box = pair");
     ImGui::TextDisabled("one arrow = unpaired electron");
-    ImGui::TextDisabled("dim box = next subshell to fill");
+    ImGui::TextDisabled("dim box = next to fill / click above to excite");
+    ImGui::TextDisabled("dashed arrow = absorb   solid arrow = emit");
     ImGui::TextDisabled("follows table selection");
 
     ImGui::End();
@@ -304,7 +563,7 @@ void printEnergyDiagramAscii(const orbital::ElementDatabase& db,
     const orbital::Element* el = db.findByZ(atomicNumber);
     if (el == nullptr)
     {
-        std::printf("数据库里没有原子序数 %d 的元素\n", atomicNumber);
+        std::printf("no element with atomic number %d in the database\n", atomicNumber);
         return;
     }
 
@@ -331,7 +590,7 @@ void printEnergyDiagramAscii(const orbital::ElementDatabase& db,
         for (int k = 0; k < row.orbitals; ++k)
         {
             int e = 0;
-            if (!row.placeholder)
+            if (!row.placeholder && !row.virtualTarget)
             {
                 if (k < row.paired)                   e = 2;
                 else if (k < row.paired + row.single) e = 1;
@@ -343,12 +602,15 @@ void printEnergyDiagramAscii(const orbital::ElementDatabase& db,
         for (; printed < kMaxBoxes * 4; ++printed) std::printf(" ");
 
         std::printf("  %d/%d", row.sub.electrons, row.capacity);
-        if (row.placeholder) std::printf("   (next to fill)");
+        if (row.placeholder)        std::printf("   (next to fill)");
+        else if (row.virtualTarget) std::printf("   (excitation target)");
         std::printf("\n");
     }
 
     std::printf("         |\n");
-    std::printf("\n图例: [^v]=一对电子   [^ ]=单电子   [  ]=空轨道   ^=自旋向上   v=自旋向下\n");
+    std::printf("\nlegend: [^v]=electron pair   [^ ]=single electron   [  ]=empty orbital   ^=spin up   v=spin down\n");
+    std::printf("click a target row above the highest occupied subshell to excite one electron (UI);\n");
+    std::printf("wavelengths: Rydberg for H / He+ / Li2+, transitions.json for everything else.\n");
 }
 
 } // namespace ui

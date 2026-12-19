@@ -370,7 +370,7 @@ bool createShaders(std::string* error)
         ovPath.empty() || ofPath.empty() || clvPath.empty() || clfPath.empty() ||
         avPath.empty() || afPath.empty())
     {
-        *error = "找不到着色器文件（src/shaders/*.vert / *.frag）";
+        *error = "cannot find shader files (src/shaders/*.vert / *.frag)";
         return false;
     }
 
@@ -1050,8 +1050,6 @@ void drawAtomSceneShells(const glm::mat4& view, const glm::mat4& projection,
     r.orbitalShader->use();
     glUniformMatrix4fv(r.o_view, 1, GL_FALSE, glm::value_ptr(view));
     glUniformMatrix4fv(r.o_proj, 1, GL_FALSE, glm::value_ptr(projection));
-    glUniform1f(r.o_alpha, kShellAlpha);
-    glUniform1f(r.o_rim, 0.45f);       // 同心壳层：边上再亮就成了摞起来的实心圆盘
     glUniform3f(r.o_viewPos, g_cameraPos.x, g_cameraPos.y, g_cameraPos.z);
     glUniform3f(r.o_lightPos, lightPos.x, lightPos.y, lightPos.z);
 
@@ -1061,10 +1059,37 @@ void drawAtomSceneShells(const glm::mat4& view, const glm::mat4& projection,
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
 
+    // 第 26 天：回落时「电子落进的那一层」闪一下。
+    // 现在只有这一个壳层需要单独的 alpha / rim，所以把它们从循环外挪进了
+    // setupShell —— 每层都 glUniform1f 两次，代价可以忽略，换来的是
+    // 「闪哪层由 g_excitation 决定」只写在一处。
+    const bool flashOn = app::excitationOn(g_atom.z, g_atom.charge) &&
+                         g_excitation.phase == app::TransitionPhase::Emit &&
+                         g_excitation.flash > 0.0f;
+
     // 设置某一层的 model 矩阵与颜色。球网格半径是 1，所以缩放就是壳半径。
     const auto setupShell = [&](int i)
     {
         const scene::ShellInstance& shell = r.atomScene.shells[static_cast<std::size_t>(i)];
+
+        float alpha        = kShellAlpha;
+        float rim          = 0.45f;   // 同心壳层：边上再亮就成了摞起来的实心圆盘
+        glm::vec3 color    = shell.color;
+
+        if (flashOn)
+        {
+            // shells 从外到内排列：下标 i 对应 n = shellCount - i
+            const int shellN = r.atomScene.shellCount - i;
+            if (shellN == g_excitation.fromN)
+            {
+                const float f = g_excitation.flash;
+                const std::array<float, 3> rgb =
+                    orbital::wavelengthToRgb(g_excitation.wavelengthNm);
+                color = glm::mix(color, glm::vec3(rgb[0], rgb[1], rgb[2]), 0.65f * f);
+                alpha = kShellAlpha + 0.09f * f;
+                rim   = 0.45f + 0.45f * f;
+            }
+        }
 
         glm::mat4 model = glm::scale(glm::mat4(1.0f), glm::vec3(shell.radius));
         model = g_spinMatrix * model;
@@ -1073,7 +1098,9 @@ void drawAtomSceneShells(const glm::mat4& view, const glm::mat4& projection,
 
         glUniformMatrix4fv(r.o_model, 1, GL_FALSE, glm::value_ptr(model));
         glUniformMatrix3fv(r.o_normalMat, 1, GL_FALSE, glm::value_ptr(normalMatrix));
-        glUniform3f(r.o_color, shell.color.r, shell.color.g, shell.color.b);
+        glUniform3f(r.o_color, color.r, color.g, color.b);
+        glUniform1f(r.o_alpha, alpha);
+        glUniform1f(r.o_rim, rim);
     };
 
     glCullFace(GL_FRONT);                       // 只画背面：从外到内

@@ -10,6 +10,8 @@
 
 #include "ui/atom_view_2d.h"
 
+#include "app/app_state.h"
+
 #include <imgui.h>
 
 #include <algorithm>
@@ -192,9 +194,25 @@ void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom)
     const float rOuter = side * 0.40f;
 
     // 壳层电子数：和 3D 壳层（第 24 天）、--dump-shells 共用同一个聚合函数。
-    const std::array<int, 8> shells =
+    // 第 26 天：正在跃迁（吸收阶段）时，把 1 个电子从 from 层挪到 to 层 ——
+    // 屏幕上就是「2D 壳层电子跳层」。基态数组本身不动，只改这份副本。
+    const std::array<int, 8> baseShells =
         orbital::electronsByShell(el->makeIon(atom.charge).subshells);
+    const std::array<int, 8> shells =
+        app::displayedShells(baseShells, atom.z, atom.charge);
     const int shellCount = orbital::highestShell(shells);
+
+    // 跃迁进行中：目标层（电子跳上去的那一层）用光子色画电子，
+    // 让「跳到哪一层」一眼看得出来。不可见光的光子色是白色。
+    const bool  excitedNow = app::excitationOn(atom.z, atom.charge);
+    const bool  jumping    = excitedNow &&
+                             app::excitationPhase(atom.z, atom.charge) ==
+                                 app::TransitionPhase::Absorb;
+    const std::array<float, 3> photonRgb =
+        orbital::wavelengthToRgb(excitedNow ? g_excitation.wavelengthNm : 0.0);
+    const ImU32 photonCol = IM_COL32(static_cast<int>(photonRgb[0] * 255.0f + 0.5f),
+                                     static_cast<int>(photonRgb[1] * 255.0f + 0.5f),
+                                     static_cast<int>(photonRgb[2] * 255.0f + 0.5f), 255);
 
     // 层半径：从「核外一点」到外圈等距分布。
     //
@@ -244,12 +262,16 @@ void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom)
         const bool  outer  = (n == shellCount);
         const float radius = shellRadius(n);
 
+        // 第 26 天：跳上去的那个电子（to 层）连圆环一起用光子色高亮
+        const bool  lit = jumping && n == g_excitation.toN;
+        const ImU32 ringCol = lit ? photonCol : (outer ? kRingOuter : kRingInner);
+        const ImU32 dotCol  = lit ? photonCol : (outer ? kElectronOut : kElectronIn);
+
         // 层间错开 0.25 个步长：相邻两层电子不会连成一条放射线。
         drawShell(dl, center, radius, count,
                   0.5f + 0.25f * static_cast<float>((n - 1) % 4),
-                  outer ? kRingOuter : kRingInner,
-                  outer ? kElectronOut : kElectronIn,
-                  outer ? 1.6f : 1.0f);
+                  ringCol, dotCol,
+                  lit ? 2.0f : (outer ? 1.6f : 1.0f));
 
         // 层标签：沿 45° 对角线贴在圆外侧。
         // 不放在「包围盒角上」（cx + r, cy − r）—— 那离圆有 0.41r 的距离，
@@ -272,6 +294,26 @@ void drawAtomView2D(const orbital::ElementDatabase& db, app::AtomState& atom)
     ImGui::Text("Z %d   A %d   (%d p + %d n)",
                 el->atomicNumber, el->massNumber(), el->atomicNumber, el->neutronCount);
     ImGui::TextDisabled("shells %s", orbital::formatShells(shells).c_str());
+
+    // 第 26 天：跃迁提示（和能级图、3D 壳层看的是同一个 g_excitation）
+    if (excitedNow)
+    {
+        ImGui::TextColored(ImVec4(photonRgb[0], photonRgb[1], photonRgb[2], 1.0f),
+                           "%s  %s -> %s   %.1f nm   %s%s",
+                           app::excitationPhase(atom.z, atom.charge) ==
+                                   app::TransitionPhase::Absorb
+                               ? "excited"
+                               : "falling",
+                           orbital::subshellName(
+                               orbital::Subshell{ g_excitation.fromN, g_excitation.fromL, 0 }).c_str(),
+                           orbital::subshellName(
+                               orbital::Subshell{ g_excitation.toN, g_excitation.toL, 0 }).c_str(),
+                           g_excitation.wavelengthNm,
+                           orbital::wavelengthBandName(g_excitation.wavelengthNm),
+                           orbital::isVisibleWavelength(g_excitation.wavelengthNm)
+                               ? ""
+                               : "  (non-visible)");
+    }
 
     ImGui::Separator();
     // 电荷 0 时不打 "+0"：中性原子没有「正零价」这回事

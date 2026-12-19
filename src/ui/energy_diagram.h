@@ -1,17 +1,16 @@
 // src/ui/energy_diagram.h
 // 第 17 天：2D 能级图（Atomotheca 模块第 3 天）。
+// 第 26 天：能级方框可点击 —— 点最高占据层之上的空方框，电子被激发（吸收），
+//           500 ms 后回落（发射）。箭头方向区分吸收/发射，波长与颜色同一条记录。
 //
 // 分层与 periodic_table.h 一致：
 //   只依赖 Dear ImGui 与元素数据层，【不】include <glad/glad.h>。
-//
-// 画的是「电子在亚层里怎么坐」，不是真实的能量数值：
-//   纵向只表示能量高低的**次序**（Madelung 顺序），没有刻度。
-//   所以 4s 画在 3d 下方，因为 4s 能量更低、先填。
 
 #pragma once
 
 #include "orbital/element.h"
 
+#include <string>
 #include <vector>
 
 namespace ui
@@ -30,6 +29,7 @@ struct LevelRow
     int  paired      = 0;            // 双占轨道数（画 ↑↓）
     int  single      = 0;            // 单占轨道数（画 ↑）
     bool placeholder = false;        // 数据里没有，只为显示「下一个填这里」而补的空层
+    bool virtualTarget = false;      // 第 26 天：HOMO 之上补的空层，点它能激发电子
 };
 
 // 能级图的跨帧状态。
@@ -45,6 +45,10 @@ struct EnergyDiagramState
     int  cachedZ      = -1;
     int  cachedCharge = 0;
     std::vector<LevelRow> rows;      // 从低能量到高能量
+
+    // ---- 上一次点击的反馈（查不到参考波长时说明原因）----
+    std::string lastHint;
+    double      lastHintTime = -1.0;
 
     // 输入没变就直接返回；变了才重建 rows。
     void refresh(const orbital::Element& element, int charge);

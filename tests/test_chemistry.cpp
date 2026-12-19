@@ -8,7 +8,7 @@
 //   ctest --test-dir build --output-on-failure
 //
 // 覆盖：
-//   - elements.v2.json（D28 过渡版 10 条）可加载；字段值正确（O / He 缺失值）
+//   - elements.v2.json（D32 起完整 118 条）可加载；字段值正确（O / He 缺失值）
 //   - 输入解析 "O" / "o" / "8" -> 8；未知输入 -> 0
 //   - exceptions 补丁可读（Cr / Cu）
 //   - categoryOf 复现旧 schema 的分类字符串
@@ -56,7 +56,7 @@ int main()
     const std::string validPath = sourceAsset("assets/data/elements.v2.json");
 
     // ============================================================
-    //  1. 正常加载（D28 过渡数据：10 条）
+    //  1. 正常加载（完整 118 个元素，D32 数据）
     // ============================================================
     chemistry::ElementDatabase db;
     std::string error;
@@ -67,12 +67,12 @@ int main()
         std::cerr << "load error: " << error << "\n";
         TEST_MAIN_END();
     }
-    CHECK_EQ(static_cast<int>(db.size()), 10);
+    CHECK_EQ(static_cast<int>(db.size()), 118);
     CHECK(!db.empty());
 
-    // 按 Z 升序保存：H(1) 在最前，Cu(29) 在最后
+    // 按 Z 升序保存：H(1) 在最前，Og(118) 在最后
     CHECK_EQ(db.elements().front().symbol, std::string("H"));
-    CHECK_EQ(db.elements().back().symbol, std::string("Cu"));
+    CHECK_EQ(db.elements().back().symbol, std::string("Og"));
 
     // ---- O：全部新字段 ----
     const chemistry::ElementMeta* oxygen = db.findBySymbol("O");
@@ -121,7 +121,9 @@ int main()
     // ---- 查询接口 ----
     CHECK(db.findByZ(8) != nullptr);
     CHECK_EQ(db.findByZ(8)->symbol, std::string("O"));
-    CHECK(db.findByZ(9) == nullptr);
+    CHECK(db.findByZ(9) != nullptr);
+    CHECK_EQ(db.findByZ(9)->symbol, std::string("F"));
+    CHECK(db.findByZ(119) == nullptr);
     CHECK(db.findBySymbol("o") != nullptr);
     CHECK(db.findBySymbol("FE") != nullptr);
     CHECK(db.findBySymbol("fE") != nullptr);
@@ -137,7 +139,11 @@ int main()
     CHECK_EQ(db.parseInput("fe"), 26);
     CHECK_EQ(db.parseInput("26"), 26);
     CHECK_EQ(db.parseInput("Xx"), 0);
-    CHECK_EQ(db.parseInput("9"), 0);      // 9 号元素 F 不在 D28 的 10 条里
+    CHECK_EQ(db.parseInput("9"), 9);      // D32 起完整 1..118，9 号是 F
+    CHECK_EQ(db.parseInput("118"), 118);
+    CHECK_EQ(db.parseInput("119"), 0);
+    CHECK_EQ(db.parseInput("Og"), 118);
+    CHECK_EQ(db.parseInput("og"), 118);
     CHECK_EQ(db.parseInput(""), 0);
     CHECK_EQ(db.parseInput("0"), 0);
     CHECK_EQ(db.parseInput("O8"), 0);
@@ -222,7 +228,7 @@ int main()
         CHECK(!ok);
         CHECK_CONTAINS(err, needle);
         // 失败时数据库保持加载前的 10 条，不能被写坏一半
-        CHECK_EQ(static_cast<int>(target.size()), 10);
+        CHECK_EQ(static_cast<int>(target.size()), 118);
         if (ok) std::cerr << label << ": bad data was accepted\n";
     };
 
@@ -274,11 +280,11 @@ int main()
         doc["exceptions"]["24"][0]["electrons"] = 99;
         expectReject(doc, "exceptions[24][0].electrons", "exception electrons over capacity");
     }
-    // 2.9 例外指向不存在的元素
+    // 2.9 例外键越界（119 不在 1..118 内）
     {
         nlohmann::json doc = base;
-        doc["exceptions"]["25"] = nlohmann::json::array();
-        expectReject(doc, "exceptions[25]", "exception for missing element");
+        doc["exceptions"]["119"] = nlohmann::json::array();
+        expectReject(doc, "exceptions[119]", "out of range");
     }
     // 2.10 氧化态不递增（重复值）
     {
@@ -312,7 +318,7 @@ int main()
     {
         chemistry::ElementDatabase target;
         CHECK(target.loadFromFile(validPath, nullptr));
-        CHECK_EQ(static_cast<int>(target.size()), 10);
+        CHECK_EQ(static_cast<int>(target.size()), 118);
     }
 
     fs::remove_all(tempDir);
@@ -501,9 +507,9 @@ int main()
             CHECK_CONTAINS(unknown.error, "unknown element: Xx");
             CHECK(!unknown.subshells.size());
 
-            const chemistry::ElectronConfigResult missing = engine.compute("9");
+            const chemistry::ElectronConfigResult missing = engine.compute("119");
             CHECK(!missing.valid);
-            CHECK_CONTAINS(missing.error, "unknown element: 9");
+            CHECK_CONTAINS(missing.error, "unknown element: 119");
 
             const chemistry::ElectronConfigResult emptyInput = engine.compute("");
             CHECK(!emptyInput.valid);
@@ -736,6 +742,223 @@ int main()
             CHECK(!bad.valid);
             CHECK(bad.configText.empty());
             CHECK(bad.configAscii.empty());
+        }
+    }
+
+    // ============================================================
+    //  6. 118 个元素数据与 20 条例外（第 32 天）
+    // ============================================================
+    {
+        CHECK_EQ(static_cast<int>(db.size()), 118);
+        // Z 连续覆盖 1..118 且升序
+        for (int z = 1; z <= 118; ++z)
+        {
+            const chemistry::ElementMeta* meta = db.findByZ(z);
+            CHECK(meta != nullptr);
+            if (meta == nullptr) continue;
+            CHECK_EQ(meta->Z, z);
+            CHECK(meta->symbol.size() >= 1 && meta->symbol.size() <= 2);
+            CHECK(meta->period >= 1 && meta->period <= 7);
+            CHECK(meta->group >= 1 && meta->group <= 18);
+            CHECK(meta->block == 's' || meta->block == 'p' || meta->block == 'd' || meta->block == 'f');
+            for (const int ox : meta->commonOxidationStates)
+            {
+                CHECK(ox >= -8 && ox <= 8);
+                CHECK(ox != 0);
+            }
+        }
+
+        // 周期 / 族 / 区抽查（布局依据）
+        const struct { int z; int period; int group; char block; } kPlacement[] = {
+            { 1, 1, 1, 's' }, { 2, 1, 18, 's' },
+            { 5, 2, 13, 'p' }, { 10, 2, 18, 'p' },
+            { 21, 4, 3, 'd' }, { 26, 4, 8, 'd' }, { 30, 4, 12, 'd' }, { 36, 4, 18, 'p' },
+            { 37, 5, 1, 's' }, { 54, 5, 18, 'p' },
+            { 55, 6, 1, 's' }, { 56, 6, 2, 's' }, { 57, 6, 3, 'f' }, { 64, 6, 3, 'f' },
+            { 71, 6, 3, 'f' }, { 72, 6, 4, 'd' }, { 80, 6, 12, 'd' }, { 81, 6, 13, 'p' },
+            { 86, 6, 18, 'p' },
+            { 87, 7, 1, 's' }, { 88, 7, 2, 's' }, { 89, 7, 3, 'f' }, { 103, 7, 3, 'f' },
+            { 104, 7, 4, 'd' }, { 112, 7, 12, 'd' }, { 113, 7, 13, 'p' }, { 118, 7, 18, 'p' },
+        };
+        for (const auto& item : kPlacement)
+        {
+            const chemistry::ElementMeta* meta = db.findByZ(item.z);
+            CHECK(meta != nullptr);
+            if (meta == nullptr) continue;
+            CHECK_EQ(meta->period, item.period);
+            CHECK_EQ(meta->group, item.group);
+            CHECK_EQ(meta->block, item.block);
+        }
+
+        // 旧字段保留：1..36 来自旧 elements.json（抽查 Na / Fe / Kr）
+        if (const chemistry::ElementMeta* na = db.findBySymbol("Na"))
+        {
+            CHECK_EQ(static_cast<int>(na->commonIons.size()), 1);
+            CHECK_NEAR(na->atomicMass, 22.99, 1e-6);
+            CHECK_EQ(na->neutronCount, 12);
+        }
+        else
+        {
+            CHECK(false);
+        }
+        if (const chemistry::ElementMeta* kr = db.findBySymbol("Kr"))
+        {
+            CHECK_NEAR(kr->atomicMass, 83.798, 1e-6);
+            CHECK_EQ(kr->neutronCount, 48);
+            CHECK(static_cast<int>(kr->cpkColor.size()) == 3);
+        }
+        else
+        {
+            CHECK(false);
+        }
+
+        // JSON 中不含旧 schema / 被禁止的字段名
+        for (const nlohmann::json& item : base["elements"])
+        {
+            CHECK(!item.contains("electronConfiguration"));
+            CHECK(!item.contains("subshells"));
+            CHECK(!item.contains("ions"));
+            CHECK(!item.contains("category"));
+            CHECK(!item.contains("ground_state_override"));
+            CHECK(item.contains("atomic_mass"));
+            CHECK(item.contains("neutron_count"));
+            CHECK(item.contains("cpk_color"));
+            CHECK(item.contains("common_ions"));
+            CHECK(item.contains("common_oxidation_states"));
+        }
+
+        const chemistry::ElectronConfigEngine engine(db);
+        const auto subshellElectrons = [](const chemistry::ElectronConfigResult& r, int n, int l) -> int
+        {
+            for (const chemistry::SubshellResult& item : r.subshells)
+                if (item.key.n == n && item.key.l == l) return item.electrons;
+            return -1;
+        };
+
+        // ---- 验收指定的排布 ----
+        // Au：...4f14 5d10 6s1
+        const chemistry::ElectronConfigResult gold = engine.compute("Au");
+        CHECK(gold.valid);
+        CHECK_EQ(gold.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d10 4s2 4p6 4d10 4f14 5s2 5p6 5d10 6s1"));
+        CHECK(gold.configText.find("5d10 6s1") != std::string::npos);
+        CHECK_EQ(subshellElectrons(gold, 5, 2), 10);
+        CHECK_EQ(subshellElectrons(gold, 6, 0), 1);
+        CHECK_EQ(subshellElectrons(gold, 4, 3), 14);
+
+        // Pd：4d10（5s 为空，不出现在 subshells / 排布式里）
+        const chemistry::ElectronConfigResult palladium = engine.compute("Pd");
+        CHECK(palladium.valid);
+        CHECK_EQ(palladium.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d10 4s2 4p6 4d10"));
+        CHECK(palladium.configText.find("5s") == std::string::npos);
+        CHECK_EQ(subshellElectrons(palladium, 4, 2), 10);
+        CHECK_EQ(subshellElectrons(palladium, 5, 0), -1);
+
+        // La：5d1 6s2，4f 不出现
+        const chemistry::ElectronConfigResult lanthanum = engine.compute("La");
+        CHECK(lanthanum.valid);
+        CHECK(lanthanum.configText.find("5d1 6s2") != std::string::npos);
+        CHECK(lanthanum.configText.find("4f") == std::string::npos);
+        CHECK_EQ(subshellElectrons(lanthanum, 5, 2), 1);
+        CHECK_EQ(subshellElectrons(lanthanum, 6, 0), 2);
+
+        // Gd：4f7 5d1 6s2
+        const chemistry::ElectronConfigResult gadolinium = engine.compute("Gd");
+        CHECK(gadolinium.valid);
+        // 字符串按 n 排序：…4d10 4f7 5s2 5p6 5d1 6s2
+        CHECK(gadolinium.configText.find("4f7 5s2 5p6 5d1 6s2") != std::string::npos);
+        CHECK_EQ(subshellElectrons(gadolinium, 4, 3), 7);
+        CHECK_EQ(subshellElectrons(gadolinium, 5, 2), 1);
+        CHECK_EQ(subshellElectrons(gadolinium, 6, 0), 2);
+
+        // ---- 20 条例外：逐条核对关键亚层 ----
+        const int kExceptionZ[20] = { 24, 29, 41, 42, 44, 45, 46, 47, 57, 58,
+                                      64, 78, 79, 89, 90, 91, 92, 93, 96, 103 };
+        int exceptionCount = 0;
+        for (int z = 1; z <= 118; ++z)
+        {
+            bool listed = false;
+            for (const int ex : kExceptionZ)
+                if (ex == z) listed = true;
+            if (listed)
+                CHECK(!db.exceptionsFor(z).empty());
+            else
+                CHECK(db.exceptionsFor(z).empty());
+            if (!db.exceptionsFor(z).empty()) ++exceptionCount;
+        }
+        CHECK_EQ(exceptionCount, 20);
+
+        const struct { int z; int n; int l; int e; } kExpected[][3] = {
+            { { 24, 3, 2, 5 }, { 24, 4, 0, 1 }, { 0, 0, 0, 0 } },
+            { { 29, 3, 2, 10 }, { 29, 4, 0, 1 }, { 0, 0, 0, 0 } },
+            { { 41, 4, 2, 4 }, { 41, 5, 0, 1 }, { 0, 0, 0, 0 } },
+            { { 42, 4, 2, 5 }, { 42, 5, 0, 1 }, { 0, 0, 0, 0 } },
+            { { 44, 4, 2, 7 }, { 44, 5, 0, 1 }, { 0, 0, 0, 0 } },
+            { { 45, 4, 2, 8 }, { 45, 5, 0, 1 }, { 0, 0, 0, 0 } },
+            { { 46, 4, 2, 10 }, { 46, 5, 0, -1 }, { 0, 0, 0, 0 } },   // 5s 空
+            { { 47, 4, 2, 10 }, { 47, 5, 0, 1 }, { 0, 0, 0, 0 } },
+            { { 57, 4, 3, -1 }, { 57, 5, 2, 1 }, { 57, 6, 0, 2 } },    // 4f 空
+            { { 58, 4, 3, 1 }, { 58, 5, 2, 1 }, { 58, 6, 0, 2 } },
+            { { 64, 4, 3, 7 }, { 64, 5, 2, 1 }, { 64, 6, 0, 2 } },
+            { { 78, 5, 2, 9 }, { 78, 6, 0, 1 }, { 78, 4, 3, 14 } },
+            { { 79, 5, 2, 10 }, { 79, 6, 0, 1 }, { 79, 4, 3, 14 } },
+            { { 89, 5, 3, -1 }, { 89, 6, 2, 1 }, { 89, 7, 0, 2 } },    // 5f 空
+            { { 90, 5, 3, -1 }, { 90, 6, 2, 2 }, { 90, 7, 0, 2 } },    // 5f 空
+            { { 91, 5, 3, 2 }, { 91, 6, 2, 1 }, { 91, 7, 0, 2 } },
+            { { 92, 5, 3, 3 }, { 92, 6, 2, 1 }, { 92, 7, 0, 2 } },
+            { { 93, 5, 3, 4 }, { 93, 6, 2, 1 }, { 93, 7, 0, 2 } },
+            { { 96, 5, 3, 7 }, { 96, 6, 2, 1 }, { 96, 7, 0, 2 } },
+            { { 103, 5, 3, 14 }, { 103, 6, 2, 1 }, { 103, 7, 0, 2 } },
+        };
+        for (const auto& row : kExpected)
+        {
+            for (const auto& cell : row)
+            {
+                if (cell.z == 0) continue;
+                const chemistry::ElectronConfigResult r = engine.computeByZ(cell.z);
+                CHECK(r.valid);
+                if (cell.e < 0)
+                {
+                    // 期望该亚层不存在（0 个电子）
+                    CHECK_EQ(subshellElectrons(r, cell.n, cell.l), -1);
+                }
+                else
+                {
+                    CHECK_EQ(subshellElectrons(r, cell.n, cell.l), cell.e);
+                }
+            }
+        }
+
+        // U 的验收排布：…5f3 6d1 7s2
+        const chemistry::ElectronConfigResult uranium = engine.compute("U");
+        CHECK(uranium.configText.find("5f3 6s2 6p6 6d1 7s2") != std::string::npos);
+        CHECK_EQ(uranium.shellElectrons[5], 21);
+        CHECK_EQ(uranium.shellElectrons[6], 9);
+        CHECK_EQ(uranium.shellElectrons[7], 2);
+
+        // Lr 单独一条：带 note 标注争议
+        const std::vector<chemistry::ExceptionPatch>& lrPatches = db.exceptionsFor(103);
+        CHECK(!lrPatches.empty());
+        bool hasNote = false;
+        for (const chemistry::ExceptionPatch& p : lrPatches)
+            if (!p.note.empty()) hasNote = true;
+        CHECK(hasNote);
+        const chemistry::ElectronConfigResult lawrencium = engine.compute("Lr");
+        CHECK(lawrencium.valid);
+        CHECK(lawrencium.configText.find("5f14 6s2 6p6 6d1 7s2") != std::string::npos);
+
+        // 全部 118 个元素：引擎均有效，电子数 == Z，壳层和 == Z，排布式纯 ASCII
+        for (int z = 1; z <= 118; ++z)
+        {
+            const chemistry::ElectronConfigResult r = engine.computeByZ(z);
+            CHECK(r.valid);
+            CHECK_EQ(r.totalElectrons, z);
+            int shellSum = 0;
+            for (int n = 1; n <= 7; ++n)
+                shellSum += r.shellElectrons[static_cast<std::size_t>(n)];
+            CHECK_EQ(shellSum, z);
+            CHECK(!r.configText.empty());
+            for (char ch : r.configText)
+                CHECK(static_cast<unsigned char>(ch) < 128);
         }
     }
 

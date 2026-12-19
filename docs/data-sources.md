@@ -1,0 +1,81 @@
+# 元素数据来源与取舍（schema v2）
+
+`assets/data/elements.v2.json` 由 `.dev/build_elements.py` 生成，**不要手改 JSON**；
+改数据请改脚本里的数据块后重新运行 `python3 .dev/build_elements.py`。
+D33 切换时该文件会改名为 `assets/data/elements.json` 并删除旧 v1 文件。
+
+## 1. 字段与来源
+
+| 字段 | 取值方式 | 来源 |
+|---|---|---|
+| `Z` / `symbol` / `name_en` / `name_cn` | 固定顺序表（Z=1..118） | IUPAC 元素名称；1–36 的拼写沿用旧 `elements.json`（如 Aluminium、Caesium） |
+| `period` / `group` / `block` | **由 Z 推导**，不手写位置；f 区两行（57–71、89–103）`group=3` 仅作占位 | 周期表结构；分类由 `ElementDatabase::categoryOf()` 再推导 |
+| `atomic_mass` | 1–36 从旧 `elements.json` 导入；37–118 用 IUPAC 2021 标准原子量（无标准原子量的用最长寿同位素质量数） | IUPAC/CIAAW 2021；旧仓库数据 |
+| `neutron_count` | 1–36 从旧 `elements.json` 导入；37–118 取**最常见/最长寿同位素**质量数 − Z | 同位素丰度表（见下方说明） |
+| `cpk_color` | 1–36 沿用旧 `elements.json`；37–118 取 Jmol 元素配色近似值（**仅显示用，非物性数据**） | 旧仓库数据；Jmol 配色表 |
+| `electronegativity` | Pauling 标度；He / Ne / Ar 与 104+ 写 `null` | CRC Handbook of Chemistry and Physics / Wikipedia “Electronegativities of the elements” |
+| `covalent_radius` | Cordero et al. 2008 单键共价半径（Å）；97+ 无表值写 `null` | Cordero et al., *Dalton Trans.*, 2008, 2832–2838 |
+| `vdw_radius` | Bondi 1964 / Alvarez 2013 范德华半径（Å）；镧系、锕系与超重元素无公认值写 `null` | Bondi, *J. Phys. Chem.* 1964, 68, 441；Alvarez, *Dalton Trans.* 2013, 42, 8617 |
+| `common_oxidation_states` | 常见非零氧化态，升序去重；超重元素证据不足的写 `[]` | CRC Handbook / Greenwood & Earnshaw, *Chemistry of the Elements* (2nd ed.) |
+| `common_ions` | 1–36 从旧 `elements.json` 原样导入（`charge` / `radius_pm` / `name_zh`）；37–118 为 `[]` | 旧仓库数据（Shannon 1976 半径） |
+| `exceptions` | 20 个元素的基态排布补丁（按 `(n, l)` 覆盖）；Lr 带 `note` | NIST Atomic Spectra Database / 教科书基态排布 |
+
+## 2. `neutron_count` 的同位素选择
+
+取**最常见同位素**（稳定元素）或**最长寿同位素**（放射性元素）的质量数减 Z，用于 3D 原子核的核子布置：
+
+- 稳定元素例子：Rb-85、Mo-98、Cd-114、Sn-120、Te-130、Xe-132、Ba-138、Nd-142、Yb-174、Hf-180、W-184、Os-192、Pt-195、Hg-202、Pb-208；
+- 无稳定同位素：Tc-98、Pm-145、Po-209、At-210、Rn-222、Fr-223、Ra-226、Ac-227、Pa-231、Np-237、Pu-244、Am-243、Cm-247、Bk-247、Cf-251、Es-252、Fm-257、Md-258、No-259；
+- 超重元素用当前认可的最长寿命同位素质量数（如 Lr-266、Rf-267、Db-268、Sg-269、Bh-270、Hs-269、Mt-278、Ds-281、Rg-282、Cn-285、Nh-286、Fl-289、Mc-290、Lv-293、Ts-294、Og-294）。这些值会随新实验更新，只影响 3D 核子数与 `atomic_mass` 的展示。
+
+## 3. 缺失值策略（`null`）
+
+- 电负性：`He`、`Ne`、`Ar` 无 Pauling 值；104–118 未知 → `null`（解析为 `std::nullopt`，UI 显示 `—`）。
+- 共价半径：`97`（Bk）起无 Cordero 表值 → `null`。
+- 范德华半径：镧系（57–71）、锕系及超重（87–118）无广泛认可的实验/推荐值 → `null`。
+- **不使用 0 代替缺失**；`0.0` 会被误读为真实测量值。
+
+## 4. 20 个例外补丁（`exceptions`）
+
+| Z | 元素 | 补丁 `(n,l)→电子数` | 最终价层 |
+|---:|---|---|---|
+| 24 | Cr | 3d=5, 4s=1 | 3d5 4s1 |
+| 29 | Cu | 3d=10, 4s=1 | 3d10 4s1 |
+| 41 | Nb | 4d=4, 5s=1 | 4d4 5s1 |
+| 42 | Mo | 4d=5, 5s=1 | 4d5 5s1 |
+| 44 | Ru | 4d=7, 5s=1 | 4d7 5s1 |
+| 45 | Rh | 4d=8, 5s=1 | 4d8 5s1 |
+| 46 | Pd | 4d=10, 5s=0 | 4d10 |
+| 47 | Ag | 4d=10, 5s=1 | 4d10 5s1 |
+| 57 | La | 4f=0, 5d=1 | 5d1 6s2 |
+| 58 | Ce | 4f=1, 5d=1 | 4f1 5d1 6s2 |
+| 64 | Gd | 4f=7, 5d=1 | 4f7 5d1 6s2 |
+| 78 | Pt | 5d=9, 6s=1 | 4f14 5d9 6s1 |
+| 79 | Au | 5d=10, 6s=1 | 4f14 5d10 6s1 |
+| 89 | Ac | 5f=0, 6d=1 | 6d1 7s2 |
+| 90 | Th | 5f=0, 6d=2 | 6d2 7s2 |
+| 91 | Pa | 5f=2, 6d=1 | 5f2 6d1 7s2 |
+| 92 | U | 5f=3, 6d=1 | 5f3 6d1 7s2 |
+| 93 | Np | 5f=4, 6d=1 | 5f4 6d1 7s2 |
+| 96 | Cm | 5f=7, 6d=1 | 5f7 6d1 7s2 |
+| 103 | Lr | 6d=1（带 note） | 5f14 6d1 7s2 |
+
+**Lr 的争议**：文献中既有 `5f14 6d1 7s2` 也有 `5f14 7s2 7p1` 的讨论。
+本轮采用 `5f14 6d1 7s2`（与 Aufbau 顺序一致），在补丁的 `note` 里标注；
+其余 19 个写进严格单测，Lr 单独一条只要求 `note` 非空、关键亚层正确，避免把有争议的排布当成「唯一正确答案」。
+
+## 5. 已知取舍
+
+- 37–118 的 `cpk_color` 只是显示色，没有物理含义；旧 36 元素的 CPK 配色保持不变。
+- `common_oxidation_states` 是「常见价态」的教学摘要，不是全价态清单（例如 Fe 不列 +6，Cl 列 -1/+1/+3/+5/+7）。
+- 109–113、115–118 的常见氧化态尚未建立，留 `[]`；114 Fl 按预测列 +2。
+- 超重元素原子量/中子数会随 IUPAC 更新而变化，属于数据维护范畴。
+
+## 6. 重新生成与校验
+
+```bash
+python3 .dev/build_elements.py
+./build/molecule_viewer --validate-elements
+#   期望输出：118 elements, 118 valid, 0 errors
+ctest --test-dir build --output-on-failure
+```

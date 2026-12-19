@@ -70,6 +70,9 @@ void printHelp()
         << "                   counts, ASCII config string and every occupied subshell in\n"
         << "                   filling order with its orbital arrows (u / d / ud).\n"
         << "                   e.g. --dump-config Fe   --dump-config Cr\n\n"
+        << "  --validate-elements  load assets/data/elements.v2.json and compute every element\n"
+        << "                   with the electron configuration engine; print\n"
+        << "                   '<n> elements, <valid> valid, <errors> errors' and exit.\n\n"
         << "  --dump-table     print the periodic table as ASCII (18 groups x N periods), then exit.\n"
         << "                   verifies the period/group placement; no GPU needed.\n"
         << "                   '.' marks a real element that is not in the database.\n\n"
@@ -385,6 +388,7 @@ Options parse(int argc, char** argv)
     std::string dumpElementSymbol; // --dump-element（第 28 天，过渡）的目标符号
     bool        dumpAufbau = false; // --dump-aufbau（第 29 天）：19 行填充顺序表
     std::string dumpConfigSymbol;   // --dump-config（第 30 天，过渡）的目标符号
+    bool        validateElements = false; // --validate-elements（第 32 天）：遍历全部元素校验
     bool        dumpTable = false; // --dump-table：打印 ASCII 周期表
     std::string dumpLevelsSymbol;  // --dump-levels 的目标元素符号
     bool        dumpOrbital    = false;
@@ -465,6 +469,13 @@ Options parse(int argc, char** argv)
                 return opt;
             }
             dumpElementSymbol = argv[++i];
+            continue;
+        }
+
+        // --validate-elements（第 32 天，过渡调试命令：D33 删除）
+        if (arg == "--validate-elements")
+        {
+            validateElements = true;
             continue;
         }
 
@@ -656,6 +667,56 @@ Options parse(int argc, char** argv)
         opt.exitNow = true;
         printAufbauTable();
         opt.exitCode = 0;
+        return opt;
+    }
+
+    // ---------- --validate-elements（第 32 天，过渡）----------
+    // 读 elements.v2.json，逐个元素调用引擎：valid、总电子 == Z、壳层汇总 == Z。
+    if (validateElements)
+    {
+        opt.exitNow = true;
+        const std::string path = pathutil::resolveResource("assets/data/elements.v2.json");
+        if (path.empty())
+        {
+            std::cerr << "[error] cannot find assets/data/elements.v2.json "
+                         "(tried: working directory / executable directory / parent of executable directory)\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+        chemistry::ElementDatabase v2;
+        std::string loadError;
+        if (!v2.loadFromFile(path, &loadError))
+        {
+            std::cerr << "[error] failed to load elements.v2.json: " << loadError << "\n";
+            opt.exitCode = -1;
+            return opt;
+        }
+        const chemistry::ElectronConfigEngine engine(v2);
+        int validCount = 0;
+        int errorCount = 0;
+        for (const chemistry::ElementMeta& element : v2.elements())
+        {
+            const chemistry::ElectronConfigResult result = engine.computeByZ(element.Z);
+            bool ok = result.valid && result.totalElectrons == element.Z;
+            int shellSum = 0;
+            for (int n = 1; n <= 7; ++n)
+                shellSum += result.shellElectrons[static_cast<std::size_t>(n)];
+            if (shellSum != element.Z) ok = false;
+            if (ok)
+            {
+                ++validCount;
+            }
+            else
+            {
+                ++errorCount;
+                std::cerr << "[error] Z=" << element.Z << " " << element.symbol << ": "
+                          << (result.error.empty() ? std::string("shell sum != Z") : result.error)
+                          << "\n";
+            }
+        }
+        std::cout << v2.size() << " elements, " << validCount << " valid, "
+                  << errorCount << " errors\n";
+        opt.exitCode = (errorCount == 0) ? 0 : -1;
         return opt;
     }
 

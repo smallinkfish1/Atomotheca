@@ -310,8 +310,8 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
   - `releasenotes/dayNN-主题.md`（front matter 写 `version` / `day` / `title`，正文即发布说明；CI 打 tag 时直接拿它当 Release 正文）
   - 截图（如有）放 `screenshots/dayNN-描述.png`
   - 一份 zip（代码按原路径打包，不提交 git）；「使用说明」已取消，不再单独写
-- README 默认只给建议（写在回复或原理文档里），不直接覆盖；用户明确要求「直接改 README」时才覆盖。
-- 收尾更新 `devlog` 分支根目录 `README.md` 的索引表和本文的进度表；四份计划文档（`devlog/generalplan.md` 等）仍在 main，改计划直接改 main 的 `devlog/`。
+- **每天同步维护 README.md**（2026-12-20 用户约定）：功能、操作快捷键、面板、命令行、目录结构或版本有变化时，当天随代码一起改 `README.md` 并提交，不再只给建议；README 里引用的 `--dump*` 示例输出必须与实际运行逐字一致。
+- 收尾同步更新 `devlog` 分支根目录 `README.md` 的索引表、本文的进度表，以及 main 的 `devlog/milestone.md`、`devlog/dailyplan.md`、`devlog/generalplan.md`；四份计划文档仍在 main，改计划直接改 main 的 `devlog/`。
 - **日志与计划分属两个分支**：`main` 只留代码、README/AGENTS 与四份计划；`devlog` 分支根目录只留 `README.md`、`.gitignore` 和 `principles/`、`screenshots/`、`releasenotes/` 三个文件夹（保留历史）。`devlog` 分支改完在 worktree 里 commit 并 `git push origin devlog`；打 `v*` tag 前必须先推。`main` 的 `.gitignore` 已忽略 `devlog/*.zip`，不要把日志目录再提交回 main。
 
 ## 当前进度
@@ -336,12 +336,12 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 26 | 电子跃迁示意（`orbital/element` Rydberg/查表 + 色带 + `excitationTargets`、`app/excitation` 三相位状态机、`transitions.json`、能级图可点击虚拟目标 + 吸收/发射箭头、2D 跳层、3D 壳层闪光、`--dump-transition`、全部控制台输出改英文 ASCII） | 完成，随 `v0.3.2` 发布（D27 收口）；数据层/编译已验，按用户要求未截屏，GUI 预期结果见当日原理文档 |
 | Day 27 | 阶段 A 收口：`app/window.*` + `render::drawScene/printContextInfo` + `scene::printMoleculeSummary`、`main.cpp` 412→244 行、`tests/`（CTest 2 组 915 断言）、`CMakeLists` 版本 `0.3.2`、D25/D26 回填 `0.3.2`、阶段总览在 devlog 分支 `principles/day22-27-阶段A总览.md` | 完成，**`v0.3.2`**（待用户打 tag）；全新目录 0 warning、ctest 2/2、25 条命令逐字回归（除版本号 2 处） |
 | D27 补记 | WebAssembly 构建打通：`emcmake` 真编过（Emscripten 3.1.69，0 告警）、`web/shell.html`、`.github/workflows/web.yml`、无头 Chromium 实测可运行与交互；**并入 `v0.3.2`**（未另起版本，`build.yml` 未改） | 完成，说明见 devlog 分支 `principles/day27-wasm编译实现原理.md` |
-| Day 28 | 化学规则引擎第 1 天：新模块 `src/chemistry/`（`orbital_state.h`、`element_database.{h,cpp}`）、schema v2 数据 `elements.v2.json`（10 条代表元素）、`--dump-element`（过渡）、第 3 组 CTest `chemistry_data` | 完成，随 `v0.4.0`（D33 收口，待用户打 tag） |
+| Day 28 | 化学规则引擎第 1 天：新模块 `src/chemistry/`（`orbital_state.h`、`element_database.{h,cpp}`）、schema v2 数据 `elements.v2.json`（10 条代表元素）、`--dump-element`（过渡）、第 3 组 CTest `chemistry_data` | 完成，随 `v0.4.0`（已打 tag `9e6a25f`） |
 | Day 29 | 化学规则引擎第 2 天：`aufbau_order.{h,cpp}`（19 亚层按 `(n+l,n,l)` 规则生成、`capacityOfL`、`shellCapacity`）、`--dump-aufbau`（过渡） | 完成，随 `v0.4.0` |
 | Day 30 | 化学规则引擎第 3 天：`electron_config.{h,cpp}` 填充 + 例外补丁 + 壳层汇总 + `valid/error`、`--dump-config`（过渡）；`charge != 0` 显式 invalid（scheduled D36） | 完成，随 `v0.4.0` |
 | Day 31 | 化学规则引擎第 4 天：轨道展开（泡利 + 洪特 `OrbitalState`）与 ASCII 排布式 `configText/configAscii` | 完成，随 `v0.4.0` |
 | Day 32 | 化学规则引擎第 5 天：`.dev/build_elements.py` 生成完整 118 元素 + 20 条例外补丁、`docs/data-sources.md`、`--validate-elements`（过渡） | 完成，随 `v0.4.0` |
-| Day 33 | 阶段 B 收口：全调用点切到 `chemistry::`（app / scene / ui / renderer / main / cli），新建 `chemistry/transition.*` 迁入 D26 跃迁，D33 过渡适配 `applyIonCharge`/`computeIonConfig`/`ionLabel`/`highestShell`/`formatShells`/`formatFillOrder`，`elements.json` 转正为 v2（118 元素）、删除 `orbital/element.*` 与 4 个过渡命令，`--dump` 改统一报告，`CMakeLists` 版本 `0.4.0`，`test_element` 重写（6427 checks），devlog 分支阶段总览 `principles/day28-33-化学引擎.md` | 完成，**`0.4.0`** 待用户打 tag `v0.4.0`；构建 0 warning、ctest 3/3、30 条命令回归（非预期差异 0） |
+| Day 33 | 阶段 B 收口：全调用点切到 `chemistry::`（app / scene / ui / renderer / main / cli），新建 `chemistry/transition.*` 迁入 D26 跃迁，D33 过渡适配 `applyIonCharge`/`computeIonConfig`/`ionLabel`/`highestShell`/`formatShells`/`formatFillOrder`，`elements.json` 转正为 v2（118 元素）、删除 `orbital/element.*` 与 4 个过渡命令，`--dump` 改统一报告，`CMakeLists` 版本 `0.4.0`，`test_element` 重写（6427 checks），devlog 分支阶段总览 `principles/day28-33-化学引擎.md` | 完成，已打 tag **`v0.4.0`**（`9e6a25f`）；构建 0 warning、ctest 3/3、30 条命令回归（非预期差异 0） |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
@@ -354,7 +354,7 @@ Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面�
 阶段末的收口日才打 tag（`0.5.0` / `0.6.0` / `0.7.0`）；阶段 B（D28–D33）已完成并收口 `0.4.0`。
 开工前读 [devlog/milestone.md](devlog/milestone.md)（当前位置、完成定义、收口门槛）与
 [devlog/generalplan.md](devlog/generalplan.md)（基线、D1–D12、模块边界、接口契约、schema v2）。
-**D28–D49 不提交工作树里冻结的 Web 改动与 README 既有改动。**
+**D28–D49 不提交工作树里冻结的 Web 改动（`web/`、`web.yml`、`src/app/input.cpp` 的 Web 段落）。** README.md 自 2026-12-20 起每天随功能同步更新并提交。
 Web、晶体迭代、分子编辑器、f 轨道形状与 `1.0.0` 都在 [devlog/backlog.md](devlog/backlog.md) 等 D50+ 重新排期。
 旧的三份计划 `plan1/2/3.md` 已于 2026-12-19 弃用移除，历史版本看 git 历史。
 

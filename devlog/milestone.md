@@ -11,22 +11,23 @@
 
 ---
 
-## 当前位置（2026-12-19，D33 阶段 B 收口）
+## 当前位置（2026-12-20，阶段 B 收口并已发版）
 
-- 最新提交为 **D33 收口提交**（`feat(chemistry): 切换全部调用点到 chemistry 引擎并收口阶段 B（0.4.0）`，见 `git log -1`）；
-  `CMakeLists.txt` 版本 **`0.4.0`**；tag `v0.4.0` **待用户打**（发布说明 D28–D33 已全部回填 `0.4.0` 并推送 devlog 分支）。
+- 阶段 B 收口提交 `e4f45d6`（`feat(chemistry): 切换全部调用点到 chemistry 引擎并收口阶段 B（0.4.0）`），
+  随后用户提交 README 更新并打 tag **`v0.4.0`**（`9e6a25f`，已推送）；`CMakeLists.txt` 版本 **`0.4.0`**。
+  发布说明 D28–D33 已全部回填 `0.4.0` 并推送 devlog 分支。
 - 下一个开发日：**D34**（阶段 C 第 1 天，118 格周期表布局）。对我说「开始第 34 天」即可。
 - 当前有效路线：**化学规则引擎与 118 元素（B，完成）→ 周期表补全（C）→ 能级图/轨道接入（D）→ UI 重做（E）**；
   D50+ 顺延项见 [backlog.md](backlog.md)。
-- 工作树冻结项（D28–D49 不提交、不修改）：Web 相关改动 + `README.md` 既有改动 + `src/app/input.cpp`，详见
-  [generalplan.md](generalplan.md)「工作树冻结项」。
+- 工作树冻结项（D28–D49 不提交、不修改）：仅 Web 相关改动（`web/`、`web.yml`、`CMakeLists.txt` / `AGENTS.md` / `src/app/input.cpp` 的 Web 段落），详见
+  [generalplan.md](generalplan.md)「工作树冻结项」。**README.md 不再冻结**：2026-12-20 起每天随功能变化同步更新并提交。
 
 ## 阶段总表
 
 | 阶段 | 天数 | 主题 | 版本段 | 收口日 | 状态 |
 |---|---|---|---|---|---|
 | A | D22–D27 | 原子与离子补完 | `0.3.x` | D27 | **完成**，已发 `v0.3.2` |
-| **B** | **D28–D33** | **化学规则引擎与 118 元素数据** | `0.4.x` | D33 | **完成**，已收口 `0.4.0`（待用户打 tag） |
+| **B** | **D28–D33** | **化学规则引擎与 118 元素数据** | `0.4.x` | D33 | **完成**，已收口并打 tag `v0.4.0`（`9e6a25f`） |
 | **C** | **D34–D38** | **周期表补全与元素详情 / 离子** | `0.5.x` | D38 | 待开始，收口 `0.5.0` |
 | **D** | **D39–D42** | **能级图与轨道面板接入新引擎** | `0.6.x` | D42 | 待开始，收口 `0.6.0` |
 | **E** | **D43–D49** | **UI 重做** | `0.7.x` | D49 | 待开始，收口 `0.7.0` |
@@ -118,9 +119,9 @@
    阶段 §清理清单逐项通过（见 [generalplan.md](generalplan.md)「迁移与清理清单」）。
 4. **版本与文档**：`CMakeLists.txt` 升到阶段收口版本；本阶段所有天的 `releasenotes/dayNN-主题.md` 回填同一版本号；
    阶段总览 + 逐日原理写完；更新 [milestone.md](milestone.md) 进度快照与 `AGENTS.md` 当前进度；
-   README 如有用户可见变化只给建议（不直接覆盖）。
+   README 每天随用户可见功能 / 操作 / 命令 / 结构变化同步更新并提交（2026-12-20 起，不再只给建议）。
 5. **提交与 CI**：发布说明 `releasenotes/dayNN-主题.md` 必须在打 tag 之前提交；push 后 CI（Linux + Windows MSVC 两平台）绿；
-   tag 由用户打、`git push` 由用户执行。
+   tag 仍由用户打，授权开发期内 AI 按天 commit / push。
 6. **行数预算**：`main.cpp` 246 行（D27 基线）——D33 不明显增长，D38 ≤ 246，D49 ≤ 220。
 
 ---
@@ -136,7 +137,7 @@
 | `v0.3.0` | Day 21 收尾后 | 架构拆分：四层目录、`main.cpp` 2200→368 行、行为不变 | 已发 |
 | `v0.3.1` | Day 24 收尾后（2026-12-13） | 原子视觉补完 D22–D24 三天合一 | 已发 |
 | `v0.3.2` | Day 27 收尾后（2026-12-19） | 阶段 A 收口：离子化合物、电子跃迁、原子场景抽离 + CTest（含 D27 补记 wasm） | 已发 |
-| `v0.4.0` | D33 收尾后（2026-12-19） | 阶段 B 化学规则引擎：v2 数据、Aufbau / ElectronConfig、118 元素、旧模块切换 | 已收口，待用户打 tag |
+| `v0.4.0` | D33 收尾后（2026-12-19） | 阶段 B 化学规则引擎：v2 数据、Aufbau / ElectronConfig、118 元素、旧模块切换 | 已收口，已打 tag `v0.4.0`（`9e6a25f`） |
 | `v0.5.0` | D38 收尾后 | 阶段 C 周期表补全：118 格 + 镧系/锕系、元素详情、离子排布、缓存 | 计划 |
 | `v0.6.0` | D42 收尾后 | 阶段 D 能级图与轨道面板接入新引擎 | 计划 |
 | `v0.7.0` | D49 收尾后 | 阶段 E UI 重做：App Shell、检查器、周期表/能级图浮层、响应式与 HiDPI | 计划 |
@@ -159,5 +160,6 @@
 | 2026-12-19 | 工作树冻结项 | 未提交：`README.md` 既有改动；Web 改动（`web/`、`web.yml`、`CMakeLists.txt` / `AGENTS.md` / `src/app/input.cpp` 的 Web 段落）。D28–D49 只 add 当天文件，禁止 `git add -A` |
 | 2026-12-19 | devlog 分支拆分 | 每日日志/截图/`releasenote.md` 迁到 `devlog` 分支（`git subtree split` 保留 20 条历史）；四份计划文档留在 main 的 `devlog/`；`build.yml` release job 额外检出 `devlog` 分支读取发布说明（`devlog-src`）；打 tag 前先 `git push origin devlog` |
 | 2026-12-19 | devlog 目录整理 | `devlog` 分支根目录只留 `README.md` + `principles/` + `screenshots/` + `releasenotes/`；删除全部「使用说明」与旧 README 建议版；wasm 原理收进 `principles/day27-wasm编译实现原理.md`；main 清理旧 `devlog/dayNN-*`；`build.yml` 改扫 `devlog-src/releasenotes/*.md` |
-| 2026-12-19 | 阶段 B 完成（D28–D33） | `CMakeLists` 版本 `0.4.0`（待用户打 tag `v0.4.0`）；`assets/data/elements.json` 为 schema v2（118 元素 + 20 例外）；`src/chemistry/` 五组文件；旧 `orbital/element.*` 与 4 个过渡命令已删除；`main.cpp` 246 行；`tests/` CTest 3 组（6427 + 48 + 27211 断言）；glad include 恰好 3 行；devlog 分支 `principles/day28-33-化学引擎.md` + `day33-旧模块切换与阶段B收口.md` |
+| 2026-12-19 | 阶段 B 完成（D28–D33） | `CMakeLists` 版本 `0.4.0`（后由用户打 tag `v0.4.0`，指向 `9e6a25f`）；`assets/data/elements.json` 为 schema v2（118 元素 + 20 例外）；`src/chemistry/` 五组文件；旧 `orbital/element.*` 与 4 个过渡命令已删除；`main.cpp` 246 行；`tests/` CTest 3 组（6427 + 48 + 27211 断言）；glad include 恰好 3 行；devlog 分支 `principles/day28-33-化学引擎.md` + `day33-旧模块切换与阶段B收口.md` |
+| 2026-12-20 | 发版与文档同步约定 | 用户提交 README 重写（`9e6a25f`）并打 tag `v0.4.0`；约定后续开发每天同步修改并提交 `README.md`、main 的 `devlog/{milestone,dailyplan,generalplan}.md` 与 devlog 分支 `principles/releasenotes/README.md`；README 移出冻结清单（仅 Web 改动继续冻结） |
 | 计划中 | C / D / E | 收口日 D38 / D42 / D49，版本 `0.5.0` / `0.6.0` / `0.7.0` |

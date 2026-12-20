@@ -43,7 +43,7 @@ Web、晶体迭代、分子编辑器顺延到 D50+ 重新排期。
 
 | 项 | 现状 |
 |---|---|
-| Git | `main` 最新为 D33 收口提交；tag 已发 **`v0.3.2`**，`v0.4.0` 待用户打；`CMakeLists.txt` `project(VERSION 0.4.0)` |
+| Git | `main` 最新为 D33 收口之后的文档同步提交；tag 已发 **`v0.3.2`** 与 **`v0.4.0`**（`9e6a25f`）；`CMakeLists.txt` `project(VERSION 0.4.0)` |
 | 元素数据 | `assets/data/elements.json`：**schema v2，118 个元素 + 20 条例外补丁**（`exceptions`）；过渡文件 `elements.v2.json` 已删除 |
 | 化学引擎 | `src/chemistry/`：`orbital_state.h`（19 行）、`element_database.{h,cpp}`（120 / 713 行）、`aufbau_order.{h,cpp}`（43 / 148 行）、`electron_config.{h,cpp}`（97 / 399 行）、`transition.{h,cpp}`（84 / 356 行）；不依赖 glad / GLFW / ImGui / glm |
 | 旧元素模块 | 已删除（原 `src/orbital/element.h` 275 行 / `.cpp` 1107 行）；`src/orbital/` 只剩 `cloud.*`（电子云）与 `shape.*`（轨道形状）两个纯数学模块 |
@@ -55,7 +55,7 @@ Web、晶体迭代、分子编辑器顺延到 D50+ 重新排期。
 | 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1221 行、`cli.cpp` 1010 行、`app/window.cpp` 158 行 |
 | 工具链 | Linux GNU 14.2.0，桌面 `build/` 0 告警；Emscripten 3.1.69 可编译（沙箱经 `~/.cache/mv-scripts/with_em.sh`） |
 | CI | 桌面 **Linux + Windows MSVC 两平台**（`.github/workflows/build.yml`；`windows-mingw` job 已于 2026-12-19 移除）；Web 走独立 `web.yml`（冻结中） |
-| 未提交 | Web 相关改动（`web/`、`web.yml`、`AGENTS.md` / `input.cpp` 的 Web 段落）+ `README.md` 既有改动；**冻结，D50+ 再处理**（wasm 原理文档已收进 devlog 分支） |
+| 未提交 | 仅 Web 相关改动（`web/`、`web.yml`、`input.cpp` 的 Web 段落）；**冻结，D50+ 再处理**（wasm 原理文档已收进 devlog 分支）。`README.md` 已改为每天同步维护并提交（2026-12-20） |
 
 **必须保持不减的既有能力**（本轮迁移的回归底线）：
 2D 玻尔视图 / 3D 原子核（需要 `neutronCount`、`cpkColor`）、NaCl 离子晶体与离子半径（`commonIons[].radiusPm`）、
@@ -543,6 +543,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 - 提交粒度：每天至少一条 `feat(chemistry): ...` / `feat(ui): ...` 在 main；文档单独一条 `docs(devlog): ...` 在 `devlog` 分支；
   收口日一条 `refactor(...)`；tag 打在 main 发版日最后一个 commit 上，且**该 commit 对应的版本说明必须已提交并 push 到 `origin/devlog`**（CI 打 tag 时从 `devlog` 分支读 `releasenotes/*.md`）。
 - 2026-12-19 晚起授权开发期可启动 GUI 截图自检（用完关进程）；截图存 devlog 分支 `screenshots/`。
+- **2026-12-20 起每天同步更新文档**：当天的代码提交同时更新 `README.md`（功能、操作、面板、命令行或目录结构有变化时；里面的 `--dump*` 示例须与实际输出一致）、main 的 `devlog/{milestone,dailyplan,generalplan}.md`、devlog 分支 `principles/dayNN-*.md`、`releasenotes/dayNN-*.md` 与根目录 `README.md` 索引，分别按分支提交推送。
 
 ### 工作树冻结项（D28–D49 不提交、不修改）
 
@@ -551,7 +552,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 - **Web 改动（冻结）**：`web/`、`.github/workflows/web.yml`、
   `CMakeLists.txt` 的 Web 段落、`AGENTS.md` 的 Web 段落、`src/app/input.cpp` 的 Web 微调；
   备份在 `~/.cache/mv-scripts/web-backup-20261219/`。
-- **`README.md` 既有未提交改动**（非本轮代码，由用户决定何时提交）。
+- ~~**`README.md` 既有未提交改动**~~（2026-12-20 已更新并提交；README 不再冻结，改为每天随功能同步更新并提交）。
 - **日志与计划分属两个分支（2026-12-19）**：`devlog` 分支根目录只留 `README.md`、`.gitignore` 与 `principles/`（实现原理）、`screenshots/`（截图）、`releasenotes/`（发布说明，CI 读作 Release 正文）；使用说明已取消，旧日志在 git 历史里可查。本地 `git worktree add ../molecule-viewer-devlog devlog` 维护，改完 commit 并 `git push origin devlog`；main 的 `devlog/` 只保留四份计划文档。打 `v*` tag 前必须确认 `origin/devlog` 已包含该版本的发布说明。
 - 每天收尾只 `git add` 当天涉及的文件，**禁止 `git add -A`**；`build-web/`、`molecule-viewer-web.zip`、`devlog/*.zip` 已被 gitignore。
 - D49 收口后再解冻 Web 改动，按 [backlog.md](backlog.md) 重新排期。

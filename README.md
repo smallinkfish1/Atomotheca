@@ -1,11 +1,16 @@
 # Atomotheca
 
-用 C++ + OpenGL 实现的有机物分子 3D 可视化程序，支持**球棍模型**与**空间填充模型**切换，可从 `.mol` / `.pdb` 文件加载分子，并支持点击原子查看键长与键角。
+用 C++17 + OpenGL 3.3 实现的结构化学、原子与有机化合物分子 3D 可视化程序。内置 **Atomotheca 原子典**：
+收录 118 种元素（H–Og，1–7 周期），支持元素周期表、电子排布、2D 能级图 / 玻尔视图、3D 原子模型、
+离子晶体与电子跃迁演示；分子模型支持**球棍模型**与**空间填充模型**切换，可从 `.mol` / `.pdb` 文件加载分子，
+并支持点击原子查看键长与键角。
 
-同时内置 **Atomotheca 原子典**模块：从 JSON 读取元素数据，输出电子排布式与常见离子状态。
+元素静态数据来自 `assets/data/elements.json`（schema v2，118 个元素 + 20 个元素的基态排布例外补丁），
+电子排布、常见离子与跃迁参考由 `src/chemistry/` 的纯化学规则引擎按 Aufbau 顺序计算，不把排布式硬编码进代码。
 
 > 打算改代码或接手这个项目？先读 **[AGENTS.md](AGENTS.md)**：构建命令、架构铁律、
-> 每日交付约定、已知技术债与踩过的坑都在里面。每日开发记录见 **[devlog/](devlog/)**。
+> 每日交付约定、已知技术债与踩过的坑都在里面。开发计划在 **[devlog/](devlog/)**；
+> 每日实现原理、截图与发布说明在 **[devlog 分支](https://github.com/smallinkfish1/Atomotheca/tree/devlog)**。
 
 ## 功能
 
@@ -16,17 +21,25 @@
 - 自动居中、按分子大小自动适配相机
 - Dear ImGui 控制面板：模型、半径、光照、背景实时调节
 - 点击原子高亮并显示标签，测量键长与键角
-- **元素数据库（Atomotheca）**：36 个元素（H–Kr，前四周期完整）的电子排布、常见离子由 `assets/data/elements.json` 驱动，改数据不用重编译
-- **元素周期表面板**：18 族网格，按 CPK 配色，点击查看排布式并在中性原子 / 常见离子之间切换
-- **2D 能级图**：按能量高低画出每个亚层的轨道方框与自旋箭头，4s 在 3d 下方，一眼看出填充顺序
+- **元素数据库（Atomotheca）**：118 个元素（H–Og，1–7 周期）的静态数据由 `assets/data/elements.json`（schema v2）驱动，
+  电子排布、壳层与常见离子由 `src/chemistry/` 规则引擎现算（Aufbau 顺序、20 个元素的例外补丁、泡利 / 洪特轨道展开），
+  含电负性、共价半径、范德华半径、氧化态与 Shannon 六配位离子半径
+- **元素周期表面板**：18 族 × 7 周期网格，按 CPK 配色，点击查看排布式与详情并在中性原子 / 常见离子之间切换
+- **2D 能级图**：按能量高低画出每个亚层的轨道方框与自旋箭头，4s 在 3d 下方，一眼看出填充顺序；可点击空亚层触发电子跃迁
 - **3D 轨道形状**：半透明的 s 球、p 哑铃，以及五个 d 轨道（四瓣梅花与 `d_z2` 的「两瓣 + 腰环」）；
   形状由球谐函数的角向部分 `r = |f(方向)|` 直接算出，边缘带 Fresnel 高光，可旋转观察
 - **电子云点云**：按概率密度 `ρ = |R_nl(r)·Y(方向)|²` 撒点，n 取 1–6、角向取 s / p / d；
   `2s` 是「核心 + 空壳 + 外层」、`3s` 三层、`6s` 六层，径向节面数正好 `n − l + 1` 层减一；
   按波函数符号染色（红 `+` / 蓝 `−`），节面自己就是颜色分界
+- **2D 玻尔视图**：按壳层画核与同心圆，每层按电子数均匀放点；支持离子电荷与 2D / 3D 切换（`V`）
+- **3D 原子模型**：质子 / 中子组成的核 + 半透明电子壳层与层上的电子（`A`；`N` / `E` 分别开关核与壳层）
+- **离子晶体**：NaCl 岩盐结构（支持 1×1×1 到 3×3×3 复制），按 Shannon 六配位半径保持真实离子比例
+- **电子跃迁演示**：在能级图点最高占据亚层上方的空轨道激发单个电子，演示吸收 / 回落 500 ms 过程；
+  类氢体系用 Rydberg 公式，其余查 `assets/data/transitions.json` 的示意谱线，光子颜色随波长变化
+- **命令行数据验证**：`--dump*` 在无显卡环境下输出元素报告、周期表、能级图、壳层、3D 原子模型、晶体、跃迁与轨道 / 电子云自检；
+  数据层另有 CTest 3 组单元测试
 
-<!-- 截图暂缺。要加的话放到 devlog/images/ 下，再取消下一行注释 -->
-<!-- ![screenshot](devlog/images/day15.png) -->
+<!-- 截图见 devlog 分支 screenshots/，例如 day24-3D原子模型-铁.png -->
 
 ## 操作
 
@@ -41,6 +54,12 @@
 - **L 键**：显示 / 隐藏能级图
 - **O 键**：显示 / 隐藏 3D 轨道形状
 - **C 键**：显示 / 隐藏电子云
+- **V 键**：切换 2D 玻尔视图 / 3D 视图
+- **A 键**：显示 / 隐藏 3D 原子模型（核 + 电子壳层）
+- **N 键**：显示 / 隐藏 3D 原子模型中的原子核
+- **E 键**：显示 / 隐藏 3D 原子模型中的电子壳层
+- **I 键**：显示 / 隐藏离子晶体（与 3D 原子模型互斥）
+- **`+` / `-` 键**：当前原子电荷 +1 / −1（周期表元素选择、能级图、2D 玻尔视图、3D 原子模型同步）
 - **Esc 键**：取消选择（没有选中时退出）
 
 ### 打开分子文件
@@ -67,14 +86,18 @@
 
 左上角面板可实时调节，改完立即生效，无需重新编译：
 
-- **MOLECULE**：文件名、原子数、键数、分子半径
+- **MOLECULE**：文件名、原子数、键数、分子半径；打开 `.mol` / `.pdb` 文件
 - **SELECTION**：选中原子的元素、坐标、键长、键角
-- **DISPLAY**：球棍 / 空间填充切换、半径缩放、原子标签开关
-- **ORBITAL SHAPE**：s / p_x / p_y / p_z 选择、不透明度、是否隐藏分子
+- **DISPLAY**：球棍 / 空间填充切换、半径缩放、选中 / 全部原子标签开关、周期表与能级图开关
+- **ATOM MODEL (3D)**：3D 原子模型开关、原子核 / 电子壳层分别开关，以及 `p + n` 与壳层电子数摘要
+- **IONIC CRYSTAL**：晶体选择、复制次数（1–3）、离子半径缩放（0.35–1.10×）、离子数与最近邻摘要
+- **ORBITAL SHAPE**：九种形状下拉框（s / p / d）、不透明度、是否隐藏分子
+- **ELECTRON CLOUD**：主量子数 `n`（1–6）、角向部分（s / p / d）、点数（1 万–20 万）、点径、不透明度、重新采样、是否隐藏分子
 - **ANIMATION**：自动旋转开关与转速
-- **LIGHTING**：环境光、高光强度、光泽度、补光强度
-- **BACKGROUND**：背景颜色
-- **ELEMENT LEGEND**：元素配色与半径图例
+- **LIGHTING**：环境光、高光强度、光泽度、补光强度与重置
+- **BACKGROUND**：背景颜色与重置
+- **ELEMENT LEGEND**：当前分子中各元素的配色与半径图例
+- **KEYBOARD & MOUSE**：快捷键速查表
 
 面板标签为英文：ImGui 内置字体不含中文字形，需要中文界面要自行加载中文字体文件。
 
@@ -82,12 +105,16 @@
 
 按 `P` 键，或勾选控制面板里的 `Periodic table`。它是右侧的一个独立窗口，可以拖动、可以缩放。
 
-- 18 族 × 4 周期网格，顶部有 1–18 的族号表头，每格底色是该元素的 CPK 配色，左上角是原子序数
+- 18 族 × 7 周期网格，顶部有 1–18 的族号表头，每格底色是该元素的 CPK 配色，左上角是原子序数、中间是元素符号
 - 第 2、3 周期的 3–12 族本来就是空的：那一层没有 d 轨道，不是数据缺失
-- 前四周期已收满；淡灰空框表示「真实存在但数据库没收录」，往后扩到 5–7 周期时才出现
-- 点任一格，下方显示英文名、原子量、周期 / 族、类别、电子排布式
+- 数据已收录全部 118 个元素（H–Og，周期 1–7）；淡灰空框表示「真实存在但数据库没收录」，当前 118 个已全覆盖，所以不会出现
+- **f 区布局尚未单独分列**：镧系（La–Lu）与锕系（Ac–Lr）在数据里都用第 3 族坐标占位，网格目前只显示各自的第一个元素 `La` / `Ac`；
+  其余 28 个 f 区元素已入库、可用 `--dump` 等命令行命令查询，完整 118 格布局与镧系 / 锕系两行属于后续阶段 C
+- 点任一格，下方显示英文名、原子量、中子数、周期 / 族、类别、区块、排布式、壳层分布等
 - 排布式下面若多出一行 `fill order`，说明填充次序与书写顺序不同（如 Fe 是 `4s2 3d6` 而不是 `3d6 4s2`）
-- `Atom` / `Fe2+` / `Fe3+` 按钮切换离子状态，排布式按「先失最外层」重新推算
+- `Atom` / `Fe2+` / `Fe3+` … 按钮由元素的 `common_ions` 生成，切换离子状态后排布式、电子数与离子半径按引擎重新推算
+  （1–36 号元素中有 31 个登记了常见离子，He / C / Ne / Ar / Kr 没有；37–118 号元素目前只有中性原子）
+- 用键盘 `+` / `-` 可以设置任意电荷（−4 … Z）；只有正好等于某个已登记常见离子时，对应按钮才高亮
 
 ## 能级图
 
@@ -101,9 +128,19 @@
 - 电子按**洪特规则**分布：同一亚层里先各占一个轨道、自旋平行，占满才配对
 - 右侧 `6/10` 是该亚层的电子数 / 容量
 - 只剩空位时（如 Ca 的 3d），上方会出现一个淡色空层并标注 `next to fill` —— 表示「下一个电子填这里」
+- 最高占据亚层之上还会按 Madelung 顺序补出前 3 个空亚层（标注 `excitation target`），它们可以点击用来激发电子
 - 鼠标悬停某一行，整行高亮并显示该亚层的轨道数与成对 / 单占数量
 
 **为什么 Fe²⁺ 是 3d⁶ 而不是 3d⁴4s²**：能级图上看得最清楚 —— 4s 是最外层，电离时先丢 4s 的电子。所以切到 `Fe2+` 时，4s 那一行变成 `0/2`，3d 仍是 `6/10`。
+
+**电子跃迁**：点击最高占据亚层上方的空轨道方框即可激发一个电子（与 2D / 3D 视图共用同一份状态）：
+
+- 吸收阶段 500 ms：向上虚线箭头，起点少一个电子、目标层多一个电子
+- 回落阶段 500 ms：向下实线箭头，目标层恢复为空
+- 底部显示光子色块、`ABSORB` / `EMIT`、两个亚层名、能量 eV、波长 nm、波段名与是否可见光；
+  不可见光（<380 nm 或 >780 nm）用白色表示光子颜色
+- 类氢体系（H、He⁺、Li²⁺ 等净电子数为 1 的离子）用 Rydberg 公式计算；其余元素查 `assets/data/transitions.json` 的示意谱线
+- 查不到参考波长时只给出提示、不画假箭头；再次点击会替换当前跃迁，切换元素 / 电荷时自动取消
 
 ## 轨道形状
 
@@ -180,6 +217,60 @@
 现在的径向函数是**氢样**的（`Z = 1`、`a₀ = 1`），没有屏蔽效应和相对论修正，
 也没有自旋。所以准确的标题是「氢样轨道的概率密度」，不是「这个元素的电子云」。
 
+## 2D 玻尔视图
+
+按 `V` 键打开 / 关闭 `Atom (2D)` 窗口（默认位于右下角，可拖动）。视图全部由 ImGui 的 `ImDrawList` 直接绘制，
+不创建任何 3D 网格；切换 2D / 3D 不会重建 GPU 资源。窗口里的 `2D` / `3D` 单选按钮与 `V` 键等效。
+
+- 核：质子以六方密堆排列（最多画 40 个质子点）；更重的元素（Z > 40）退化为实心圆并在中心显示原子序数
+- 壳层：每个电子层画一个同心圆，层半径从「核外一点」到最外层等距分布（不是 n² 比例）；
+  最外层圆环与电子用暖黄色突出，内层用冷蓝色
+- 电子：每层按电子数在圆周上均匀撒点，相邻层错开起始角度；每层沿对角线在外侧标注该层电子数
+- 底部显示离子标签与电子数、`Z` / 质量数 `A`（p + n）、引擎算出的 `shells` 字符串与当前电荷；
+  `+` / `-` 会同步修改电荷，3D 原子模型与周期表详情立即跟着变
+- 正在演示电子跃迁时，吸收阶段目标层与跳过去的电子用光子颜色高亮，并在底部显示 `excited` / `falling`、亚层跃迁与波长
+- 与 `--dump-shells`、3D 原子模型读的是同一份 `ElectronConfigResult.shellElectrons`
+
+## 3D 原子模型
+
+按 `A` 键（或控制面板 `ATOM MODEL (3D)` 复选框）打开 / 关闭。默认关闭，启动时看到的是分子，不是原子模型。
+模型和离子晶体互斥（打开一个会自动关掉另一个），启用时分子自动隐藏；`V` 键可切换到 2D 玻尔视图。
+
+- 原子核：质子（红）与中子（灰）以确定的格点排列在核内，核半径随质量数 `A` 的立方根缩放并做了压缩
+  （显式示意，不做真实比例）
+- 电子壳层：半透明球壳（背面 / 正面两趟绘制，Fresnel 边缘），每层按电子数在球面上放电子 —— 内层冷蓝、最外层暖黄
+- `N` 键单独开关原子核、`E` 键单独开关电子壳层（两者不能同时关闭）
+- 电荷随周期表选择或 `+` / `-` 同步；层数与每层电子数始终与 2D 视图、`--dump-shells` 一致
+- 回落阶段，电子落回的那一层壳会用光子颜色短促闪光（`flash` 在 500 ms 内衰减）
+- 构建结果可用 `--dump-atom3d` 核对：核子数、每层半径 / 电子数、不透明与半透明批次的 draw call 数
+
+## 离子晶体
+
+按 `I` 键（或控制面板 `IONIC CRYSTAL` 复选框）打开 / 关闭，与 3D 原子模型互斥。
+晶体清单来自 `assets/data/crystals/index.json`，目前内置 **NaCl（岩盐结构，rock-salt）**：
+
+- 晶格常数 `a = 564 pm`，每个晶胞 4 个 Na⁺ 与 4 个 Cl⁻（共 8 个位点，沿棱方向错开半个晶胞）
+- 离子半径使用 Shannon 六配位值：Na⁺ 102 pm、Cl⁻ 181 pm，保持真实比例；
+  最近邻 Na⁺–Cl⁻ 距离 `a/2 = 282 pm`，配位数 6
+- 控制面板可调晶体、复制次数（1 → 1×1×1 共 8 个离子，2 → 2×2×2 共 64 个，3 → 3×3×3 共 216 个）与
+  离子半径缩放（0.35–1.10×；调小可看进晶格内部）
+- 所有离子球合在一个不透明批次里一次 draw call 画完；面板显示离子总数与最近邻距离 / 配位数
+- `--dump-crystal nacl` 打印同一份构建结果：晶格、位点、物种半径、最近邻壳层表与世界尺度
+
+## 电子跃迁
+
+在能级图里点击最高占据亚层上方的空轨道即可触发一次单电子激发演示。实现分两层：
+`app::ExcitationState` 只记录时间与跃迁参数，2D 玻尔视图、3D 原子模型与能级图读同一份状态。
+
+- 只允许单电子跃迁，源固定为 HOMO（最高占据亚层）；任何时刻最多一条跃迁，再点击会替换旧的
+- 时间线：吸收 500 ms（电子从 HOMO 跳到目标亚层）→ 回落 500 ms（落回 HOMO）→ 自动清空
+- 2D 玻尔视图中电子真的「跳层」并染成光子色；3D 原子模型中回落时被落回的壳层闪一下；
+  能级图里画向上虚线 / 向下实线箭头并显示光子色块、`eV`、波长与波段
+- 参考波长：类氢体系（净电子数 = 1：H、He⁺、Li²⁺）按 Rydberg 公式计算；其余查 `assets/data/transitions.json`
+  （7 条示意谱线：He、Li、O、Na、Mg、K、Ca；数值仅供演示，不是光谱数据库）
+- 可见光按波长映射到颜色（645–780 nm 为纯红，656 nm 的 H-alpha 是红色）；不可见光（<380 nm 或 >780 nm）用白色表示
+- 换元素或电荷后旧跃迁因不匹配自动失效；`--dump-transition` 可打印参考波长表
+
 ## 技术要点
 
 **几何与渲染**
@@ -188,6 +279,7 @@
 - 圆柱键默认沿 Y 轴生成，用缩放 → 旋转 → 平移的顺序摆放到两原子之间
 - 圆柱对准两原子用**点积求角度、叉积求旋转轴**
 - 同一份网格通过 Model 矩阵复用，渲染不同大小的原子与不同长度的键
+- 3D 原子模型与离子晶体把核子 / 电子 / 离子打包成球实例，每类场景一个不透明实例化批次提交
 
 **光照**
 
@@ -211,6 +303,7 @@
 - 透明度用 Fresnel 而不是常数：`alpha = base + pow(1 - |N·V|, 2.5) × 0.55`，边缘更实、中心更透
 - 背面要翻法线（`if (!gl_FrontFacing) N = -N;`），否则内壁发黑
 - p 的网格是两个 UV 球平移拼成，索引偏移必须在追加顶点**之前**算好（`base = vertices.size() / 6`）
+- 3D 原子模型的同心电子壳层复用同一个半透明着色器：alpha 0.04 + Fresnel rim 0.45，背面 / 正面两趟，避免多层叠加成一颗灰球
 
 **分子数据**
 
@@ -219,23 +312,37 @@
 - 无键表时按**共价半径**自动推断化学键
 - 加载后按包围盒中心自动居中，并按分子半径自动适配相机距离
 
-**元素数据（Atomotheca）**
+**元素数据与化学引擎（Atomotheca）**
 
-- 元素基础数据、电子排布、常见离子全部外置到 `assets/data/elements.json`，C++ 里不硬编码
-- 亚层用 `{n, l, e}` 三个整数表示，容量按 `2 × (2l + 1)` 校验
-- 两套排序：**书写顺序**（按 `n`、`l`，与课本一致）和**填充顺序**（Madelung 规则 `n+l`，体现 4s 在 3d 之前）
-- 阳离子按「**先失最外层**」逐个剥电子，所以 Fe²⁺ 是 `3d⁶`，不是 `3d⁴4s²`
-- **例外显式写进 JSON**：Cr 是 `3d⁵4s¹`、Cu 是 `3d¹⁰4s¹`，不符合 Madelung 规则。数据层不做「规则自动修正」——规则只用来算离子和排序，中性原子的排布以 JSON 为准
-- 加载时做三道校验：字段范围、电子总数 = 原子序数、离子推算自检
-- 周期表按 `(period, group)` 坐标定位，不依赖数组顺序，增删元素不会让其他格子移位
-- 族号表头与格子共用同一套 `SameLine` 坐标，用 `AddText` 居中而不是 `Text`，否则表头数字会和列错开
+- 元素静态数据、例外补丁与晶体 / 跃迁数据全部外置到 `assets/data/*.json`，C++ 里不硬编码大段化学数据；
+  `assets/data/elements.json`（schema v2）由 `.dev/build_elements.py` 生成，改数据应改脚本后重跑
+- schema v2 结构：`{ schemaVersion: 2, elements: [...], exceptions: { "Z": [{ n, l, electrons[, note] }] } }`；
+  每个元素含 `Z / symbol / name_en / name_cn / period / group / block / atomic_mass / neutron_count / cpk_color`、
+  可空的 `electronegativity / covalent_radius / vdw_radius`、`common_oxidation_states` 与 `common_ions`（`charge / radius_pm / name_zh`）
+- 118 个元素覆盖 1–7 周期；20 个元素有基态排布例外补丁（如 Cr `3d⁵4s¹`、Cu `3d¹⁰4s¹`，Lr 的补丁带 `note`）；
+  `period / group / block` 由 Z 推导，分类由 `ElementDatabase::categoryOf()` 推导；f 区两行目前用 `group = 3` 占位
+- 加载时逐字段校验，报错定位到字段 / 下标，异常数据直接拒绝；缺失值解析为 `std::optional`，`--dump` 显示 `-`
+- `AufbauOrder` 按 Madelung 规则（n+l 小者先，再按 n）生成 19 个亚层的填充序列并编号 `rank`，不依赖手写序列表
+- `ElectronConfigEngine::computeByZ(z)` 依次做三步：按 Aufbau 顺序填电子 → 用 `exceptions` 覆盖例外元素 →
+  把亚层电子按泡利原理与洪特规则展开为 `OrbitalState`；壳层电子数聚合进 `shellElectrons[n]`（下标即 n）
+- 离子排布按「**先失最外层**」从外向内逐个剥电子，所以 Fe²⁺ 是 `3d⁶`，不是 `3d⁴4s²`；
+  排布式字符串按 `n`、`l` 书写顺序拼接，填充顺序另由 `formatFillOrder` 生成，二者不同时 UI 额外显示 `fill order`
+- 跃迁参考在 `chemistry::transition`：类氢体系走 Rydberg 公式，其余查 `transitions.json`；
+  提供 `wavelengthToRgb`、`isVisibleWavelength` 与 `wavelengthBandName`（656 nm 映射为纯红）
+- 周期表按 `(period, group)` 坐标定位，不依赖数组顺序；族号表头与格子共用同一套 `SameLine` 坐标，用 `AddText` 居中而不是 `Text`
 - `cellExists()` 区分「位置本来不存在」（第 2、3 周期的 d 区）与「存在但没收录」，前者留白、后者画淡框
 - 格子用 `InvisibleButton` 占位 + `ImDrawList` 自绘：既能画两行文字，又靠 `PushID` 保证每格 ID 唯一
-- 能级图的**纵向位置由 Madelung 序列决定**（不是按 n 排序），所以 4s 自然落在 3d 下方
+- 能级图的**纵向位置由 `AufbauOrder` 的 `rank` 决定**（不是按 n 排序），所以 4s 自然落在 3d 下方；
+  空层分两类：紧邻 HOMO 的「下一个填充位」（`placeholder`）与高能端用于点击激发的 3 个虚拟空亚层（`virtualTarget`）
 - 洪特规则用两个整数表达：`paired = max(0, n-2l-1)`、`single = n - 2×paired`，不需要为每个轨道存占用表
 - 自旋箭头用 `AddLine` + `AddTriangleFilled` 画，不能用 `↑` 字符（ImGui 默认字体没有这个字形）
 - 能级行按「元素 + 电荷」缓存，只有切换元素或离子时才重建，避免每帧复制 vector
 - 能级图的整块画布只用一个 `InvisibleButton`，鼠标落在哪一行靠「y ÷ 行高」反算，不生成几十个控件 ID
+- 2D 玻尔视图与 3D 原子模型共用 `computeIonConfig()` / `shellElectrons`：2D 纯 `ImDrawList` 绘制，3D 模型由 `scene/atom_scene` 生成球实例，不碰 GL
+- 离子晶体由 `data/crystal` 建模（按周期边界统计最近邻壳层），`scene/ionic_scene` 生成球实例；
+  Na⁺ / Cl⁻ 半径取 `elements.json` 的 Shannon CN=6 值，所有离子一次 draw call
+- 电子跃迁状态在 `app/excitation`：单一状态机（Idle / Absorb / Emit），只存起止时间与跃迁参数，
+  2D / 3D / 能级图读同一份对象，换元素或电荷自动失效
 - 轨道网格的自检（`--dump-orbital`）验四件事：法线是否单位长度、顶点是否都落在解析曲面上、包围盒、三角形绕序
 - 绕序检查必须**先判退化**：UV 球两极整圈顶点重合，叉积恒为 0，直接判 `dot <= 0` 会把 96 / 192 个退化三角形误报成「绕序反了」
 - 电子云**不按密度调亮度**：点的数量密度已经正比于 `ρ`，再乘一次等于把密度平方，中心会糊成死白
@@ -252,12 +359,16 @@
 
 **架构**
 
-- 四层单向依赖：`main` → `{render, ui}` → `app` → `orbital`。`main.cpp` 只做窗口创建、
-  ImGui 初始化、每帧调度与清理，不放任何业务逻辑
-- 只有 `main.cpp`、`shader.h`、`render/renderer.cpp` 会 include `glad/glad.h`；
-  `ui/*` 只依赖 ImGui，`orbital/*` 只做数学与化学，谁都不碰 OpenGL
+- 分层单向依赖：`main` → `{render, ui}` → `app` → 数据与几何层（`chemistry/`、`data/`、`scene/`、`orbital/`）。
+  `main.cpp` 只做窗口创建、ImGui 初始化、每帧调度与清理；窗口 / ImGui 生命周期在 `app/window.*`，
+  GL 初始状态与整帧绘制编排在 `render/renderer.*`
+- 只有 `main.cpp`、`shader.h`、`render/renderer.cpp` 会 include `glad/glad.h`（main 仅在非 Emscripten 构建里）；
+  `chemistry/`、`data/`、`scene/`、`orbital/` 都不碰 OpenGL / ImGui，`chemistry/` 也不依赖 GLM；
+  JSON 解析只允许出现在 `chemistry/element_database.cpp`、`chemistry/transition.cpp`、`data/crystal_loader.cpp`（测试除外）
 - 全局状态集中在 `app/app_state.h`，用 C++17 `inline` 变量（链接后只有一份实例）。
   必须全局的原因：Web 版由 `emscripten_set_main_loop` 驱动，`main` 的栈帧会被回收
+- 「现在看哪个原子」只在 `app::AtomState` 一处（原子序数 + 电荷 + 2D/3D 视图模式），
+  周期表、能级图、2D / 3D 原子模型都跟随它；`g_elements` / `g_crystals` / `g_transitions` 是三个独立数据库
 
 **化学**
 
@@ -269,7 +380,10 @@
 - **MOL（V2000）**：3D 坐标 + 键表
 - **PDB**：`ATOM` / `HETATM` + `CONECT`（无 `CONECT` 时自动推断键）
 - MOL（V3000）暂不支持；SDF 只读取第一个分子
-- **元素数据（JSON）**：本项目自定义格式，见 `assets/data/elements.json`
+- **元素数据库（JSON）**：本项目自定义的 schema v2 格式，见 `assets/data/elements.json` 与 `docs/data-sources.md`
+  （由 `.dev/build_elements.py` 生成，覆盖 118 个元素与 20 个元素的例外补丁）
+- **晶体数据（JSON）**：`assets/data/crystals/index.json` 列出清单，单个晶体文件描述晶格常数与位点分数坐标（当前 `nacl.json`）
+- **跃迁参考（JSON）**：`assets/data/transitions.json`，登记示意谱线的 `(z, from, to, wavelengthNm, note)`；类氢体系不入表
 
 也可以从 [PubChem](https://pubchem.ncbi.nlm.nih.gov/) 下载任意分子的 3D MOL 文件，放进 `assets/` 后直接加载。
 
@@ -279,52 +393,77 @@
 molecule-viewer/
 ├── AGENTS.md              # 给 AI / 接手者的开发说明书（构建、验证、铁律、约定）
 ├── README.md
+├── LICENSE
 ├── CMakeLists.txt
 ├── cmake/
 │   └── toolchain-mingw64.cmake  # Linux 上交叉编译 Windows
-├── assets/                # 示例分子（.mol / .pdb）
+├── assets/                # 示例分子：methane / methanol / ethanol / water / benzene 的 .mol 与 .pdb
 │   └── data/
-│       └── elements.json  # 元素数据库（36 个元素，H–Kr）
-├── devlog/                # 每日开发日志与说明文档（day15 – day21）
+│       ├── elements.json     # schema v2：118 个元素 + 20 个元素的基态排布例外补丁
+│       ├── transitions.json  # 示意跃迁谱线（7 条）
+│       └── crystals/
+│           ├── index.json    # 晶体清单
+│           └── nacl.json     # NaCl 岩盐结构（晶格常数 + 位点分数坐标）
+├── docs/
+│   └── data-sources.md    # 元素数据字段来源、缺失值策略与 JSON 解析许可清单
+├── devlog/                # 开发计划与规则：milestone / generalplan / dailyplan / backlog
+├── tests/                 # CTest 数据层单测（check.h / test_element / test_chemistry / test_crystal）
 ├── external/
 │   ├── glad/              # 随仓库提供
 │   ├── json/              # nlohmann/json 单头文件，随仓库提供
-│   ├── glm/               # 随仓库提供（Web 构建兜底）
+│   ├── glm/               # 随仓库提供（系统未装 / Web 构建兜底）
 │   ├── imgui/             # 需自行 clone，已被 gitignore
 │   └── glfw/              # 交叉编译时才 clone，已被 gitignore
 └── src/
-    ├── main.cpp           # 窗口、ImGui 初始化、每帧调度、清理（不再放业务逻辑）
-    ├── app/               # 应用层：状态、相机、场景逻辑、输入、命令行（不碰 OpenGL）
-    │   ├── app_state.h    # 全局状态与常量（C++17 inline 变量，链接后只有一份）
+    ├── main.cpp           # 窗口与 ImGui 生命周期入口、每帧调度与清理
+    ├── app/               # 应用层：状态、相机、场景、输入、窗口、命令行（不碰 OpenGL）
+    │   ├── app_state.h    # 全局状态与常量（C++17 inline 变量）
+    │   ├── atom_state.h   # 「当前看哪个原子」唯一来源：原子序数 + 电荷 + 2D/3D 视图
     │   ├── camera.h       # 球坐标 → 视点 / view / projection
-    │   ├── scene.h/.cpp   # 分子加载、元素库、原子半径、键模型、邻居与键角
+    │   ├── scene.h/.cpp   # 分子加载、三个数据库加载、原子半径、键模型、邻居与键角
     │   ├── input.h/.cpp   # 鼠标 / 滚轮 / 键盘 / 拖拽回调 + 拾取
-    │   └── cli.h/.cpp     # 命令行解析 + 五个 --dump
-    ├── render/            # 渲染层：唯一调用 OpenGL 的地方
-    │   └── renderer.h/.cpp# 着色器、网格上传、三阶段绘制、资源释放
-    ├── picking.h          # 射线拾取
-    ├── path_utils.h       # 跨平台资源路径解析
-    ├── file_dialog.h      # 系统文件对话框（Win32 / zenity / osascript）
-    ├── molfile.h          # .mol / .pdb 解析
-    ├── molecule.h         # 分子数据结构与 CPK 配色
-    ├── sphere.h           # 球体网格生成
-    ├── cylinder.h         # 圆柱网格生成
-    ├── shader.h           # 着色器封装
-    ├── orbital/
-    │   ├── element.h      # 元素 / 亚层 / 离子 / 数据库 声明
-    │   ├── element.cpp    # JSON 解析、校验、电子排布、离子推算
-    │   ├── shape.h        # s / p / d 角向形状（9 个）、颜色、几何自检声明
-    │   ├── shape.cpp      # 球拼（s/p）+ 球谐变形（d）、绕序与体积自检、ASCII 剖面
-    │   ├── cloud.h        # 电子云采样接口（量子数、点、统计量）
-    │   └── cloud.cpp      # 径向函数 R_nl、实球谐、CDF 反演、球面拒绝、ASCII 剖面
-    ├── ui/
-    │   ├── control_panel.h/.cpp   # 主控制面板（显示 / 光照 / 背景 / 图例）+ 3D 原子标签
-    │   ├── periodic_table.h/.cpp  # 元素周期表面板（网格、详情、离子切换）
-    │   ├── energy_diagram.h/.cpp  # 能级图（能量顺序、洪特规则、自旋箭头）
-    │   ├── orbital_panel.h/.cpp   # 轨道形状控制项（形状、不透明度、隐藏分子）
-    │   └── cloud_panel.h/.cpp     # 电子云控制项（n、角向、点数、点径、不透明度）
-    └── shaders/           # GLSL 源码（sphere / cylinder / orbital / cloud）
+    │   ├── window.h/.cpp  # GLFW 窗口与 ImGui 生命周期
+    │   ├── excitation.h/.cpp  # 单电子跃迁状态机（吸收 / 回落各 500 ms）
+    │   ├── ionic_state.h  # 离子晶体视图状态
+    │   ├── view_mode.h    # 2D / 3D 原子视图模式
+    │   └── cli.h/.cpp     # 命令行解析与全部 --dump* 输出
+    ├── chemistry/         # 纯化学规则层（不碰 GL / ImGui / GLM）
+    │   ├── element_database.h/.cpp  # schema v2 JSON 加载、校验、元素查询与分类推导
+    │   ├── aufbau_order.h/.cpp      # Madelung 填充序列、rank、亚层解析与命名
+    │   ├── electron_config.h/.cpp   # 填充、例外补丁、泡利 / 洪特展开、壳层聚合、离子排布
+    │   ├── transition.h/.cpp        # 类氢 Rydberg、跃迁查表、波长 → 颜色 / 波段
+    │   └── orbital_state.h          # 单轨道占据状态 POD
+    ├── data/              # 数据模型与加载（不碰 GL）
+    │   ├── crystal.h/.cpp           # 晶体模型、周期边界最近邻壳层统计
+    │   ├── crystal_loader.h/.cpp    # 晶体 JSON 清单与文件加载、校验
+    │   └── nucleus_layout.h/.cpp    # 质子 / 中子格点布置
+    ├── scene/             # 数据 → 球实例（不碰 GL）
+    │   ├── atom_scene.h/.cpp        # 3D 原子模型（核 + 电子壳层 + 电子）构建与文本报告
+    │   ├── ionic_scene.h/.cpp       # 离子晶体实例构建与文本报告
+    │   ├── ion_species.h/.cpp       # 离子物种（标签 / 半径 / 颜色）
+    │   └── sphere_instance.h        # 球实例结构（核子 / 电子 / 离子共用）
+    ├── orbital/           # 纯数学 / 几何
+    │   ├── shape.h/.cpp             # s / p / d 角向形状（9 个）、颜色、几何自检
+    │   └── cloud.h/.cpp             # 氢样径向函数、实球谐、CDF 反演、球面拒绝、自检
+    ├── ui/                # ImGui 面板（不直接调用 OpenGL）
+    │   ├── control_panel.h/.cpp     # 主控制面板（显示 / 原子模型 / 晶体 / 光照 / 图例 / 快捷键）+ 3D 标签
+    │   ├── periodic_table.h/.cpp    # 周期表（18 族 × 7 周期网格、详情、离子切换）
+    │   ├── energy_diagram.h/.cpp    # 能级图（能量顺序、洪特规则、自旋箭头、电子跃迁）
+    │   ├── atom_view_2d.h/.cpp      # 2D 玻尔视图（ImDrawList）
+    │   ├── orbital_panel.h/.cpp     # 轨道形状控制项
+    │   └── cloud_panel.h/.cpp       # 电子云控制项
+    ├── render/            # 渲染层：唯一成规模调用 OpenGL 的地方
+    │   └── renderer.h/.cpp          # 着色器、网格上传、三阶段绘制、实例批次、资源释放
+    ├── shaders/           # GLSL（sphere / cylinder / orbital / cloud / atom / rect / cube / triangle）
+    ├── shader.h           # 着色器封装（碰 GL）
+    ├── sphere.h / cylinder.h  # 球体 / 圆柱网格生成
+    ├── molecule.h / molfile.h # 分子数据结构、CPK 配色、.mol / .pdb 解析
+    ├── picking.h              # 射线拾取
+    ├── path_utils.h           # 跨平台资源路径解析
+    └── file_dialog.h          # 系统文件对话框（Win32 / zenity / osascript）
 ```
+
+> 旧 `orbital/element.*` 已删除，电子排布与离子推算统一在 `chemistry/`；`--dump*` 的文本验证不依赖 GL / 窗口。
 
 
 ## 环境要求
@@ -441,36 +580,59 @@ cd build && ./molecule_viewer    # 在 build 目录
 
 > 如果要把可执行文件单独拷走，记得同时拷贝 `assets/` 和 `src/shaders/`，或者用 `cmake --install build --prefix <目录>` 一起安装。
 
+### 数据层测试
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+期望 3/3 通过：`element_data`（元素数据与引擎）、`crystal_data`、`chemistry_data`。测试只链
+`chemistry/*.cpp`、`data/crystal*.cpp` 与 nlohmann/json，不链 glad / GLFW / ImGui，无窗口、无显卡也能跑。
+命令行 `--dump*`（见下）同样不打开窗口、不依赖 GL 上下文。
+
 ## 命令行
 
 ```bash
-./build/molecule_viewer                      # 默认加载甲烷
-./build/molecule_viewer assets/benzene.mol   # 指定分子
-./build/molecule_viewer --help               # 查看帮助
-./build/molecule_viewer --version            # 查看版本
-./build/molecule_viewer --dump O             # 打印氧的电子排布与常见离子
-./build/molecule_viewer --dump Fe            # 打印铁（含 Fe2+ / Fe3+）
-./build/molecule_viewer --dump-table         # 用 ASCII 打印周期表，核对 18 族的排布
-./build/molecule_viewer --dump-levels Fe     # 用 ASCII 打印能级图，核对 4s 在 3d 下方
-./build/molecule_viewer --dump-orbital pz    # 打印轨道网格自检与 ASCII 剖面
-./build/molecule_viewer --dump-orbital dz2   # d 轨道；省略形状名则九个全打
-./build/molecule_viewer --dump-cloud          # 电子云采样自检：默认 8 个轨道的摘要表
-./build/molecule_viewer --dump-cloud 3dz2     # 单个轨道：统计 + 一维径向剖面 + 二维 ASCII 剖面
+./build/molecule_viewer                         # 默认加载甲烷
+./build/molecule_viewer assets/benzene.mol      # 指定分子
+./build/molecule_viewer --help                  # 查看帮助
+./build/molecule_viewer --version               # 查看版本
+./build/molecule_viewer --dump O                # 打印氧的完整元素报告
+./build/molecule_viewer --dump Fe               # 打印铁（含 Fe2+ / Fe3+）
+./build/molecule_viewer --dump-table            # 用 ASCII 打印周期表（18 族 × 7 周期）
+./build/molecule_viewer --dump-levels Fe        # 用 ASCII 打印能级图，核对 4s 在 3d 下方
+./build/molecule_viewer --dump-shells Fe 2      # 核与壳层分布（Fe2+）
+./build/molecule_viewer --dump-atom3d Fe        # 3D 原子模型构建结果
+./build/molecule_viewer --dump-crystal nacl     # 离子晶体构建结果
+./build/molecule_viewer --dump-transition Na    # 跃迁参考波长
+./build/molecule_viewer --dump-orbital pz       # 打印轨道网格自检与 ASCII 剖面
+./build/molecule_viewer --dump-orbital dz2      # d 轨道；省略形状名则九个全打
+./build/molecule_viewer --dump-cloud            # 电子云采样自检：默认 8 个轨道的摘要表
+./build/molecule_viewer --dump-cloud 3dz2       # 单个轨道：统计 + 一维径向剖面 + 二维 ASCII 剖面
 ```
 
-`--dump` 是纯数据层验证，不打开窗口，可以在没有显卡的环境（CI）里跑：
+`--dump*` 是纯数据层验证，不打开窗口、不需要 GL 上下文，可以在没有显卡的环境（CI）里跑。
+
+`--dump` 打印完整元素报告（静态字段 + 引擎算出的排布 / 壳层 + 常见离子）：
 
 ```
 $ ./build/molecule_viewer --dump Fe
-元素数据库: 36 个元素  |  示例 O: 1s2 2s2 2p4
-Iron (Fe)  铁
+element database: 118 elements  |  example O: 1s2 2s2 2p4
+Iron (Fe)
   atomic number : 26
+  neutron count : 30   (most common isotope, mass number A = 56)
   atomic mass   : 55.845
   period / group: 4 / 8
   category      : transition-metal
+  block         : d
+  electronegativity : 1.83
+  covalent radius   : 1.32 A
+  vdw radius        : 2.04 A
+  oxidation states  : 2,3
   electrons     : 26
   config        : 1s2 2s2 2p6 3s2 3p6 3d6 4s2
-  energy order  : 1s2 2s2 2p6 3s2 3p6 4s2 3d6   (填充次序，4s 在 3d 之前)
+  shells        : 2 8 14 2
+  energy order  : 1s2 2s2 2p6 3s2 3p6 4s2 3d6   (fill order, 4s before 3d)
   subshells     :
     1s  2/2  [==]
     2s  2/2  [==]
@@ -480,35 +642,49 @@ Iron (Fe)  铁
     3d  6/10  [======....]
     4s  2/2  [==]
   common ions   :
-    Fe2+  charge=+2  electrons=24  1s2 2s2 2p6 3s2 3p6 3d6
-    Fe3+  charge=+3  electrons=23  1s2 2s2 2p6 3s2 3p6 3d5
+    Fe2+ 78 pm    electrons=24  1s2 2s2 2p6 3s2 3p6 3d6  shells=2 8 14
+    Fe3+ 64.5 pm  electrons=23  1s2 2s2 2p6 3s2 3p6 3d5  shells=2 8 13
 ```
 
 > 元素符号大小写写错（`--dump fe`）会自动修正；数据库里没有的元素会列出所有可用符号。
+> 缺失值为 `null` 的字段显示 `-`；He、C、Ne、Ar、Kr 以及 37–118 号元素没有登记常见离子，`common ions` 行为空。
 
 `--dump-table` 用 ASCII 打印整张周期表，用来核对「按周期/族定位」的排布：
 
 ```
 $ ./build/molecule_viewer --dump-table
+element database: 118 elements  |  example O: 1s2 2s2 2p4
+
      1   2   3   4   5   6   7   8   9   10  11  12  13  14  15  16  17  18
 1    H                                                                   He
 2    Li  Be                                          B   C   N   O   F   Ne
 3    Na  Mg                                          Al  Si  P   S   Cl  Ar
 4    K   Ca  Sc  Ti  V   Cr  Mn  Fe  Co  Ni  Cu  Zn  Ga  Ge  As  Se  Br  Kr
+5    Rb  Sr  Y   Zr  Nb  Mo  Tc  Ru  Rh  Pd  Ag  Cd  In  Sn  Sb  Te  I   Xe
+6    Cs  Ba  La  Hf  Ta  W   Re  Os  Ir  Pt  Au  Hg  Tl  Pb  Bi  Po  At  Rn
+7    Fr  Ra  Ac  Rf  Db  Sg  Bh  Hs  Mt  Ds  Rg  Cn  Nh  Fl  Mc  Lv  Ts  Og
 
-图例: 符号=已收录   . =真实存在但未收录   空白=该位置没有元素
+legend: symbol=in database   . =exists but not in database   blank=no element there
 ```
 
-前四周期 36 个元素全部收录，所以第 4 周期 18 格是满的。第 2、3 周期中间的空白不是缺数据——那一层没有 d 轨道，3–12 族本就不存在。
+118 个元素全部收录，第 4–7 周期 18 格全满。第 2、3 周期中间的空白不是缺数据——那一层没有 d 轨道，3–12 族本就不存在。
+镧系 / 锕系（f 区）在数据里用 `group = 3` 占位，所以第 6 / 7 周期第 3 格目前只显示首元素 `La` / `Ac`；
+完整 118 格及镧系 / 锕系两行布局尚待后续周期表更新。
 
 `--dump-levels` 用 ASCII 打印能级图，用来核对「谁在谁上面」：
 
+以下只截取 Fe 中性原子部分（命令随后还会依次打印 Fe2+ 等常见离子）：
+
 ```
 $ ./build/molecule_viewer --dump-levels Fe
+element database: 118 elements  |  example O: 1s2 2s2 2p4
 Fe  Iron   Z=26
 
   energy ^
          |
+  4d     [  ][  ][  ][  ][  ]  0/10   (excitation target)
+  5s     [  ]                  0/2   (excitation target)
+  4p     [  ][  ][  ]          0/6   (excitation target)
   3d     [^v][^ ][^ ][^ ][^ ]  6/10
   4s     [^v]                  2/2
   3p     [^v][^v][^v]          6/6
@@ -517,9 +693,61 @@ Fe  Iron   Z=26
   2s     [^v]                  2/2
   1s     [^v]                  2/2
          |
+
+legend: [^v]=electron pair   [^ ]=single electron   [  ]=empty orbital   ^=spin up   v=spin down
+click a target row above the highest occupied subshell to excite one electron (UI);
+wavelengths: Rydberg for H / He+ / Li2+, transitions.json for everything else.
 ```
 
-文本从上到下是能量由高到低，所以 **4s 出现在 3d 之后**。`^` 是自旋向上、`v` 是自旋向下。这个命令会把中性原子和该元素所有常见离子都打一遍。
+文本从上到下是能量由高到低，所以 **4s 出现在 3d 之后**。`[^v]` 是电子对、`[^ ]` 是单电子、`[  ]` 是空轨道；
+`(excitation target)` 是最高占据亚层上方按 Madelung 顺序补出的可点击激发目标，`(next to fill)` 是下一个待填位置。
+这个命令会把中性原子和该元素所有常见离子都打一遍。
+
+`--dump-shells <symbol> [charge]` 打印原子核与电子壳层分布，是 2D 玻尔视图与 3D 壳层的同一份文本核对：
+
+```
+$ ./build/molecule_viewer --dump-shells Fe 2
+element database: 118 elements  |  example O: 1s2 2s2 2p4
+Fe2+  (Iron)
+  nucleus       : 26 p + 30 n   (A = 56)
+  electrons     : 24   charge +2
+  shells        : 3   [2 8 14]
+    n=1  2e  oo
+    n=2  8e  oooooooo
+    n=3  14e oooooooooooooo
+  config        : 1s2 2s2 2p6 3s2 3p6 3d6
+```
+
+`--dump-atom3d <symbol> [charge]` 打印 3D 原子模型（核 + 电子壳层）的构建结果：核子数、每层半径 / 电子数与
+不透明 / 半透明批次的 draw call 数；每层电子数必须与 `--dump-shells` 逐字一致。
+
+`--dump-crystal <name> [repeat]` 打印离子晶体构建结果（晶格常数、位点数、各离子半径与数量、最近邻距离 / 配位数、
+周期边界下的近邻壳层表与 draw call 数；`repeat` 取 1–3，省略时用晶体文件里的默认值）：
+
+```
+$ ./build/molecule_viewer --dump-crystal nacl
+element database: 118 elements  |  example O: 1s2 2s2 2p4
+nacl  rock-salt   repeat 1 -> 1 cell(s), 8 ions
+  lattice     : a 564.000  b 564.000  c 564.000 pm   (orthogonal)
+  sites       : 8 per cell -> 8 spheres -> 1 draw call
+  species     :   Na+ r 102.000 pm x4   Cl- r 181.000 pm x4
+  nearest     : Na+ - Cl-  282.000 pm x6   (periodic boundary)
+  shells      :   282.000 x6 Cl-   398.808 x12 Na+   488.438 x8 Cl-
+  world       : scale 0.002047 world/pm   (1 world = 488.438 pm)
+  bounding    : 1.371 world   (target 1.000, radius scale 1.000)
+```
+
+`--dump-transition <symbol> [charge] [from to]` 打印该离子的跃迁参考波长（默认从最高占据亚层到上方前 3 个空亚层；
+给出 `[from to]` 时只查这一对）：类氢体系用 Rydberg 公式，其余查 `transitions.json` 的示意谱线，查不到会明确写出：
+
+```
+$ ./build/molecule_viewer --dump-transition Na
+element database: 118 elements  |  example O: 1s2 2s2 2p4
+Na  (Sodium)   reference wavelengths from transitions.json
+  3s -> 3p   589.3 nm   2.104 eV   yellow   visible
+  3s -> 4s   (no reference wavelength)   not in transitions.json
+  3s -> 3d   (no reference wavelength)   not in transitions.json
+```
 
 `--dump-cloud` 检查采样对不对，四类互相独立的量：`⟨r⟩` 与 `⟨r²⟩` 对闭式解、`⟨cos²θ⟩` 对球面数值积分、径向节面位置对 `n − l − 1`、径向 CDF 的 Kolmogorov–Smirnov 偏差对 `1.36/√N`。写法是「主量子数 + 形状」（`1s` / `2pz` / `3dz2` / `4dxy`），省略则打一张默认轨道的摘要表。
 
@@ -560,35 +788,32 @@ p_z   axis z   lobes 2
 
 ## 开发日志
 
-`devlog/` 下每天一个 `dayNN-主题/` 子目录，里面是当天的「使用说明」+「实现原理」两份文档，
-索引见 [devlog/README.md](devlog/README.md)。它回答「那天为什么这么改」，`git log` 回答「改了哪些行」。
+开发资料分两处存放：
 
-| 天 | 主题 | 目录 |
-|---|---|---|
-| 15 | 元素数据库（Atomotheca 模块第 1 天） | [day15-元素数据库](devlog/day15-元素数据库/) |
-| 16 | 元素周期表面板（模块第 2 天） | [day16-元素周期表](devlog/day16-元素周期表/) |
-| 17 | 2D 能级图（模块第 3 天） | [day17-能级图](devlog/day17-能级图/) |
-| 18 | 3D s / p 轨道形状（模块第 4 天） | [day18-轨道形状](devlog/day18-轨道形状/) |
-| 19 | 3D d 轨道（模块第 5 天） | [day19-d轨道](devlog/day19-d轨道/) |
-| 20 | 电子云点云（模块第 6 天） | [day20-电子云](devlog/day20-电子云/) |
-| 21 | 架构拆分（模块第 7 天） | [day21-架构拆分](devlog/day21-架构拆分/) |
+- **main 分支的 `devlog/`**：计划与规则文档 ——
+  [milestone.md](devlog/milestone.md)（阶段 / 版本 / 进度）、[generalplan.md](devlog/generalplan.md)（架构约定、接口契约、schema）、
+  [dailyplan.md](devlog/dailyplan.md)（D28–D49 每日计划）、[backlog.md](devlog/backlog.md)（顺延项）。
+- **[devlog 分支](https://github.com/smallinkfish1/Atomotheca/tree/devlog)**：每天的实现原理、界面截图与发布说明，
+  目录约定为 `principles/dayNN-主题.md`、`screenshots/dayNN-描述.png`、`releasenotes/dayNN-主题.md`；
+  阶段总览见 `principles/day22-27-阶段A总览.md` 与 `principles/day28-33-化学引擎.md`，索引见该分支 `README.md`。
+  已归档 Day 15–Day 33（元素数据库 → 周期表 → 能级图 → 轨道 / 电子云 → 原子 / 晶体 / 跃迁 → 化学引擎与 118 元素）。
 
-每天文档的最后一节固定是「今日功能的变化与修改」，每个 `dayNN-*` 目录下另有一份
-`releasenote.md`——它就是那个版本的发布说明。
+`git log` 回答「改了哪些行」，devlog 分支回答「那天为什么这么改、怎么验证」。
 
 ## 版本与发布
 
-- 当前版本 `0.3.1`，唯一来源是 `CMakeLists.txt` 的 `project(VERSION x.y.z)`，
-  `molecule_viewer --version` 打印的就是它；**tag 名必须与它一致**。
-- 发布由 CI 完成：push `v*` tag 会三平台编译并自动创建 Release
-  （Linux x86_64 tar.gz、Windows MSVC zip、Windows MinGW zip），
-  见 [Releases](../../releases) 与 [.github/workflows/build.yml](.github/workflows/build.yml)。
-- 版本号有固定数法：第一位 `0.x` 不动，**第二位 = 开发计划的阶段（板块）**，
-  第三位 = 该阶段第几次发布（只增不减、不复用）。发版时机灵活，但阶段边界不变 ——
-  规则见 [devlog/plan2.md](devlog/plan2.md) §14.0。
-- Release 正文自动取自 `devlog/dayNN-*/releasenote.md`：CI 取版本号相同的所有文件
-  按天拼接，找不到才退回 GitHub 自动生成的 commit 清单。
-- push 到 `main` 只编译验证、不发版。
+- 当前版本 `0.4.0`（阶段 B「化学规则引擎与 118 元素」收口），唯一来源是 `CMakeLists.txt` 的
+  `project(VERSION x.y.z)`，`molecule_viewer --version` 打印的就是它；**tag 名必须与它一致**。
+- 发布由 CI 完成：push `v*` tag 会在 **Linux x86_64 + Windows MSVC** 两平台编译并自动创建 Release
+  （Linux `.tar.gz`、Windows `.zip`），见 [Releases](../../releases) 与
+  [.github/workflows/build.yml](.github/workflows/build.yml)。本地 MinGW 交叉编译仍可用，但不在 CI 发布包里。
+- 版本号规则：第一位 `0.x` 不动，**第二位 = 开发计划的阶段**（A `0.3` / B `0.4` / C `0.5` / D `0.6` / E `0.7`），
+  第三位 = 该阶段第几次发布（只增不减、不复用）；`1.0.0` 留给最终收口。
+  阶段规划见 [devlog/milestone.md](devlog/milestone.md)，完整规则见 [devlog/generalplan.md](devlog/generalplan.md)。
+- Release 正文自动取自 **devlog 分支** `releasenotes/dayNN-主题.md` 中 `version` 与 tag 相同的文件，
+  按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成）；找不到才退回 GitHub 自动生成的 commit 清单。
+  打 tag 前需先把 devlog 分支 push 到 origin。
+- push 到 `main` 只编译验证、不发版；WebAssembly 实验构建走独立的 `web.yml`（当前冻结，不进入日常 Release）。
 
 ## 许可证
 

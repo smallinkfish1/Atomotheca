@@ -15,10 +15,11 @@
 ├── README.md                      ← 本文，索引与约定
 ├── principles/                    实现原理（面向零基础）
 │   ├── day15-元素数据库.md
-│   ├── …（day15 – day37，每天一份）
+│   ├── …（day15 – day38，每天一份）
 │   ├── day22-27-阶段A总览.md      阶段总览 / 验收记录
 │   ├── day27-wasm编译实现原理.md  D27 补记：WebAssembly 构建原理
-│   └── day28-33-化学引擎.md       阶段 B 总览 / 验收记录
+│   ├── day28-33-化学引擎.md       阶段 B 总览 / 验收记录
+│   └── day34-38-周期表补全.md     阶段 C 总览 / 验收记录
 ├── screenshots/                   界面截图，按 dayNN-描述 命名
 │   └── day24-负向验证-壳层写深度.png
 └── releasenotes/                  发布说明（CI 直接读它当 Release 正文）
@@ -69,12 +70,13 @@
 | 31 | 化学规则引擎第 4 天：轨道展开（泡利 + 洪特）与 ASCII 排布式 | [principles/day31-轨道展开与排布式.md](principles/day31-轨道展开与排布式.md) | — | [releasenotes/day31-轨道展开与排布式.md](releasenotes/day31-轨道展开与排布式.md)（`version: 0.4.0`） |
 | 32 | 化学规则引擎第 5 天：完整 118 个元素数据与 20 条例外 | [principles/day32-118元素数据.md](principles/day32-118元素数据.md) | — | [releasenotes/day32-118元素数据.md](releasenotes/day32-118元素数据.md)（`version: 0.4.0`） |
 | 33 | 旧模块切换与阶段 B 收口：全调用点迁移到 `chemistry/`、删除旧模块与过渡命令、`elements.json` 转正、发版 `0.4.0` | [principles/day33-旧模块切换与阶段B收口.md](principles/day33-旧模块切换与阶段B收口.md) | — | [releasenotes/day33-旧模块切换与阶段B收口.md](releasenotes/day33-旧模块切换与阶段B收口.md)（`version: 0.4.0`，与 D28–D32 拼成一次 Release） |
-| 34 | 118 格周期表布局：主表 18×7 + 镧系 / 锕系两行、分类色、自适应格子宽、占位格 | [principles/day34-118格周期表布局.md](principles/day34-118格周期表布局.md) | — | [releasenotes/day34-118格周期表布局.md](releasenotes/day34-118格周期表布局.md)（`version: pending`） |
-| 35 | 元素详情面板：完整静态属性（英文名 / 电负性 / 共价与范德华半径 / 氧化态，空值 `-`）、氧化态按钮、离子半径与 invalid 提示 | [principles/day35-元素详情面板.md](principles/day35-元素详情面板.md) | — | [releasenotes/day35-元素详情面板.md](releasenotes/day35-元素详情面板.md)（`version: pending`） |
-| 36 | 离子的电子排布：`compute(..., charge)` 并入引擎（阳离子先失最外层 / 阴离子 Aufbau 续填、`\|charge\| > 8` invalid）、删除 D33 过渡适配、invalid 电荷界面 / CLI 行为 | [principles/day36-离子的电子排布.md](principles/day36-离子的电子排布.md) | — | [releasenotes/day36-离子的电子排布.md](releasenotes/day36-离子的电子排布.md)（`version: pending`） |
-| 37 | 配置缓存与性能：`ElectronConfigEngine` 119 格固定数组缓存中性排布、`getCachedByZ` 指针稳定、`g_configEngine` 共享、`--dump-cache-stats` | [principles/day37-配置缓存与性能.md](principles/day37-配置缓存与性能.md) | — | [releasenotes/day37-配置缓存与性能.md](releasenotes/day37-配置缓存与性能.md)（`version: pending`） |
+| 34 | 118 格周期表布局：主表 18×7 + 镧系 / 锕系两行、分类色、自适应格子宽、占位格 | [principles/day34-118格周期表布局.md](principles/day34-118格周期表布局.md) | — | [releasenotes/day34-118格周期表布局.md](releasenotes/day34-118格周期表布局.md)（`version: 0.5.0`） |
+| 35 | 元素详情面板：完整静态属性（英文名 / 电负性 / 共价与范德华半径 / 氧化态，空值 `-`）、氧化态按钮、离子半径与 invalid 提示 | [principles/day35-元素详情面板.md](principles/day35-元素详情面板.md) | — | [releasenotes/day35-元素详情面板.md](releasenotes/day35-元素详情面板.md)（`version: 0.5.0`） |
+| 36 | 离子的电子排布：`compute(..., charge)` 并入引擎（阳离子先失最外层 / 阴离子 Aufbau 续填、`\|charge\| > 8` invalid）、删除 D33 过渡适配、invalid 电荷界面 / CLI 行为 | [principles/day36-离子的电子排布.md](principles/day36-离子的电子排布.md) | — | [releasenotes/day36-离子的电子排布.md](releasenotes/day36-离子的电子排布.md)（`version: 0.5.0`） |
+| 37 | 配置缓存与性能：`ElectronConfigEngine` 119 格固定数组缓存中性排布、`getCachedByZ` 指针稳定、`g_configEngine` 共享、`--dump-cache-stats` | [principles/day37-配置缓存与性能.md](principles/day37-配置缓存与性能.md) | — | [releasenotes/day37-配置缓存与性能.md](releasenotes/day37-配置缓存与性能.md)（`version: 0.5.0`） |
+| 38 | 阶段 C 收口：`0.5.0`、`docs/data-sources.md` 展示层约定、四面板回归、阶段总览、五篇发布说明回填 `0.5.0` | [principles/day38-阶段C收口.md](principles/day38-阶段C收口.md) | — | [releasenotes/day38-阶段C收口.md](releasenotes/day38-阶段C收口.md)（`version: 0.5.0`） |
 
-阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（阶段 A）、[principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md)（阶段 B）；均含目标 / 每天验收记录 / 已知限制。
+阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（阶段 A）、[principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md)（阶段 B）、[principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md)（阶段 C）；均含目标 / 每天验收记录 / 已知限制。
 
 ## 阶段总览
 
@@ -82,7 +84,7 @@
 |---|---|---|---|
 | A | D22–D27 | [principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md) | 元素数据补全 → 2D 玻尔视图 → 3D 原子核与壳层 → 离子晶体 → 电子跃迁 → 收口与 CTest；`v0.3.1`（D24 提前）、`v0.3.2`（D27 收口） |
 | B | D28–D33 | [principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md) | 化学规则引擎与 118 元素数据 → 全调用点切换与收口；`v0.4.0`（D33 收口，已打 tag `9e6a25f`） |
-| C | D34–D38 | 逐日 `principles/day34-*.md` ~ `day38-*.md`（收口时补阶段总览） | 118 格周期表 → 元素详情 → 离子排布并入引擎 → 配置缓存 → 收口；`v0.5.0`（进行中，D34–D37 完成） |
+| C | D34–D38 | [principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md) | 118 格周期表 → 元素详情 → 离子排布并入引擎 → 配置缓存 → 收口；`v0.5.0`（已收口，待用户打 tag） |
 | D（计划） | D39–D42 | `principles/day39-*.md`、`releasenotes/day39-*.md` | 能级图与轨道面板接入新引擎；收口 `v0.6.0` |
 | E（计划） | D43–D49 | `principles/day43-*.md`、`releasenotes/day43-*.md` | UI 重做（App Shell / 检查器 / 浮层 / 响应式）；收口 `v0.7.0` |
 | 顺延 | D50+ | 待排期 | Web / WebAssembly、晶体与晶胞迭代、分子编辑器、`1.0.0`（见 [backlog.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/backlog.md)） |
@@ -165,8 +167,8 @@ title: 第 18 天 · 3D s / p 轨道形状   ← 在 Release 里作为这一段�
 | `v0.3.0` | Day 21 收尾后（`3e652e4`，**已发**） | 架构拆分：四层目录、`main.cpp` 2200→368 行、行为不变 |
 | `v0.3.1` | Day 24 收尾后（2026-12-13，**已发**） | 原子视觉补完：元素数据补全（D22）、`AtomState` + 2D 玻尔视图（D23）、3D 核与电子壳层（D24）——三天合成一篇 Release |
 | `v0.3.2` | Day 27 收尾后（**已发**） | 阶段 A 收口：离子化合物、电子跃迁、原子场景抽离 + CTest |
-| `v0.4.0` | Day 33 收尾后（待用户打 tag） | 阶段 B 化学规则引擎：v2 数据、Aufbau/ElectronConfig、118 元素、旧模块切换 |
-| `v0.5.0` | Day 38 收尾后（计划） | 阶段 C 周期表补全：118 格 + 镧系/锕系、元素详情、离子排布、缓存 |
+| `v0.4.0` | Day 33 收尾后（已发，`9e6a25f`） | 阶段 B 化学规则引擎：v2 数据、Aufbau/ElectronConfig、118 元素、旧模块切换 |
+| `v0.5.0` | Day 38 收尾后（待用户打 tag） | 阶段 C 周期表补全：118 格 + 镧系/锕系、元素详情、离子排布、缓存 |
 | `v0.6.0` | Day 42 收尾后（计划） | 阶段 D 能级图与轨道面板接入新引擎（全部元素、能级交错、滚动） |
 | `v0.7.0` | Day 49 收尾后（计划） | 阶段 E UI 重做：App Shell、检查器、周期表/能级图浮层、响应式与 HiDPI |
 | `web-v1.1.0` | 顺延（D50+，待排期） | **Web / WebAssembly 网页版**（独立 workflow，不进桌面发布线）：等 UI 重做完成后再启动 |

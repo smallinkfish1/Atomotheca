@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.5.0
 day: 37
 title: 第 37 天 · 配置缓存与性能
 ---

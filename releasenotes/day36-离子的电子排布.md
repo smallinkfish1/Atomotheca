@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.5.0
 day: 36
 title: 第 36 天 · 离子的电子排布
 ---

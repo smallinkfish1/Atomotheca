@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.5.0
 day: 35
 title: 第 35 天 · 元素详情面板
 ---

@@ -39,11 +39,11 @@ Web、晶体迭代、分子编辑器顺延到 D50+ 重新排期。
 
 ---
 
-## 2. 当前基线（第 37 天阶段 C 进行中，2026-12-20 实测）
+## 2. 当前基线（第 38 天阶段 C 已完成，2026-12-20 实测）
 
 | 项 | 现状 |
 |---|---|
-| Git | `main` 最新为 D37 提交；tag 已发 **`v0.3.2`** 与 **`v0.4.0`**（`9e6a25f`）；`CMakeLists.txt` `project(VERSION 0.4.0)` |
+| Git | `main` 最新为 D38 收口提交；tag 已发 **`v0.3.2`** 与 **`v0.4.0`**（`9e6a25f`）；`CMakeLists.txt` `project(VERSION 0.5.0)`；**`v0.5.0` 待用户打 tag** |
 | 元素数据 | `assets/data/elements.json`：**schema v2，118 个元素 + 20 条例外补丁**（`exceptions`）；过渡文件 `elements.v2.json` 已删除 |
 | 化学引擎 | `src/chemistry/`：`orbital_state.h`（19 行）、`element_database.{h,cpp}`（120 / 713 行）、`aufbau_order.{h,cpp}`（43 / 148 行）、`electron_config.{h,cpp}`（124 / 384 行）、`transition.{h,cpp}`（84 / 356 行）；不依赖 glad / GLFW / ImGui / glm |
 | 旧元素模块 | 已删除（原 `src/orbital/element.h` 275 行 / `.cpp` 1107 行）；`src/orbital/` 只剩 `cloud.*`（电子云）与 `shape.*`（轨道形状）两个纯数学模块 |
@@ -53,7 +53,7 @@ Web、晶体迭代、分子编辑器顺延到 D50+ 重新排期。
 | 轨道 / 云面板 | `src/ui/orbital_panel.*`（形状选择器，含 `OrbitalState`）、`src/ui/cloud_panel.*` |
 | 测试 | `tests/`（`check.h`、`test_element.cpp`、`test_crystal.cpp`、`test_chemistry.cpp`），CTest 3 组：`element_data` 6457、`crystal_data` 48、`chemistry_data` 28170 断言；`mv_data` 链 `chemistry/{element_database,aufbau_order,electron_config,transition}.cpp` + `data/{crystal,crystal_loader}.cpp` |
 | 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1221 行、`cli.cpp` 1103 行、`app/window.cpp` 158 行 |
-| 工具链 | Linux GNU 14.2.0，桌面 `build/` 0 告警；Emscripten 3.1.69 可编译（沙箱经 `~/.cache/mv-scripts/with_em.sh`） |
+| 工具链 | Linux GNU 14.2.0，桌面 `build/` 0 告警；Emscripten 3.1.69 可编译（沙箱经 `~/.cache/mv-scripts/with_em.sh`；D38 收口验证 wasm 时临时套用冻结的 `--preload-file=` / `-sMINIFY_HTML=0` 修正后 0 告警，随后还原未提交） |
 | CI | 桌面 **Linux + Windows MSVC 两平台**（`.github/workflows/build.yml`；`windows-mingw` job 已于 2026-12-19 移除）；Web 走独立 `web.yml`（冻结中） |
 | 未提交 | 仅 Web 相关改动（`web/`、`web.yml`、`input.cpp` 的 Web 段落）；**冻结，D50+ 再处理**（wasm 原理文档已收进 devlog 分支）。`README.md` 已改为每天同步维护并提交（2026-12-20） |
 
@@ -468,7 +468,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 | 元素数据是存储的 `subshells` | **已解决（D30–D32）**：规则计算 + 例外补丁 | 完成 |
 | 离子排布走 D33 过渡适配 | **已解决（D36）**：电荷修正并入 `compute(..., charge)`，适配函数已删除；`\|charge\| > 8` 返回 invalid | 完成 |
 | 配置无缓存 | **已解决（D37）**：`ElectronConfigEngine` 119 格固定数组缓存中性结果，`getCachedByZ` 指针稳定；离子仍现算不缓存 | 完成 |
-| 周期表固定 32×34 格 / 1100×700 假设 | 800×600 已很挤；D33 起数据 118 元素但布局仍 18×7 | **阶段 C** 118 格自适应；**阶段 E** App Shell 重排 |
+| 周期表 18×7 / 小屏布局限制 | **已解决（D34）**：118 格（主表 18×7 + 镧系 / 锕系两行）、格子宽自适应、窄格只显示符号并可横向滚动；800×600 下窗口仍会盖住控制面板（可拖动）| **阶段 E**（D45）App Shell / 浮层重排 |
 | 没有 f 轨道形状 | `ShapeKind` 只到 d | 数据/能级/轨道列表本轮做；7 个 f 形状放 [backlog.md](backlog.md) |
 | 轨道固定在分子中心、点云只有氢样径向函数 | 教学近似 | 后续化学方向再评估，不在 D28–D49 |
 | Web / WASM 交互层 | 已实测内置示例与快捷键；缺文件导入/导出、触控、小屏、部署 | 冻结，UI 重做后见 [backlog.md](backlog.md) |

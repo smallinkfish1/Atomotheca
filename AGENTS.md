@@ -8,7 +8,7 @@ Atomotheca（原子典）是一个用 C++17 + OpenGL 3.3 手写的分子与原�
 
 - 学习导向的桌面工具，不是工业级产品。不追求渲染百万原子，不做量子化学计算、不做分子动力学。
 - 分子查看器已完成：`.mol`(V2000) / `.pdb` 加载、球棍与空间填充模型、轨道相机、Blinn-Phong 双光源、ImGui 面板、射线拾取、键长键角测量、拖拽与文件对话框、无键表时按共价半径推断化学键。
-- Atomotheca 模块：**阶段 A（D22–D27）随 `v0.3.2`、阶段 B（化学规则引擎与 118 元素，D28–D33）随 `v0.4.0` 发布；阶段 C（周期表补全，D34–D38）进行中（D37 完成）** —— `src/chemistry/` 规则引擎（schema v2 `ElementDatabase`、`AufbauOrder`、`ElectronConfigEngine` 轨道展开与排布式、`transition`）与完整 118 元素 + 20 条例外数据（`assets/data/elements.json`）；旧 `orbital/element.*` 已退场，全部调用点切到 `chemistry::`；周期表已为 118 格（主表 18×7 + 镧系/锕系两行）并带完整元素详情面板（静态属性、电负性 / 半径 / 氧化态按钮）；离子排布已并入 `ElectronConfigEngine::compute(..., charge)`（D36，`|charge| <= 8`）；`ElectronConfigEngine` 内置 119 格中性排布缓存（D37，`getCachedByZ` 指针稳定，`g_configEngine` 共享给面板），另有 2D 能级图、2D 玻尔视图、3D 原子核与壳层、NaCl 晶体、电子跃迁、3D 轨道形状、电子云。数据层单测挂 CTest 3 组（`tests/`）。**下一个开发日 D38 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：周期表补全收口（D38，`0.5.0`）→ 能级图/轨道接入（D39–D42）→ UI 重做（D43–D49）；晶体迭代、分子编辑器与 Web 顺延到 D50+（见 [devlog/backlog.md](devlog/backlog.md)）。f 轨道形状、点云跟随原子仍未排期。阶段与版本总览见 [devlog/milestone.md](devlog/milestone.md)，长期规则与契约见 [devlog/generalplan.md](devlog/generalplan.md)。
+- Atomotheca 模块：**阶段 A（D22–D27）随 `v0.3.2`、阶段 B（化学规则引擎与 118 元素，D28–D33）随 `v0.4.0` 发布；阶段 C（周期表补全，D34–D38）已完成并收口 `0.5.0`（待用户打 tag）** —— `src/chemistry/` 规则引擎（schema v2 `ElementDatabase`、`AufbauOrder`、`ElectronConfigEngine` 轨道展开与排布式、`transition`）与完整 118 元素 + 20 条例外数据（`assets/data/elements.json`）；旧 `orbital/element.*` 已退场，全部调用点切到 `chemistry::`；周期表已为 118 格（主表 18×7 + 镧系/锕系两行）并带完整元素详情面板（静态属性、电负性 / 半径 / 氧化态按钮）；离子排布已并入 `ElectronConfigEngine::compute(..., charge)`（D36，`|charge| <= 8`）；`ElectronConfigEngine` 内置 119 格中性排布缓存（D37，`getCachedByZ` 指针稳定，`g_configEngine` 共享给面板），另有 2D 能级图、2D 玻尔视图、3D 原子核与壳层、NaCl 晶体、电子跃迁、3D 轨道形状、电子云。数据层单测挂 CTest 3 组（`tests/`）。**下一个开发日 D39 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：能级图/轨道接入（D39–D42）→ UI 重做（D43–D49）；晶体迭代、分子编辑器与 Web 顺延到 D50+（见 [devlog/backlog.md](devlog/backlog.md)）。f 轨道形状、点云跟随原子仍未排期。阶段与版本总览见 [devlog/milestone.md](devlog/milestone.md)，长期规则与契约见 [devlog/generalplan.md](devlog/generalplan.md)。
 - 化学数据一律放 `assets/data/*.json`，C++ 代码里禁止硬编码大段化学数据。
 - 第 21 天完成架构拆分：`main.cpp` 只做窗口与调度，`app/` `render/` `ui/` `orbital/` 四层，依赖单向向下。
 - **最终形态包含网页版**：同一份 C++ 用 Emscripten 编成 WebAssembly 跑在浏览器里（不是另写一套前端）。
@@ -347,6 +347,7 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 35 | 元素详情面板：静态属性（英文名 / 电负性 / 共价半径 / 范德华半径 / 氧化态，空值 `-`）、排布式与壳层沿用引擎结果、`Common oxidation states (ionic schematic)` 按钮由 `common_oxidation_states` 生成（选中态由 `atom.charge` 反查）、登记半径才显示 `ionic radius`、invalid 红字提示 | 完成；构建 0 warning、ctest 3/3（28066 checks）、30 条回归逐字一致（UI 属 GUI 项，预期结果见 devlog 原理文档） |
 | Day 36 | 离子排布并入引擎：`ElectronConfigEngine::compute / computeByZ` 支持 `charge`（阳离子先失最外层、外层空后动内层；阴离子 Aufbau 续填；电荷绝对值 > 8 或超总电子数 invalid，`kMaxAbsCharge = 8`）；删除 D33 适配 `applyIonCharge` / `computeIon` / `computeIonByZ` / `computeIonConfig`，全部调用点改 `compute(..., charge)`；CLI 对 invalid 电荷报错退出，周期表详情红字提示、能级图对 invalid 清空；`AtomState::addCharge` 仍夹紧 `[-4, Z]` | 完成；构建 0 warning、ctest 3/3（`element_data` 6457 + `crystal_data` 48 + `chemistry_data` 28131）、30 条回归逐字一致；新增 D36 单测 65 + 元素单测 30 条 |
 | Day 37 | 配置缓存与性能：`ElectronConfigEngine` 内部 119 格固定 `std::array<std::optional<ElectronConfigResult>, 119>` 只缓存中性 `charge = 0`（首遍 118 次 miss、之后命中），新增 `getCachedByZ(z)`（指针稳定、越界/未知返回 nullptr 不计数）、`cacheStats()` / `ElectronConfigCacheStats`；`compute` / `computeByZ` 中性走缓存拷贝、离子仍现算；`app_state.h` 新增共享 `g_configEngine`，周期表详情 / 能级图 / 2D 视图 / 控制面板中性路径只取指针；`--dump-cache-stats` 实测 100 遍 × 118 元素 hits 11682 / misses 118 / pointers stable / all valid（约 0.2 ms 总计） | 完成；构建 0 warning、ctest 3/3（`element_data` 6457 + `crystal_data` 48 + `chemistry_data` 28170）、30 条回归逐字一致（UI 属 GUI 项，预期结果见 devlog 原理文档）；新增 D37 单测 39 条 |
+| Day 38 | 阶段 C 收口（`0.5.0`）：`CMakeLists` 版本升 `0.5.0`；`docs/data-sources.md` 新增第 7 节（布局/分类、详情空值与按钮、离子排布规则、缓存说明与不确定性）；四面板回归预期写入 devlog；all `--dump*` 30 条逐字节回归 + `--dump-cache-stats` exit 0；devlog 新增阶段总览 `principles/day34-38-周期表补全.md`、D38 原理与发布说明，D34–D38 五篇 `releasenotes` 同填 `0.5.0`；wasm 临时套用冻结 preload/minify 修正 0 warning 编过并还原（未提交） | 完成，收口 `0.5.0`（待用户打 tag）；clean rebuild 0 warning、ctest 3/3（6457 + 48 + 28170）、`main.cpp` 246 行 |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
@@ -354,7 +355,7 @@ Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子�
 Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面板要读它就传引用，
 **不要**再往 `PeriodicTableState` 或别的地方加一份 `z` / `charge`。
 
-**D38 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：D34–D49 共 16 天、三个阶段（阶段 C D34–D37 已完成）
+**D39 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：D34–D49 共 16 天、三个阶段（阶段 C D34–D38 已完成）
 （C 周期表补全 D34–D38 / D 能级图与轨道接入 D39–D42 / E UI 重做 D43–D49），
 阶段末的收口日才打 tag（`0.5.0` / `0.6.0` / `0.7.0`）；阶段 B（D28–D33）已完成并收口 `0.4.0`。
 开工前读 [devlog/milestone.md](devlog/milestone.md)（当前位置、完成定义、收口门槛）与

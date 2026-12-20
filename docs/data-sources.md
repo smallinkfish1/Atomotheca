@@ -35,7 +35,7 @@ D33 起 v2 数据已覆盖 `assets/data/elements.json`、旧 v1 与临时 `eleme
 
 ## 3. 缺失值策略（`null`）
 
-- 电负性：`He`、`Ne`、`Ar` 无 Pauling 值；104–118 未知 → `null`（解析为 `std::nullopt`，UI 显示 `—`）。
+- 电负性：`He`、`Ne`、`Ar` 无 Pauling 值；104–118 未知 → `null`（解析为 `std::nullopt`，UI 显示 `-`，即 ASCII 版的「—」；ImGui 默认字体只有 ASCII）。
 - 共价半径：`97`（Bk）起无 Cordero 表值 → `null`。
 - 范德华半径：镧系（57–71）、锕系及超重（87–118）无广泛认可的实验/推荐值 → `null`。
 - **不使用 0 代替缺失**；`0.0` 会被误读为真实测量值。
@@ -86,3 +86,50 @@ python3 .dev/build_elements.py
 #            config : 1s2 2s2 2p4 / shells : 2 6 等
 ctest --test-dir build --output-on-failure
 ```
+
+## 7. 阶段 C 展示层约定与不确定性（D34–D38）
+
+### 7.1 周期表布局与分类着色（D34，纯展示）
+
+- 位置由 `src/ui/periodic_table_layout.h` 的 `tableSlotOf()` 统一推导，**不写进 JSON**：
+  - 主表按 `(period, group)` 放到 18 列 × 7 行；
+  - f 区（`block == 'f'`，Z=57–71 / 89–103）放到主表下方的镧系 / 锕系两行，行内从第 3 列起 15 格；
+  - 第 6 / 7 周期第 3 列是占位格（`57-71` / `89-103`），不放元素；
+  - 主表空位（第 1 周期只有第 1 / 18 族；第 2、3 周期无 3–12 族）由 `mainCellExists()` 判断。
+- 分类名来自 `ElementDatabase::categoryOf()`，只决定底色与详情文字，**不改任何物性数据**：
+  - `lanthanide`（57–71）/ `actinide`（89–103）；d 区整块 `transition-metal`（含 Zn / Cd / Hg 等满 d 层元素）；
+  - `noble-gas`（18 族）/ `halogen`（17 族）；1 号 H 归 `nonmetal`；1 族其余 `alkali-metal`；2 族 `alkaline-earth-metal`；
+  - p 区类金属 `B Si Ge As Sb Te`（Z=5,14,32,33,51,52），非金属 `H C N O P S Se`（1,6,7,8,15,16,34），其余为 `post-transition-metal`。
+- **不确定性**：类金属 / 后过渡金属 / 非金属的边界是教科书常见划分（如 Po、At 的归属有不同说法），
+  这里只用于配色，不声称 IUPAC 唯一分类；`group=3` 对 f 区只是数据占位，真实位置由 Z 范围决定。
+- 分类色与 `cpk_color` 是两套东西：周期表格底色用分类色，分子 / 原子视图仍用 `cpk_color`。
+
+### 7.2 元素详情面板（D35）
+
+- 静态属性直接读 `ElementMeta`：英文名、Z、周期 / 族 / 区、分类、电负性（Pauling）、共价半径（Å）、
+  范德华半径（Å）、氧化态列表；缺失值统一显示 ASCII `-`（不显示 `0` 或伪造值）。
+- 氧化态按钮由 `common_oxidation_states` 生成（不是另维护一份列表），选中态由当前 `AtomState::charge` 反查；
+  键盘 `+` / `-` 键造成的非列表电荷（如 Fe⁺）时没有按钮亮起，属预期行为；
+  He / Ne / Ar / Mt / Ds / Rg / Nh / Mc / Lv / Ts / Og 的 `common_oxidation_states` 为 `[]`，显示 `(none listed)`。
+- `ionic radius` 只在 `common_ions` 中存在对应电荷且 `radius_pm > 0` 时显示（Shannon 1976, CN=6）；
+  37–118 的 `common_ions` 为空，因此不显示离子半径；Cr⁶⁺ 之类有氧化态按钮但无登记半径的价态，
+  按钮可切换排布式、但不显示半径（不编造 CN=6 半径）。
+- 氧化态与登记离子的来源不同（前者 CRC / 教科书摘要，后者旧仓库 1–36 的 Shannon 表），
+  **二者不完全重合是有意保留**：按钮只改「看什么电荷的排布」，半径「有才显示」。
+
+### 7.3 离子电子排布（D36，规则计算而非数据）
+
+- 离子排布不存 JSON，由 `ElectronConfigEngine` 按规则现算：中性结果 + 电荷修正
+  （阳离子从最外层失电子：`n` 大先、同 `n` 时 `l` 大先，剥空外层后可动内层；阴离子按 Aufbau 续填），
+  再按同一套泡利 / 洪特规则重算轨道与壳层。属于**教学示意**，不是光谱实验值。
+- 合法范围：`|charge| <= 8`（`kMaxAbsCharge = 8`）且正电荷不超过该元素总电子数；越界返回 invalid
+  （英文 error），界面红字提示、能级图清空，命令行非零退出。
+- 不确定点：简单「失最外层」规则能正确给出 Fe²⁺/Fe³⁺、Cu²⁺、Cr³⁺、O²⁻ 等常见离子，但不覆盖
+  复杂配位化学 / 高价态的真实电子结构；`common_oxidation_states` 中有按钮、但 `common_ions` 未登记半径的价态
+  只用于示意排布，不宣称化学稳定性。
+
+### 7.4 中性排布缓存（D37，纯运行时优化）
+
+- `ElectronConfigEngine` 内部固定 119 格缓存只存 `charge == 0` 的结果，指针稳定、不改变任何数值；
+  `--dump-cache-stats` 用于自检命中与指针稳定（`hits 11682 / misses 118` 为固定预期）。
+- 缓存不落盘、不进 JSON，也不影响数据来源；若未来运行时热重载元素库需重建引擎。

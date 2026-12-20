@@ -830,14 +830,14 @@ p_z   axis z   lobes 2
   [dailyplan.md](devlog/dailyplan.md)（D28–D49 每日计划）、[backlog.md](devlog/backlog.md)（顺延项）。
 - **[devlog 分支](https://github.com/smallinkfish1/Atomotheca/tree/devlog)**：每天的实现原理、界面截图与发布说明，
   目录约定为 `principles/dayNN-主题.md`、`screenshots/dayNN-描述.png`、`releasenotes/dayNN-主题.md`；
-  阶段总览见 `principles/day22-27-阶段A总览.md` 与 `principles/day28-33-化学引擎.md`，索引见该分支 `README.md`。
-  已归档 Day 15–Day 33（元素数据库 → 周期表 → 能级图 → 轨道 / 电子云 → 原子 / 晶体 / 跃迁 → 化学引擎与 118 元素）。
+  阶段总览见 `principles/day22-27-阶段A总览.md`、`principles/day28-33-化学引擎.md` 与 `principles/day34-38-周期表补全.md`，索引见该分支 `README.md`。
+  已归档 Day 15–Day 38（元素数据库 → 周期表 → 能级图 → 轨道 / 电子云 → 原子 / 晶体 / 跃迁 → 化学引擎与 118 元素 → 118 格周期表补全）。
 
 `git log` 回答「改了哪些行」，devlog 分支回答「那天为什么这么改、怎么验证」。
 
 ## 版本与发布
 
-- 当前版本 `0.4.0`（阶段 B「化学规则引擎与 118 元素」收口），唯一来源是 `CMakeLists.txt` 的
+- 当前版本 `0.5.0`（阶段 C「周期表补全与元素详情 / 离子」收口），唯一来源是 `CMakeLists.txt` 的
   `project(VERSION x.y.z)`，`molecule_viewer --version` 打印的就是它；**tag 名必须与它一致**。
 - 发布由 CI 完成：push `v*` tag 会在 **Linux x86_64 + Windows MSVC** 两平台编译并自动创建 Release
   （Linux `.tar.gz`、Windows `.zip`），见 [Releases](../../releases) 与
@@ -846,7 +846,7 @@ p_z   axis z   lobes 2
   第三位 = 该阶段第几次发布（只增不减、不复用）；`1.0.0` 留给最终收口。
   阶段规划见 [devlog/milestone.md](devlog/milestone.md)，完整规则见 [devlog/generalplan.md](devlog/generalplan.md)。
 - Release 正文自动取自 **devlog 分支** `releasenotes/dayNN-主题.md` 中 `version` 与 tag 相同的文件，
-  按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成）；找不到才退回 GitHub 自动生成的 commit 清单。
+  按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成、`v0.5.0` 由 Day 34–38 五篇组成）；找不到才退回 GitHub 自动生成的 commit 清单。
   打 tag 前需先把 devlog 分支 push 到 origin。
 - push 到 `main` 只编译验证、不发版；WebAssembly 实验构建走独立的 `web.yml`（当前冻结，不进入日常 Release）。
 

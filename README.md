@@ -15,7 +15,7 @@
 ├── README.md                      ← 本文，索引与约定
 ├── principles/                    实现原理（面向零基础）
 │   ├── day15-元素数据库.md
-│   ├── …（day15 – day33，每天一份）
+│   ├── …（day15 – day34，每天一份）
 │   ├── day22-27-阶段A总览.md      阶段总览 / 验收记录
 │   ├── day27-wasm编译实现原理.md  D27 补记：WebAssembly 构建原理
 │   └── day28-33-化学引擎.md       阶段 B 总览 / 验收记录
@@ -68,6 +68,7 @@
 | 31 | 化学规则引擎第 4 天：轨道展开（泡利 + 洪特）与 ASCII 排布式 | [principles/day31-轨道展开与排布式.md](principles/day31-轨道展开与排布式.md) | — | [releasenotes/day31-轨道展开与排布式.md](releasenotes/day31-轨道展开与排布式.md)（`version: 0.4.0`） |
 | 32 | 化学规则引擎第 5 天：完整 118 个元素数据与 20 条例外 | [principles/day32-118元素数据.md](principles/day32-118元素数据.md) | — | [releasenotes/day32-118元素数据.md](releasenotes/day32-118元素数据.md)（`version: 0.4.0`） |
 | 33 | 旧模块切换与阶段 B 收口：全调用点迁移到 `chemistry/`、删除旧模块与过渡命令、`elements.json` 转正、发版 `0.4.0` | [principles/day33-旧模块切换与阶段B收口.md](principles/day33-旧模块切换与阶段B收口.md) | — | [releasenotes/day33-旧模块切换与阶段B收口.md](releasenotes/day33-旧模块切换与阶段B收口.md)（`version: 0.4.0`，与 D28–D32 拼成一次 Release） |
+| 34 | 118 格周期表布局：主表 18×7 + 镧系 / 锕系两行、分类色、自适应格子宽、占位格 | [principles/day34-118格周期表布局.md](principles/day34-118格周期表布局.md) | — | [releasenotes/day34-118格周期表布局.md](releasenotes/day34-118格周期表布局.md)（`version: pending`） |
 
 阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（阶段 A）、[principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md)（阶段 B）；均含目标 / 每天验收记录 / 已知限制。
 

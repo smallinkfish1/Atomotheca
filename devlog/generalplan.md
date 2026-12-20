@@ -39,20 +39,20 @@ Web、晶体迭代、分子编辑器顺延到 D50+ 重新排期。
 
 ---
 
-## 2. 当前基线（第 36 天阶段 C 进行中，2026-12-20 实测）
+## 2. 当前基线（第 37 天阶段 C 进行中，2026-12-20 实测）
 
 | 项 | 现状 |
 |---|---|
-| Git | `main` 最新为 D36 提交；tag 已发 **`v0.3.2`** 与 **`v0.4.0`**（`9e6a25f`）；`CMakeLists.txt` `project(VERSION 0.4.0)` |
+| Git | `main` 最新为 D37 提交；tag 已发 **`v0.3.2`** 与 **`v0.4.0`**（`9e6a25f`）；`CMakeLists.txt` `project(VERSION 0.4.0)` |
 | 元素数据 | `assets/data/elements.json`：**schema v2，118 个元素 + 20 条例外补丁**（`exceptions`）；过渡文件 `elements.v2.json` 已删除 |
-| 化学引擎 | `src/chemistry/`：`orbital_state.h`（19 行）、`element_database.{h,cpp}`（120 / 713 行）、`aufbau_order.{h,cpp}`（43 / 148 行）、`electron_config.{h,cpp}`（97 / 362 行）、`transition.{h,cpp}`（84 / 356 行）；不依赖 glad / GLFW / ImGui / glm |
+| 化学引擎 | `src/chemistry/`：`orbital_state.h`（19 行）、`element_database.{h,cpp}`（120 / 713 行）、`aufbau_order.{h,cpp}`（43 / 148 行）、`electron_config.{h,cpp}`（124 / 384 行）、`transition.{h,cpp}`（84 / 356 行）；不依赖 glad / GLFW / ImGui / glm |
 | 旧元素模块 | 已删除（原 `src/orbital/element.h` 275 行 / `.cpp` 1107 行）；`src/orbital/` 只剩 `cloud.*`（电子云）与 `shape.*`（轨道形状）两个纯数学模块 |
 | 调用点 | 全部改走 `chemistry::`：`app/{scene,app_state,excitation,cli,atom_state}`、`scene/{ionic_scene,atom_scene,ion_species}`、`ui/{periodic_table,energy_diagram,atom_view_2d,control_panel}`、`render/renderer.cpp`、`main.cpp`；`grep -rn "orbital/element" src tests` 为空 |
-| 周期表面板 | `src/ui/periodic_table.{h,cpp}`（43 / 532 行）+ `ui/periodic_table_layout.h`（148 行）：118 格（主表 18×7 + 镧系 / 锕系两行，占位格 57-71 / 89-103），分类着色、格子宽自适应；详情区显示完整静态属性（空值 `-`）+ 氧化态按钮（`common_oxidation_states`，选中态由 `atom.charge` 反查）+ 排布式 / 壳层 / 离子半径（`computeByZ(z, charge)`）；invalid 电荷红字提示 |
-| 能级图 | `src/ui/energy_diagram.{h,cpp}`（72 / 618 行）：`LevelRow` 已带 `electrons` 字段并改吃 `computeElectronConfig(symbol, charge)` 的 rank 序结果（含 0 电子亚层；invalid 电荷清空行）；仍保留 `paired` / `single` 与 D26 点击激发（D39 重写） |
+| 周期表面板 | `src/ui/periodic_table.{h,cpp}`（45 / 548 行）+ `ui/periodic_table_layout.h`（148 行）：118 格（主表 18×7 + 镧系 / 锕系两行，占位格 57-71 / 89-103），分类着色、格子宽自适应；详情区显示完整静态属性（空值 `-`）+ 氧化态按钮（`common_oxidation_states`，选中态由 `atom.charge` 反查）+ 排布式 / 壳层 / 离子半径；中性结果取 `engine.getCachedByZ(z)` 缓存指针，离子才 `computeByZ(z, charge)` 现算；invalid 电荷红字提示 |
+| 能级图 | `src/ui/energy_diagram.{h,cpp}`（75 / 637 行）：`LevelRow` 已带 `electrons` 字段并改吃引擎的 rank 序结果（含 0 电子亚层；invalid 电荷清空行）；中性取 `getCachedByZ` 缓存指针、离子 `computeByZ` 现算；仍保留 `paired` / `single` 与 D26 点击激发（D39 重写） |
 | 轨道 / 云面板 | `src/ui/orbital_panel.*`（形状选择器，含 `OrbitalState`）、`src/ui/cloud_panel.*` |
-| 测试 | `tests/`（`check.h`、`test_element.cpp`、`test_crystal.cpp`、`test_chemistry.cpp`），CTest 3 组：`element_data` 6457、`crystal_data` 48、`chemistry_data` 28131 断言；`mv_data` 链 `chemistry/{element_database,aufbau_order,electron_config,transition}.cpp` + `data/{crystal,crystal_loader}.cpp` |
-| 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1221 行、`cli.cpp` 1034 行、`app/window.cpp` 158 行 |
+| 测试 | `tests/`（`check.h`、`test_element.cpp`、`test_crystal.cpp`、`test_chemistry.cpp`），CTest 3 组：`element_data` 6457、`crystal_data` 48、`chemistry_data` 28170 断言；`mv_data` 链 `chemistry/{element_database,aufbau_order,electron_config,transition}.cpp` + `data/{crystal,crystal_loader}.cpp` |
+| 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1221 行、`cli.cpp` 1103 行、`app/window.cpp` 158 行 |
 | 工具链 | Linux GNU 14.2.0，桌面 `build/` 0 告警；Emscripten 3.1.69 可编译（沙箱经 `~/.cache/mv-scripts/with_em.sh`） |
 | CI | 桌面 **Linux + Windows MSVC 两平台**（`.github/workflows/build.yml`；`windows-mingw` job 已于 2026-12-19 移除）；Web 走独立 `web.yml`（冻结中） |
 | 未提交 | 仅 Web 相关改动（`web/`、`web.yml`、`input.cpp` 的 Web 段落）；**冻结，D50+ 再处理**（wasm 原理文档已收进 devlog 分支）。`README.md` 已改为每天同步维护并提交（2026-12-20） |
@@ -248,11 +248,17 @@ struct SubshellResult {
     std::vector<OrbitalState> orbitals;    // 固定 2l+1 个
 };
 
+struct ElectronConfigCacheStats {         // D37：命中统计（只计 charge == 0）
+    long long hits = 0;
+    long long misses = 0;
+};
+
 struct ElectronConfigResult {
     ElementMeta meta;                      // 值拷贝，生命周期自包含
     int charge = 0;                        // D36 新增：正 = 阳离子，负 = 阴离子
     std::array<int, 8> shellElectrons{};   // 下标 [n]，n=1..7；[0] 恒 0
-    std::vector<SubshellResult> subshells; // 按 rank 升序，只列 electrons > 0 的
+    std::vector<SubshellResult> subshells; // 按 rank 升序；中性只列 electrons > 0 的，
+                                           // 阳离子保留被剥空的亚层（electrons = 0，供能级图画 4s 空行）
     std::string configText;                // ASCII："1s2 2s2 2p4"（D10）
     std::string configAscii;               // 与 configText 同值，保留字段名兼容测试
     int totalElectrons = 0;
@@ -263,18 +269,20 @@ struct ElectronConfigResult {
 class ElectronConfigEngine {
 public:
     explicit ElectronConfigEngine(const ElementDatabase& db);
+    // charge == 0 走缓存后拷贝返回；charge != 0（离子）每次现算、不缓存。
     ElectronConfigResult compute(const std::string& symbolOrZ, int charge = 0) const;
     ElectronConfigResult computeByZ(int z, int charge = 0) const;
-    // D37：charge=0 的缓存（内部 vector 预分配，返回指针稳定）
+    // D37：charge=0 的缓存（固定 119 格 std::array，不扩容，返回指针稳定）
+    // 越界或数据库无此元素返回 nullptr，不计入 hits / misses。
     const ElectronConfigResult* getCachedByZ(int z) const;
     // 统计：--dump-cache-stats 用
-    int cacheHits() const;
-    int cacheMisses() const;
+    ElectronConfigCacheStats cacheStats() const;
 private:
     const ElementDatabase& db_;
-    mutable std::vector<std::optional<ElectronConfigResult>> cache_;
-    mutable int hits_ = 0;
-    mutable int misses_ = 0;
+    static constexpr int kCacheSlots = 119;   // 下标 = Z，0 空置
+    mutable std::array<std::optional<ElectronConfigResult>, kCacheSlots> cache_{};
+    mutable long long cacheHits_ = 0;
+    mutable long long cacheMisses_ = 0;
 };
 
 // 便捷入口（用 activeDatabase()）
@@ -290,6 +298,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 - **负值 = 阴离子**（得到 `|charge|` 个电子）：按 Aufbau 顺序继续填；O²⁻ → `2p6`。
 - 失电子数超过可用电子、或 `|charge| > 8` → `valid=false`、`error` 非空（UI 提示，不改状态）。
 - 规则实现位于 `ElectronConfigEngine::compute(..., charge)` / `computeByZ(..., charge)`（D36 起与中性填充同一趟计算，`kMaxAbsCharge = 8`）；D33 的 `applyIonCharge` / `computeIonByZ` / `computeIonConfig` 过渡适配已删除。界面侧电荷夹紧范围 `AtomState::addCharge` 为 `[-4, Z]`，超过 ±8 时周期表详情红字提示 invalid、能级图清空行，不改状态。
+- 缓存（D37）：`ElectronConfigEngine` 内部固定 119 格 `std::array<std::optional<ElectronConfigResult>, 119>`（下标 = Z，0 空置），只缓存中性 `charge == 0`；`getCachedByZ(z)` 首访 miss 计算并 emplace、之后 hit 返回 `const ElectronConfigResult*`，数组不扩容所以指针稳定；越界或未知 Z 返回 `nullptr` 且不计统计。全局共享实例为 `app_state.h` 的 `g_configEngine(g_elements)`（引擎持有元素库引用，元素库只在启动时加载一次），周期表详情 / 能级图 / 2D 视图 / 控制面板中性路径只取指针、不构造临时引擎不拷贝 `subshells`，离子才现算一份临时结果。
 
 **跃迁（D9）**：`chemistry/transition.h` 保留 D26 同名接口，只把 `Subshell` / `ElementMeta` 类型与命名空间换掉；
 `kernel` 不变（Rydberg + `transitions.json` 查表），行为逐字不变。
@@ -458,7 +467,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 | 能级图自带洪特分配 | `splitElectrons()` 与 `LevelRow::paired/single`；D33 已换数据源并加 `LevelRow::electrons` | **阶段 D**（D39）删除配对字段，改读引擎 |
 | 元素数据是存储的 `subshells` | **已解决（D30–D32）**：规则计算 + 例外补丁 | 完成 |
 | 离子排布走 D33 过渡适配 | **已解决（D36）**：电荷修正并入 `compute(..., charge)`，适配函数已删除；`\|charge\| > 8` 返回 invalid | 完成 |
-| 配置无缓存 | 每次查询都重算 | **阶段 C**（D37） |
+| 配置无缓存 | **已解决（D37）**：`ElectronConfigEngine` 119 格固定数组缓存中性结果，`getCachedByZ` 指针稳定；离子仍现算不缓存 | 完成 |
 | 周期表固定 32×34 格 / 1100×700 假设 | 800×600 已很挤；D33 起数据 118 元素但布局仍 18×7 | **阶段 C** 118 格自适应；**阶段 E** App Shell 重排 |
 | 没有 f 轨道形状 | `ShapeKind` 只到 d | 数据/能级/轨道列表本轮做；7 个 f 形状放 [backlog.md](backlog.md) |
 | 轨道固定在分子中心、点云只有氢样径向函数 | 教学近似 | 后续化学方向再评估，不在 D28–D49 |
@@ -479,7 +488,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 | 迁移丢 D26 跃迁 / D25 晶体 / D24 核 | 功能回退 | 能力底线 + D33 回归既有全部 `--dump*` 命令 + 四面板预期结果；`common_ions`/`neutron_count`/`cpk_color` 保留 |
 | 过渡数据期旧 app 读到新格式 | 启动就坏 | D8：双文件隔离，旧 `elements.json` 不动到 D33 再整体替换 |
 | 周期表 18 列在 800×600 太挤 | 不可用 | 小尺寸只显示符号；640×480 允许降级；D45 浮层自适应宽度 |
-| 缓存引用失效（vector 扩容） | 悬空引用 | 预分配 119，构建后不再增删；返回指针前断言容量固定 |
+| 缓存引用失效（容器扩容） | 悬空引用 | 固定 `std::array<optional, 119>` 不扩容；`optional` 内对象地址在引擎生命周期内稳定（D37 已落实，`--dump-cache-stats` 校验） |
 | UI 重做丢功能 / 误改渲染 | 回归 | D43–D49 功能保全清单逐项过；渲染/拾取逻辑不改；`ctest` + `--dump*` 回归；不自动截图，写预期结果 |
 | 新 UI 与 Web 不适配 | 阶段 F 返工 | D48 按响应式 + HiDPI 做；Web 等 UI 重做后再解冻；原生 ImGui + 自算布局，避免依赖 docking 分支 |
 | 数据整理 / UI 重做超时 | 顺延 | 允许 D32、D43–D48 各顺延 0.5–1 天，不压缩验收标准 |

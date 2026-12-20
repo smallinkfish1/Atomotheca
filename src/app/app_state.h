@@ -92,6 +92,11 @@ struct AppState
 // 数据层加载失败不影响分子查看器的正常使用，只是周期表面板暂时不可用。
 inline chemistry::ElementDatabase g_elements;
 
+// 第 37 天：共享的电子排布引擎。内部缓存 118 个中性结果（固定数组不扩容），
+// 周期表详情 / 能级图 / 2D 视图每帧只取缓存指针，不再构造临时引擎或拷贝 vector。
+// 注意：引擎持有 g_elements 的引用，元素库只在启动时加载一次，之后不再整体替换。
+inline chemistry::ElectronConfigEngine g_configEngine(g_elements);
+
 // ==================== 面板状态 ====================
 // 每个面板自己的状态归自己，不塞进 UiState —— 那里放的是分子显示相关的东西。
 //

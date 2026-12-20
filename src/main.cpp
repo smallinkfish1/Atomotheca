@@ -97,14 +97,14 @@ static void renderFrame()
         ui::drawControlPanel(render::cloudStats());
 
     // 第 16 天：周期表是独立窗口，跟控制面板的显隐互不影响
-    ui::drawPeriodicTable(g_elements, g_atom, g_periodic);
+    ui::drawPeriodicTable(g_elements, g_configEngine, g_atom, g_periodic);
 
     // 第 17 天：能级图跟着周期表的选择走（同一个元素、同一个离子）。
     // 第 23 天起「看什么」只有 g_atom 一处，三个面板都不会各说各话。
     if (g_energy.visible && !g_elements.empty())
     {
         if (const chemistry::ElementMeta* current = g_elements.findByZ(g_atom.z))
-            ui::drawEnergyDiagram(g_elements, current->Z,
+            ui::drawEnergyDiagram(g_elements, g_configEngine, current->Z,
                                   g_atom.charge, g_energy);
     }
 

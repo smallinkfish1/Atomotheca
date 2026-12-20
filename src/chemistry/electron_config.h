@@ -10,7 +10,8 @@
 //   6. 轨道展开（泡利 + 洪特）并按 n 汇总 shellElectrons / 生成排布式字符串。
 //
 // 第 31 天在此基础上补轨道展开（泡利 + 洪特）与 ASCII 排布式字符串；
-// 第 36 天把 charge（离子）修正并入 compute / computeByZ；第 37 天补缓存。
+// 第 36 天把 charge（离子）修正并入 compute / computeByZ；
+// 第 37 天在引擎内部加 119 格中性（charge = 0）结果缓存，热路径只取 const 指针。
 //
 // 电荷规则（D36）：
 //   charge == 0  中性原子：Aufbau 填充 + 例外补丁；
@@ -27,6 +28,7 @@
 #include "chemistry/orbital_state.h"
 
 #include <array>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -43,6 +45,13 @@ struct SubshellResult
     Subshell                 key;        // n / l / rank / capacity
     int                      electrons = 0;
     std::vector<OrbitalState> orbitals;  // D31 起固定 2l+1 个；D30 先为空
+};
+
+// 第 37 天：缓存命中统计（调试 / --dump-cache-stats 用；只统计 charge == 0 的中性查询）。
+struct ElectronConfigCacheStats
+{
+    long long hits   = 0;
+    long long misses = 0;
 };
 
 struct ElectronConfigResult
@@ -69,12 +78,30 @@ public:
     ElectronConfigResult compute(const std::string& symbolOrZ, int charge = 0) const;
 
     // 按原子序数计算；查不到元素同样返回 invalid + error。
+    // charge == 0 时内部走 getCachedByZ()（命中缓存直接拷贝结果，不重新填充）；
+    // 离子（charge != 0）每次现算，不缓存。
     ElectronConfigResult computeByZ(int z, int charge = 0) const;
+
+    // 第 37 天：按 Z 取缓存的中性（charge == 0）结果指针。
+    // - 第一次访问某元素时计算并存入内部 119 格数组（slot = Z，0 号不用）；
+    // - 之后直接命中，返回的指针在所持引擎对象的生命周期内稳定（固定数组不扩容）；
+    // - 缓存只存中性结果，离子永远不缓存（避免 |charge| 组合无限增长）；
+    // - z 越界或数据库里没有该元素时返回 nullptr，不计入 hits / misses。
+    const ElectronConfigResult* getCachedByZ(int z) const;
+
+    // 缓存命中 / 未命中累计次数（自引擎构造起）。
+    ElectronConfigCacheStats cacheStats() const { return { cacheHits_, cacheMisses_ }; }
 
 private:
     ElectronConfigResult computeForMeta(const ElementMeta& meta, int charge) const;
 
     const ElementDatabase& db_;
+
+    // 固定 119 格（下标 1..118 对应 Z，0 空置）：数组不扩容，optional 内对象地址稳定。
+    static constexpr int kCacheSlots = 119;
+    mutable std::array<std::optional<ElectronConfigResult>, kCacheSlots> cache_{};
+    mutable long long cacheHits_   = 0;
+    mutable long long cacheMisses_ = 0;
 };
 
 // 便捷入口：用 activeDatabase() 绑定的当前库；没有绑定库时返回 invalid。

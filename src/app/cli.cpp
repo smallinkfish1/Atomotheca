@@ -22,6 +22,7 @@
 #include "ui/periodic_table.h"
 
 #include <cctype>
+#include <chrono>
 #include <exception>
 #include <iomanip>
 #include <iostream>
@@ -50,7 +51,8 @@ void printHelp()
         << "                      [--dump-crystal <name> [repeat]]\n"
         << "                      [--dump-transition <symbol> [charge] [from to]]\n"
         << "                      [--dump-orbital [shape]]\n"
-        << "                      [--dump-cloud [n+shape]]\n\n"
+        << "                      [--dump-cloud [n+shape]]\n"
+        << "                      [--dump-cache-stats]\n\n"
         << "  [molecule file]  .mol (V2000) or .pdb\n"
         << "                   defaults to assets/methane.mol when omitted\n\n"
         << "  --dump <symbol>  print the full element report: static fields (including\n"
@@ -106,6 +108,9 @@ void printHelp()
         << "                   prints a summary table of default orbitals when omitted.\n"
         << "                   checks <r>, <r2>, <cos2>, radial node count, and the KS statistic.\n"
         << "                   e.g. --dump-cloud   --dump-cloud 3dz2\n\n"
+        << "  --dump-cache-stats  print the neutral (charge = 0) configuration cache stats:\n"
+        << "                   100 passes over 118 elements, hits / misses, pointer stability,\n"
+        << "                   and lookup time; exits non-zero if hits / pointers are wrong.\n\n"
         << "Controls:\n"
         << "  drag LMB      rotate view\n"
         << "  click LMB     select atom\n"
@@ -426,6 +431,7 @@ Options parse(int argc, char** argv)
     std::string dumpSymbol;        // --dump 的目标元素符号，空表示不 dump
     bool        dumpTable = false; // --dump-table：打印 ASCII 周期表
     std::string dumpLevelsSymbol;  // --dump-levels 的目标元素符号
+    bool        dumpCacheStats = false;   // --dump-cache-stats（第 37 天）
     bool        dumpOrbital    = false;
     bool        dumpOrbitalAll = false;   // 不带形状参数 = 九个形状全打
     orbital::ShapeKind dumpOrbitalKind = orbital::ShapeKind::S;
@@ -496,6 +502,12 @@ Options parse(int argc, char** argv)
         if (arg == "--dump-table")
         {
             dumpTable = true;
+            continue;
+        }
+
+        if (arg == "--dump-cache-stats")
+        {
+            dumpCacheStats = true;
             continue;
         }
 
@@ -689,6 +701,63 @@ Options parse(int argc, char** argv)
     std::string transitionError;
     if (!scene::loadTransitionDatabase(&transitionError))
         std::cerr << "[error] failed to load transition database: " << transitionError << "\n";
+
+    // ---------- --dump-cache-stats（第 37 天）----------
+    // 纯数据层自检：同一个引擎连续 100 次遍历 118 元素，首遍 118 次 miss，
+    // 之后全部命中；指针必须始终指向固定数组里的同一个 optional（不扩容）。
+    if (dumpCacheStats)
+    {
+        opt.exitNow = true;
+        if (!dbOk) { opt.exitCode = -1; return opt; }
+
+        chemistry::ElectronConfigEngine engine(g_elements);
+        const long long elementCount = static_cast<long long>(g_elements.elements().size());
+        std::vector<const chemistry::ElectronConfigResult*> firstPtrs(119, nullptr);
+        bool pointersStable = true;
+        bool allValid = true;
+
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int pass = 0; pass < 100; ++pass)
+        {
+            for (const chemistry::ElementMeta& e : g_elements.elements())
+            {
+                const chemistry::ElectronConfigResult* p = engine.getCachedByZ(e.Z);
+                if (p == nullptr || !p->valid || p->charge != 0 || p->meta.Z != e.Z)
+                {
+                    allValid = false;
+                    continue;
+                }
+                if (e.Z >= 1 && e.Z < 119)
+                {
+                    if (firstPtrs[static_cast<std::size_t>(e.Z)] == nullptr)
+                        firstPtrs[static_cast<std::size_t>(e.Z)] = p;
+                    else if (firstPtrs[static_cast<std::size_t>(e.Z)] != p)
+                        pointersStable = false;
+                }
+            }
+        }
+        const auto t1 = std::chrono::steady_clock::now();
+        const double totalMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
+        const chemistry::ElectronConfigCacheStats stats = engine.cacheStats();
+        const long long lookups = 100 * elementCount;
+        const long long expectedHits = lookups - elementCount;   // 首遍全 miss，其余命中
+
+        std::cout << "cache stats: charge=0 neutral results in 119 preallocated slots\n";
+        std::cout << "  100 passes x " << elementCount << " elements = " << lookups << " lookups\n";
+        std::cout << "    hits    : " << stats.hits << "\n";
+        std::cout << "    misses  : " << stats.misses << "\n";
+        std::cout << "    pointers: " << (pointersStable ? "stable" : "CHANGED") << "\n";
+        std::cout << "    results : " << (allValid ? "all valid" : "INVALID") << "\n";
+        std::cout << "    lookup  : " << std::fixed << std::setprecision(3) << totalMs
+                  << " ms total, "
+                  << (elementCount > 0 ? totalMs / 100.0 : 0.0)
+                  << " ms per pass\n";
+
+        const bool ok = pointersStable && allValid && stats.misses == elementCount &&
+                        stats.hits == expectedHits;
+        opt.exitCode = ok ? 0 : -1;
+        return opt;
+    }
 
     // ---------- --dump ----------
     if (!dumpSymbol.empty())

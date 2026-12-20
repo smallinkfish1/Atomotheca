@@ -196,9 +196,22 @@ void drawAtomView2D(const chemistry::ElementDatabase& db, app::AtomState& atom)
     // 壳层电子数：和 3D 壳层（第 24 天）、--dump-shells 共用同一个聚合函数。
     // 第 26 天：正在跃迁（吸收阶段）时，把 1 个电子从 from 层挪到 to 层 ——
     // 屏幕上就是「2D 壳层电子跳层」。基态数组本身不动，只改这份副本。
-    const chemistry::ElectronConfigResult ion =
-        chemistry::ElectronConfigEngine(db).computeByZ(el->Z, atom.charge);
-    const std::array<int, 8> baseShells = ion.shellElectrons;
+    // D37：中性取共享引擎缓存指针（零拷贝）；离子现算一份临时结果。
+    chemistry::ElectronConfigResult ionValue;
+    const chemistry::ElectronConfigResult* ionPtr = nullptr;
+    if (atom.charge == 0)
+        ionPtr = g_configEngine.getCachedByZ(el->Z);
+    else
+    {
+        ionValue = g_configEngine.computeByZ(el->Z, atom.charge);
+        ionPtr   = &ionValue;
+    }
+    if (ionPtr == nullptr)   // 兜底：数据换过时退回现算
+    {
+        ionValue = g_configEngine.computeByZ(el->Z, atom.charge);
+        ionPtr   = &ionValue;
+    }
+    const std::array<int, 8> baseShells = ionPtr->shellElectrons;
     const std::array<int, 8> shells =
         app::displayedShells(baseShells, atom.z, atom.charge);
     const int shellCount = chemistry::highestShell(shells);

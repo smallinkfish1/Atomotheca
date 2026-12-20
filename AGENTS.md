@@ -8,7 +8,7 @@ Atomotheca（原子典）是一个用 C++17 + OpenGL 3.3 手写的分子与原�
 
 - 学习导向的桌面工具，不是工业级产品。不追求渲染百万原子，不做量子化学计算、不做分子动力学。
 - 分子查看器已完成：`.mol`(V2000) / `.pdb` 加载、球棍与空间填充模型、轨道相机、Blinn-Phong 双光源、ImGui 面板、射线拾取、键长键角测量、拖拽与文件对话框、无键表时按共价半径推断化学键。
-- Atomotheca 模块：**阶段 A（D22–D27）随 `v0.3.2`、阶段 B（化学规则引擎与 118 元素，D28–D33）随 `v0.4.0` 发布；阶段 C（周期表补全，D34–D38）进行中（D36 完成）** —— `src/chemistry/` 规则引擎（schema v2 `ElementDatabase`、`AufbauOrder`、`ElectronConfigEngine` 轨道展开与排布式、`transition`）与完整 118 元素 + 20 条例外数据（`assets/data/elements.json`）；旧 `orbital/element.*` 已退场，全部调用点切到 `chemistry::`；周期表已为 118 格（主表 18×7 + 镧系/锕系两行）并带完整元素详情面板（静态属性、电负性 / 半径 / 氧化态按钮）；离子排布已并入 `ElectronConfigEngine::compute(..., charge)`（D36，`|charge| <= 8`），另有 2D 能级图、2D 玻尔视图、3D 原子核与壳层、NaCl 晶体、电子跃迁、3D 轨道形状、电子云。数据层单测挂 CTest 3 组（`tests/`）。**下一个开发日 D37 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：周期表补全（D37–D38）→ 能级图/轨道接入（D39–D42）→ UI 重做（D43–D49）；晶体迭代、分子编辑器与 Web 顺延到 D50+（见 [devlog/backlog.md](devlog/backlog.md)）。f 轨道形状、点云跟随原子仍未排期。阶段与版本总览见 [devlog/milestone.md](devlog/milestone.md)，长期规则与契约见 [devlog/generalplan.md](devlog/generalplan.md)。
+- Atomotheca 模块：**阶段 A（D22–D27）随 `v0.3.2`、阶段 B（化学规则引擎与 118 元素，D28–D33）随 `v0.4.0` 发布；阶段 C（周期表补全，D34–D38）进行中（D37 完成）** —— `src/chemistry/` 规则引擎（schema v2 `ElementDatabase`、`AufbauOrder`、`ElectronConfigEngine` 轨道展开与排布式、`transition`）与完整 118 元素 + 20 条例外数据（`assets/data/elements.json`）；旧 `orbital/element.*` 已退场，全部调用点切到 `chemistry::`；周期表已为 118 格（主表 18×7 + 镧系/锕系两行）并带完整元素详情面板（静态属性、电负性 / 半径 / 氧化态按钮）；离子排布已并入 `ElectronConfigEngine::compute(..., charge)`（D36，`|charge| <= 8`）；`ElectronConfigEngine` 内置 119 格中性排布缓存（D37，`getCachedByZ` 指针稳定，`g_configEngine` 共享给面板），另有 2D 能级图、2D 玻尔视图、3D 原子核与壳层、NaCl 晶体、电子跃迁、3D 轨道形状、电子云。数据层单测挂 CTest 3 组（`tests/`）。**下一个开发日 D38 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：周期表补全收口（D38，`0.5.0`）→ 能级图/轨道接入（D39–D42）→ UI 重做（D43–D49）；晶体迭代、分子编辑器与 Web 顺延到 D50+（见 [devlog/backlog.md](devlog/backlog.md)）。f 轨道形状、点云跟随原子仍未排期。阶段与版本总览见 [devlog/milestone.md](devlog/milestone.md)，长期规则与契约见 [devlog/generalplan.md](devlog/generalplan.md)。
 - 化学数据一律放 `assets/data/*.json`，C++ 代码里禁止硬编码大段化学数据。
 - 第 21 天完成架构拆分：`main.cpp` 只做窗口与调度，`app/` `render/` `ui/` `orbital/` 四层，依赖单向向下。
 - **最终形态包含网页版**：同一份 C++ 用 Emscripten 编成 WebAssembly 跑在浏览器里（不是另写一套前端）。
@@ -89,7 +89,7 @@ cd build-web && python3 -m http.server 8765
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
-ctest --test-dir build --output-on-failure   # 期望 3/3 passed：element_data 6427、crystal_data 48、chemistry_data 27211 checks
+ctest --test-dir build --output-on-failure   # 期望 3/3 passed：element_data 6457、crystal_data 48、chemistry_data 28170 checks
 
 ./build/molecule_viewer --help
 ./build/molecule_viewer --version
@@ -111,6 +111,7 @@ ctest --test-dir build --output-on-failure   # 期望 3/3 passed：element_data 
 ./build/molecule_viewer --dump-shells Fe 2   # 期望 shells 3 [2 8 14]、24 个电子（4s 先失）
 ./build/molecule_viewer --dump-shells O      # 期望 shells 2 [2 6]
 ./build/molecule_viewer --dump-shells Fe 27  # 期望退出码 255：电荷超出 [-4, 26]
+./build/molecule_viewer --dump-cache-stats   # 期望 hits 11682 / misses 118 / pointers stable / all valid，退出码 0
 ./build/molecule_viewer --dump-orbital s    # 期望 bbox 三轴都是 ±1.000，winding 0 reversed，volume 99.3%，degenerate 96
 ./build/molecule_viewer --dump-orbital pz   # 期望 bbox z=±1.000 而 x/y=±0.500；剖面 y-z 是两个相切的球
 ./build/molecule_viewer --dump-orbital dxy  # 期望 bbox x/y=±0.768、z=±0.384，4 瓣，volume 98.7%
@@ -201,7 +202,7 @@ ctest --test-dir build --output-on-failure   # 期望 3/3 passed：element_data 
 src/
 ├── main.cpp           244   入口 / 窗口装配 / renderFrame 调度（含 updateExcitation）/ 清理（碰 GL）
 ├── app/                     应用层：不碰 GL，不碰 ImGui（input.cpp 例外：读 ImGui 的 WantCapture）
-│   ├── app_state.h    235   全部全局状态与常量（inline 变量）+ 晶体/原子模型互斥入口 + `g_transitions` / `g_excitation`
+│   ├── app_state.h    243   全部全局状态与常量（inline 变量）+ 晶体/原子模型互斥入口 + `g_transitions` / `g_excitation` / `g_configEngine`
 │   ├── atom_state.h    92   当前原子：z / charge / view + 3D 模型三个开关 + select/addCharge/registeredIon
 │   ├── ionic_state.h   34   离子晶体：visible / crystalIndex / repeat / radiusScale
 │   ├── view_mode.h     31   ViewMode { Atom2D, Atom3D }
@@ -214,18 +215,18 @@ src/
 │   ├── input.h         18   input::attach()
 │   ├── input.cpp      319   鼠标 / 滚轮 / 键盘（V / A / N / E / I / + / -）/ 拖拽回调 + 拾取
 │   ├── cli.h           30   cli::Options / cli::parse()
-│   └── cli.cpp       1010   --help / --version / 九个 --dump（含 --dump-transition）；全部输出英文 ASCII
+│   └── cli.cpp       1103   --help / --version / 十个 --dump（含 --dump-transition / --dump-cache-stats）；全部输出英文 ASCII
 ├── render/                  渲染层：唯一调用 OpenGL 的地方
 │   ├── renderer.h     104   init / shutdown / printContextInfo / drawScene / sync* / cloudStats / 各批次 draw
 │   └── renderer.cpp  1221   初始 GL 状态 + 着色器 + uniform 缓存 + 网格上传 + 三阶段绘制编排 + 原子/晶体实例批次 + 3D 壳层闪光 + 释放
 ├── ui/                      ImGui 层：不碰 GL
 │   ├── control_panel.h 22   主面板与 3D 标签声明
-│   ├── control_panel.cpp 539 主控制面板 + 选择详情 + 键位表 + IONIC CRYSTAL 段 + 3D 标签
-│   ├── periodic_table.h 42 / .cpp 371   18 族网格 + 族号表头 + 详情区 + 键位提示 + ASCII（只当 AtomState 的编辑器）
-│   ├── energy_diagram.h 70 / .cpp 616   洪特分配、方框与自旋箭头、可点击虚拟目标行、吸收/发射箭头与光子行、ASCII
+│   ├── control_panel.cpp 548 主控制面板 + 选择详情 + 键位表 + IONIC CRYSTAL 段 + 3D 标签
+│   ├── periodic_table.h 45 / .cpp 548   18 族网格（118 格）+ 族号表头 + 详情区 + 键位提示 + ASCII（只当 AtomState 的编辑器）
+│   ├── energy_diagram.h 75 / .cpp 637   洪特分配、方框与自旋箭头、可点击虚拟目标行、吸收/发射箭头与光子行、ASCII
 │   ├── orbital_panel.h 41 / .cpp 56     轨道形状下拉框
 │   ├── cloud_panel.h   47 / .cpp 88     电子云控件（n / 角向 / 点数 / 点径 / 不透明度）
-│   └── atom_view_2d.h  31 / .cpp 332    2D 玻尔视图：密堆质子 + 同心壳层 + 电子点（含跃迁跳层高亮）
+│   └── atom_view_2d.h  32 / .cpp 346    2D 玻尔视图：密堆质子 + 同心壳层 + 电子点（含跃迁跳层高亮）
 ├── data/                    纯数据 / 纯数学：不碰 GL、不碰 ImGui、**连 glm 都不碰**
 │   ├── nucleus_layout.h 55 / .cpp 137  核内核子格点（六方层堆 + 距离排序 + 哈希分质子/中子）
 │   ├── crystal.h      116 / .cpp 183   晶格矢量 + 分数坐标 + 复制 + 周期近邻壳层
@@ -239,7 +240,7 @@ src/
 │   ├── orbital_state.h      19   OrbitalState{ml, spinUp, spinDown}
 │   ├── element_database.h 120 / .cpp 713   schema v2 加载、校验、查询、categoryOf、activeDatabase
 │   ├── aufbau_order.h      43 / .cpp 148   Madelung 顺序、容量、rank、亚层文字工具
-│   ├── electron_config.h   97 / .cpp 362   填充、例外补丁、电荷修正（离子排布）、泡利/洪特展开、排布式
+│   ├── electron_config.h  124 / .cpp 384   填充、例外补丁、电荷修正（离子排布）、泡利/洪特展开、排布式、中性缓存
 │   └── transition.h        84 / .cpp 356   D26 跃迁（Rydberg / transitions.json / 光谱色 / 激发目标）迁入
 ├── orbital/                 纯数学几何（不碰 GL、不碰 ImGui）
 │   ├── shape.h   105 / .cpp 719   s/p 球拼 + d 球谐变形 + 梯度法线 + 体积自检 + ASCII
@@ -345,6 +346,7 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 34 | 118 格周期表布局：`ui/periodic_table_layout.h` 纯布局（主表 18×7 + 镧系/锕系两行、占位格、自适应宽度）、分类着色、`--dump-table` 新布局 | 完成；构建 0 warning、ctest 3/3（28066 checks）、30 条回归仅 `--dump-table` 预期变化 |
 | Day 35 | 元素详情面板：静态属性（英文名 / 电负性 / 共价半径 / 范德华半径 / 氧化态，空值 `-`）、排布式与壳层沿用引擎结果、`Common oxidation states (ionic schematic)` 按钮由 `common_oxidation_states` 生成（选中态由 `atom.charge` 反查）、登记半径才显示 `ionic radius`、invalid 红字提示 | 完成；构建 0 warning、ctest 3/3（28066 checks）、30 条回归逐字一致（UI 属 GUI 项，预期结果见 devlog 原理文档） |
 | Day 36 | 离子排布并入引擎：`ElectronConfigEngine::compute / computeByZ` 支持 `charge`（阳离子先失最外层、外层空后动内层；阴离子 Aufbau 续填；电荷绝对值 > 8 或超总电子数 invalid，`kMaxAbsCharge = 8`）；删除 D33 适配 `applyIonCharge` / `computeIon` / `computeIonByZ` / `computeIonConfig`，全部调用点改 `compute(..., charge)`；CLI 对 invalid 电荷报错退出，周期表详情红字提示、能级图对 invalid 清空；`AtomState::addCharge` 仍夹紧 `[-4, Z]` | 完成；构建 0 warning、ctest 3/3（`element_data` 6457 + `crystal_data` 48 + `chemistry_data` 28131）、30 条回归逐字一致；新增 D36 单测 65 + 元素单测 30 条 |
+| Day 37 | 配置缓存与性能：`ElectronConfigEngine` 内部 119 格固定 `std::array<std::optional<ElectronConfigResult>, 119>` 只缓存中性 `charge = 0`（首遍 118 次 miss、之后命中），新增 `getCachedByZ(z)`（指针稳定、越界/未知返回 nullptr 不计数）、`cacheStats()` / `ElectronConfigCacheStats`；`compute` / `computeByZ` 中性走缓存拷贝、离子仍现算；`app_state.h` 新增共享 `g_configEngine`，周期表详情 / 能级图 / 2D 视图 / 控制面板中性路径只取指针；`--dump-cache-stats` 实测 100 遍 × 118 元素 hits 11682 / misses 118 / pointers stable / all valid（约 0.2 ms 总计） | 完成；构建 0 warning、ctest 3/3（`element_data` 6457 + `crystal_data` 48 + `chemistry_data` 28170）、30 条回归逐字一致（UI 属 GUI 项，预期结果见 devlog 原理文档）；新增 D37 单测 39 条 |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
@@ -352,7 +354,7 @@ Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子�
 Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面板要读它就传引用，
 **不要**再往 `PeriodicTableState` 或别的地方加一份 `z` / `charge`。
 
-**D37 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：D34–D49 共 16 天、三个阶段（阶段 C D34–D36 已完成）
+**D38 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：D34–D49 共 16 天、三个阶段（阶段 C D34–D37 已完成）
 （C 周期表补全 D34–D38 / D 能级图与轨道接入 D39–D42 / E UI 重做 D43–D49），
 阶段末的收口日才打 tag（`0.5.0` / `0.6.0` / `0.7.0`）；阶段 B（D28–D33）已完成并收口 `0.4.0`。
 开工前读 [devlog/milestone.md](devlog/milestone.md)（当前位置、完成定义、收口门槛）与
@@ -384,6 +386,7 @@ Web、晶体迭代、分子编辑器、f 轨道形状与 `1.0.0` 都在 [devlog/
 | 体积未知/无预算 | 2026-12-19 Release 实测 1.01 MB（gzip ≈ 399 KB） | 阶段 F 定预算（wasm ≤ 4 MB、data ≤ 2 MB、gzip ≤ 3 MB）并写进 CI |
 | Windows MSVC 产物未实机验证 | CI 编过，未双击运行 | 需要一台 Windows |
 | 中文 UI 缺字形 | ImGui 默认字体不含中文 | 面板标签暂用英文；要中文得加载字体文件 |
+| 每次查询重算电子排布 | **已解决（D37）**：`ElectronConfigEngine` 119 格中性缓存 + `getCachedByZ` 指针稳定；离子仍现算不缓存 | 完成 |
 | 跃迁参考波长是示意值 | `transitions.json` 只有 7 条，非精确光谱；类氢走 13.6 eV Rydberg 近似（Hα 算 656.4 而非 656.28） | 只用于教学演示；要精确需接光谱数据库，不在计划内 |
 | 界面只能从 HOMO 激发 | 点击规则固定为「HOMO → 上方空亚层」，不支持从已激发亚层再跳 | 按计划「只允许单电子跃迁」；Hα 2p→3s 用 `--dump-transition H 0 2p 3s` 查或用 Li 2s→2p 看红色 |
 | 跃迁状态机没有直接单测 | D27 的 CTest 覆盖数据层（元素/跃迁计算/晶体）；`app/excitation.cpp` 的时间相位依赖 `glfwGetTime()`，未纳入测试 | 若要测，可把 `updateExcitation(now)` 改成纯函数传时间；当前 GUI 视觉项由用户自查 |

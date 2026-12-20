@@ -1188,5 +1188,105 @@ int main()
         CHECK_EQ(unknownIon.totalElectrons, 0);
     }
 
+    // ============================================================
+    //  9. 配置缓存（第 37 天）：只缓存中性结果、指针稳定、命中统计
+    // ============================================================
+    {
+        // 新引擎初始没有缓存：首次查询 miss，再次查询 hit 且返回同一地址
+        chemistry::ElectronConfigEngine cacheEngine(db);
+        const chemistry::ElectronConfigCacheStats s0 = cacheEngine.cacheStats();
+        CHECK_EQ(s0.hits, 0LL);
+        CHECK_EQ(s0.misses, 0LL);
+
+        const chemistry::ElectronConfigResult* iron = cacheEngine.getCachedByZ(26);
+        CHECK(iron != nullptr);
+        if (iron)
+        {
+            CHECK(iron->valid);
+            CHECK_EQ(iron->charge, 0);
+            CHECK_EQ(iron->meta.Z, 26);
+            CHECK_EQ(iron->totalElectrons, 26);
+            CHECK_EQ(iron->configText, std::string("1s2 2s2 2p6 3s2 3p6 3d6 4s2"));
+        }
+        const chemistry::ElectronConfigCacheStats s1 = cacheEngine.cacheStats();
+        CHECK_EQ(s1.misses, 1LL);
+        CHECK_EQ(s1.hits, 0LL);
+
+        const chemistry::ElectronConfigResult* ironAgain = cacheEngine.getCachedByZ(26);
+        CHECK(ironAgain == iron);
+        const chemistry::ElectronConfigCacheStats s2 = cacheEngine.cacheStats();
+        CHECK_EQ(s2.hits, 1LL);
+        CHECK_EQ(s2.misses, 1LL);
+
+        // 越界 / 数据库里不存在的 Z 返回 nullptr，且不占缓存、不计入统计
+        CHECK(cacheEngine.getCachedByZ(0) == nullptr);
+        CHECK(cacheEngine.getCachedByZ(119) == nullptr);
+        CHECK(cacheEngine.getCachedByZ(-3) == nullptr);
+        const chemistry::ElectronConfigCacheStats s3 = cacheEngine.cacheStats();
+        CHECK_EQ(s3.hits, 1LL);
+        CHECK_EQ(s3.misses, 1LL);
+
+        // 离子现算不缓存：hits / misses 不变
+        const chemistry::ElectronConfigResult ion2 = cacheEngine.computeByZ(26, 2);
+        const chemistry::ElectronConfigResult ion3 = cacheEngine.compute("Fe", 3);
+        CHECK(ion2.valid && ion3.valid);
+        CHECK_EQ(ion2.totalElectrons, 24);
+        CHECK_EQ(ion3.totalElectrons, 23);
+        const chemistry::ElectronConfigCacheStats s4 = cacheEngine.cacheStats();
+        CHECK_EQ(s4.hits, 1LL);
+        CHECK_EQ(s4.misses, 1LL);
+
+        // charge == 0 的 compute / computeByZ 也走缓存（返回值做一次拷贝）
+        const chemistry::ElectronConfigResult neutralCopy = cacheEngine.computeByZ(26, 0);
+        CHECK_EQ(neutralCopy.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d6 4s2"));
+        const chemistry::ElectronConfigCacheStats s5 = cacheEngine.cacheStats();
+        CHECK_EQ(s5.hits, 2LL);
+        CHECK_EQ(s5.misses, 1LL);
+
+        // 未知元素（含带电荷）不进入缓存、不计数
+        const chemistry::ElectronConfigResult unknown = cacheEngine.compute("Xx");
+        CHECK(!unknown.valid);
+        const chemistry::ElectronConfigCacheStats s6 = cacheEngine.cacheStats();
+        CHECK_EQ(s6.hits, 2LL);
+        CHECK_EQ(s6.misses, 1LL);
+
+        // 验收：新引擎连续 100 遍遍历 118 个元素 → misses == 118、hits == 100*118 - 118
+        chemistry::ElectronConfigEngine hot(db);
+        std::vector<const chemistry::ElectronConfigResult*> firstPtrs(119, nullptr);
+        bool stable = true;
+        bool allValid = true;
+        for (int pass = 0; pass < 100; ++pass)
+        {
+            for (const chemistry::ElementMeta& e : db.elements())
+            {
+                const chemistry::ElectronConfigResult* p = hot.getCachedByZ(e.Z);
+                if (p == nullptr || !p->valid || p->charge != 0 || p->meta.Z != e.Z)
+                {
+                    allValid = false;
+                    continue;
+                }
+                if (firstPtrs[static_cast<std::size_t>(e.Z)] == nullptr)
+                    firstPtrs[static_cast<std::size_t>(e.Z)] = p;
+                else if (firstPtrs[static_cast<std::size_t>(e.Z)] != p)
+                    stable = false;
+            }
+        }
+        CHECK(stable);
+        CHECK(allValid);
+        const chemistry::ElectronConfigCacheStats hotStats = hot.cacheStats();
+        CHECK_EQ(hotStats.misses, 118LL);
+        CHECK_EQ(hotStats.hits, 100LL * 118LL - 118LL);
+        // 第二遍遍历时所有元素指针都已与首遍相同（抽查 1 / 26 / 118）
+        const chemistry::ElectronConfigResult* h1 = hot.getCachedByZ(1);
+        const chemistry::ElectronConfigResult* h26 = hot.getCachedByZ(26);
+        const chemistry::ElectronConfigResult* h118 = hot.getCachedByZ(118);
+        CHECK(h1 == firstPtrs[1]);
+        CHECK(h26 == firstPtrs[26]);
+        CHECK(h118 == firstPtrs[118]);
+        CHECK_EQ(h26->configText, std::string("1s2 2s2 2p6 3s2 3p6 3d6 4s2"));
+        CHECK_EQ(h1->configText, std::string("1s1"));
+        CHECK_EQ(h118->configText, std::string("1s2 2s2 2p6 3s2 3p6 3d10 4s2 4p6 4d10 4f14 5s2 5p6 5d10 5f14 6s2 6p6 6d10 7s2 7p6"));
+    }
+
     TEST_MAIN_END();
 }

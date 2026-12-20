@@ -92,6 +92,8 @@ ElectronConfigResult ElectronConfigEngine::compute(const std::string& symbolOrZ,
         result.error = "unknown element: " + symbolOrZ;
         return result;
     }
+    // D37：中性结果走缓存（返回值版本做一次拷贝以兼容旧调用点）；离子现算不缓存。
+    if (charge == 0) return *getCachedByZ(z);
     return computeForMeta(*meta, charge);
 }
 
@@ -104,7 +106,27 @@ ElectronConfigResult ElectronConfigEngine::computeByZ(int z, int charge) const
         result.error = "unknown element: " + std::to_string(z);
         return result;
     }
+    if (charge == 0) return *getCachedByZ(z);
     return computeForMeta(*meta, charge);
+}
+
+const ElectronConfigResult* ElectronConfigEngine::getCachedByZ(int z) const
+{
+    if (z < 1 || z >= kCacheSlots) return nullptr;
+    std::optional<ElectronConfigResult>& slot = cache_[static_cast<std::size_t>(z)];
+    if (slot.has_value())
+    {
+        ++cacheHits_;
+        return &*slot;
+    }
+
+    const ElementMeta* meta = db_.findByZ(z);
+    if (meta == nullptr) return nullptr;   // 无效 Z 不占缓存、不计入统计
+
+    // 固定数组里的 optional：emplace 只构造内部对象，不搬动已返回的指针。
+    slot.emplace(computeForMeta(*meta, 0));
+    ++cacheMisses_;
+    return &*slot;
 }
 
 ElectronConfigResult ElectronConfigEngine::computeForMeta(const ElementMeta& meta,

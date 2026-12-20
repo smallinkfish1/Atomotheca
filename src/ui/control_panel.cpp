@@ -277,12 +277,21 @@ void drawControlPanel(const orbital::CloudStats& stats)
                 // 一行摘要：和 --dump-atom3d 打的是同一份数
                 if (const chemistry::ElementMeta* el = g_elements.findByZ(g_atom.z))
                 {
-                    const chemistry::ElectronConfigResult ion =
-                        chemistry::ElectronConfigEngine(g_elements).computeByZ(el->Z, g_atom.charge);
-                    ImGui::TextDisabled("%s   %d p + %d n   shells %s",
-                                        chemistry::ionLabel(el->symbol, g_atom.charge).c_str(),
-                                        el->Z, el->neutronCount,
-                                        chemistry::formatShells(ion.shellElectrons).c_str());
+                    // D37：中性取共享引擎缓存指针；离子现算（临时结果）
+                    chemistry::ElectronConfigResult ionValue;
+                    const chemistry::ElectronConfigResult* ionPtr = nullptr;
+                    if (g_atom.charge == 0)
+                        ionPtr = g_configEngine.getCachedByZ(el->Z);
+                    else
+                    {
+                        ionValue = g_configEngine.computeByZ(el->Z, g_atom.charge);
+                        ionPtr   = &ionValue;
+                    }
+                    if (ionPtr != nullptr)
+                        ImGui::TextDisabled("%s   %d p + %d n   shells %s",
+                                            chemistry::ionLabel(el->symbol, g_atom.charge).c_str(),
+                                            el->Z, el->neutronCount,
+                                            chemistry::formatShells(ionPtr->shellElectrons).c_str());
                 }
 
                 if (g_atom.view != app::ViewMode::Atom3D)

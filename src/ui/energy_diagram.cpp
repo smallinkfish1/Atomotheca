@@ -120,7 +120,8 @@ ImU32 packRgb(const std::array<float, 3>& rgb)
 // ============================================================
 //  缓存
 // ============================================================
-void EnergyDiagramState::refresh(const chemistry::ElementMeta& element, int charge)
+void EnergyDiagramState::refresh(const chemistry::ElectronConfigEngine& engine,
+                                 const chemistry::ElementMeta& element, int charge)
 {
     // 只有元素或电荷变了才重建。每帧重建等于每帧复制一遍 vector，
     // 是技术债里记着的那条「按值返回 vector」的具体来源。
@@ -132,8 +133,24 @@ void EnergyDiagramState::refresh(const chemistry::ElementMeta& element, int char
     lastHint.clear();
     lastHintTime = -1.0;
 
-    const chemistry::ElectronConfigResult ion =
-        chemistry::computeElectronConfig(element.symbol, charge);
+    // D37：中性结果直接取共享引擎的缓存指针（不再拷贝整份结果）；离子现算一份临时结果。
+    chemistry::ElectronConfigResult ionValue;
+    const chemistry::ElectronConfigResult* ionPtr = nullptr;
+    if (charge == 0)
+    {
+        ionPtr = engine.getCachedByZ(element.Z);
+    }
+    else
+    {
+        ionValue = engine.computeByZ(element.Z, charge);
+        ionPtr   = &ionValue;
+    }
+    if (ionPtr == nullptr)
+    {
+        ionValue = engine.computeByZ(element.Z, charge);
+        ionPtr   = &ionValue;
+    }
+    const chemistry::ElectronConfigResult& ion = *ionPtr;
     rows.clear();
     if (!ion.valid) return;   // 电荷非法（|charge| > 8 等）：不画能级图，由周期表详情提示错误
 
@@ -213,6 +230,7 @@ void EnergyDiagramState::refresh(const chemistry::ElementMeta& element, int char
 //  窗口
 // ============================================================
 void drawEnergyDiagram(const chemistry::ElementDatabase& db,
+                       const chemistry::ElectronConfigEngine& engine,
                        int atomicNumber, int charge,
                        EnergyDiagramState& state)
 {
@@ -221,7 +239,7 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
     const chemistry::ElementMeta* el = db.findByZ(atomicNumber);
     if (el == nullptr) return;                     // main 已保证只在数据库非空时调用
 
-    state.refresh(*el, charge);
+    state.refresh(engine, *el, charge);
 
     const int rowCount = static_cast<int>(state.rows.size());
     if (rowCount == 0) return;
@@ -570,7 +588,8 @@ void printEnergyDiagramAscii(const chemistry::ElementDatabase& db,
     }
 
     EnergyDiagramState state;
-    state.refresh(*el, charge);
+    const chemistry::ElectronConfigEngine engine(db);
+    state.refresh(engine, *el, charge);
 
     std::printf("%s  %s   Z=%d", el->symbol.c_str(), el->nameEn.c_str(), el->Z);
     if (charge != 0) std::printf("   charge %+d", charge);

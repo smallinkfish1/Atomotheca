@@ -29,7 +29,9 @@ struct PeriodicTableState
 //
 // atom 传引用：点格子写 atom.select(z)，点离子按钮写 atom.charge。
 // 面板自己不保存「选了什么」——它只是 AtomState 的编辑界面。
+// engine 由调用方传入（app_state 的共享引擎，D37）：中性结果直接取引擎缓存指针。
 void drawPeriodicTable(const chemistry::ElementDatabase& db,
+                       const chemistry::ElectronConfigEngine& engine,
                        app::AtomState& atom,
                        PeriodicTableState& state);
 

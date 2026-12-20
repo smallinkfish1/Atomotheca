@@ -53,13 +53,16 @@ struct EnergyDiagramState
     double      lastHintTime = -1.0;
 
     // 输入没变就直接返回；变了才重建 rows。
-    void refresh(const chemistry::ElementMeta& element, int charge);
+    // engine 传引用：charge == 0 直接取共享引擎缓存指针（D37），离子现算。
+    void refresh(const chemistry::ElectronConfigEngine& engine,
+                 const chemistry::ElementMeta& element, int charge);
 };
 
 // 画能级图窗口。
 // 元素和电荷由调用方给（跟着周期表的选择走），面板自己不做选择 ——
 // 同一份「当前看什么」存在两处，迟早会不一致。
 void drawEnergyDiagram(const chemistry::ElementDatabase& db,
+                       const chemistry::ElectronConfigEngine& engine,
                        int atomicNumber, int charge,
                        EnergyDiagramState& state);
 

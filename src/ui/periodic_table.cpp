@@ -101,6 +101,7 @@ int maxPeriod(const chemistry::ElementDatabase& db)
 //  窗口
 // ============================================================
 void drawPeriodicTable(const chemistry::ElementDatabase& db,
+                       const chemistry::ElectronConfigEngine& engine,
                        app::AtomState& atom,
                        PeriodicTableState& state)
 {
@@ -403,8 +404,24 @@ void drawPeriodicTable(const chemistry::ElementDatabase& db,
     ImGui::Spacing();
 
     // 排布式、壳层、电子数全部来自引擎结果；面板只负责显示，不拼接字符串。
-    const chemistry::ElectronConfigEngine engine(db);
-    const chemistry::ElectronConfigResult ion = engine.computeByZ(sel->Z, atom.charge);
+    // D37：中性原子取共享引擎的缓存指针（零拷贝）；只有离子才现算一份临时结果。
+    chemistry::ElectronConfigResult ionValue;
+    const chemistry::ElectronConfigResult* ionPtr = nullptr;
+    if (atom.charge == 0)
+    {
+        ionPtr = engine.getCachedByZ(sel->Z);
+    }
+    else
+    {
+        ionValue = engine.computeByZ(sel->Z, atom.charge);
+        ionPtr   = &ionValue;
+    }
+    if (ionPtr == nullptr)   // 理论上不会发生：sel 来自同一个数据库；兜底防崩溃
+    {
+        ionValue = engine.computeByZ(sel->Z, atom.charge);
+        ionPtr   = &ionValue;
+    }
+    const chemistry::ElectronConfigResult& ion = *ionPtr;
     if (!ion.valid)
     {
         ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "invalid: %s", ion.error.c_str());

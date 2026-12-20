@@ -36,8 +36,8 @@
 - **离子晶体**：NaCl 岩盐结构（支持 1×1×1 到 3×3×3 复制），按 Shannon 六配位半径保持真实离子比例
 - **电子跃迁演示**：在能级图点最高占据亚层上方的空轨道激发单个电子，演示吸收 / 回落 500 ms 过程；
   类氢体系用 Rydberg 公式，其余查 `assets/data/transitions.json` 的示意谱线，光子颜色随波长变化
-- **命令行数据验证**：`--dump*` 在无显卡环境下输出元素报告、周期表、能级图、壳层、3D 原子模型、晶体、跃迁与轨道 / 电子云自检；
-  数据层另有 CTest 3 组单元测试
+- **命令行数据验证**：`--dump*` 在无显卡环境下输出元素报告、周期表、能级图、壳层、3D 原子模型、晶体、跃迁与轨道 / 电子云自检，
+  `--dump-cache-stats` 校验配置缓存命中与指针稳定；数据层另有 CTest 3 组单元测试
 
 <!-- 截图见 devlog 分支 screenshots/，例如 day24-3D原子模型-铁.png -->
 
@@ -340,6 +340,14 @@
   `|charge| > 8` 或正电荷超过总电子数返回 invalid（英文 `error`）；阳离子被剥空的亚层保留 `electrons = 0`，
   使能级图仍画出「4s 空了」这一行（Fe²⁺ 的 4s 为 `0/2`）
 - 排布式字符串按 `n`、`l` 书写顺序拼接，填充顺序另由 `formatFillOrder` 生成，二者不同时 UI 额外显示 `fill order`
+- **配置缓存（D37）**：`ElectronConfigEngine` 内部固定 119 格 `std::optional<ElectronConfigResult>`（下标 = Z，0 空置），
+  只缓存中性 `charge = 0` 的结果——首遍遍历 118 个元素 118 次 miss，之后全部命中；`getCachedByZ()` 返回
+  `const ElectronConfigResult*`，固定数组不扩容所以指针稳定；离子永远现算不缓存（避免电荷组合无限增长），
+  `compute` / `computeByZ` 保留返回值版本（中性走缓存后拷贝一次，离子现算）
+- UI 共用 `app_state.h` 的 `g_configEngine`：周期表详情、能级图、2D 视图、控制面板摘要对中性原子每帧只取缓存指针，
+  不构造临时引擎、不拷贝 `subshells` vector；只有离子（如 Fe³⁺）才现算一份临时结果
+- `--dump-cache-stats` 新建引擎后 100 遍 × 118 元素 = 11800 次查询：`hits 11682`、`misses 118`、指针全部稳定、
+  118 个结果全部 valid；实测 100 遍查询约 0.2 ms（单遍 118 元素约 0.002 ms，随机器变化），远低于 2 ms 帧预算
 - 跃迁参考在 `chemistry::transition`：类氢体系走 Rydberg 公式，其余查 `transitions.json`；
   提供 `wavelengthToRgb`、`isVisibleWavelength` 与 `wavelengthBandName`（656 nm 映射为纯红）
 - 周期表布局统一由 `ui/periodic_table_layout.h` 的 `tableSlotOf()` 推导：主表按 `(period, group)`，f 区按 Z 范围 57–71 / 89–103 排到第 3 列起 15 格；
@@ -629,6 +637,7 @@ ctest --test-dir build --output-on-failure
 ./build/molecule_viewer --dump-orbital dz2      # d 轨道；省略形状名则九个全打
 ./build/molecule_viewer --dump-cloud            # 电子云采样自检：默认 8 个轨道的摘要表
 ./build/molecule_viewer --dump-cloud 3dz2       # 单个轨道：统计 + 一维径向剖面 + 二维 ASCII 剖面
+./build/molecule_viewer --dump-cache-stats      # 配置缓存自检：100 遍遍历 118 元素，命中 / 指针稳定 / 耗时
 ```
 
 `--dump*` 是纯数据层验证，不打开窗口、不需要 GL 上下文，可以在没有显卡的环境（CI）里跑。
@@ -774,6 +783,8 @@ Na  (Sodium)   reference wavelengths from transitions.json
 ```
 
 `--dump-cloud` 检查采样对不对，四类互相独立的量：`⟨r⟩` 与 `⟨r²⟩` 对闭式解、`⟨cos²θ⟩` 对球面数值积分、径向节面位置对 `n − l − 1`、径向 CDF 的 Kolmogorov–Smirnov 偏差对 `1.36/√N`。写法是「主量子数 + 形状」（`1s` / `2pz` / `3dz2` / `4dxy`），省略则打一张默认轨道的摘要表。
+
+`--dump-cache-stats` 检查中性排布缓存（`charge = 0`）：新引擎连续 100 遍遍历 118 个元素，打印 `hits` / `misses` / `pointers`（是否始终同一地址）/ `results`（是否全部 valid）与查询耗时；预期 `hits 11682`、`misses 118`、`pointers stable`、`all valid`，退出码 0（命中或指针不稳定时非零）。
 
 `--dump-orbital` 检查轨道网格本身：顶点规模、包围盒、法线长度、三角形绕序、顶点是否落在解析曲面上、有向体积与解析体积的比值，再给一张 ASCII 剖面。形状名可取 `s` / `px` / `py` / `pz` / `dxy` / `dyz` / `dxz` / `dx2y2` / `dz2`（下划线、`^`、连字符都忽略），省略则九个全打。
 

@@ -24,7 +24,7 @@
 - **元素数据库（Atomotheca）**：118 个元素（H–Og，1–7 周期）的静态数据由 `assets/data/elements.json`（schema v2）驱动，
   电子排布、壳层与常见离子由 `src/chemistry/` 规则引擎现算（Aufbau 顺序、20 个元素的例外补丁、泡利 / 洪特轨道展开），
   含电负性、共价半径、范德华半径、氧化态与 Shannon 六配位离子半径
-- **元素周期表面板**：18 族 × 7 周期网格，按 CPK 配色，点击查看排布式与详情并在中性原子 / 常见离子之间切换
+- **元素周期表面板**：18 族 × 7 周期主表 + 镧系 / 锕系两行（118 格），按元素分类着色，点击查看排布式与详情并在中性原子 / 常见离子之间切换
 - **2D 能级图**：按能量高低画出每个亚层的轨道方框与自旋箭头，4s 在 3d 下方，一眼看出填充顺序；可点击空亚层触发电子跃迁
 - **3D 轨道形状**：半透明的 s 球、p 哑铃，以及五个 d 轨道（四瓣梅花与 `d_z2` 的「两瓣 + 腰环」）；
   形状由球谐函数的角向部分 `r = |f(方向)|` 直接算出，边缘带 Fresnel 高光，可旋转观察
@@ -105,11 +105,12 @@
 
 按 `P` 键，或勾选控制面板里的 `Periodic table`。它是右侧的一个独立窗口，可以拖动、可以缩放。
 
-- 18 族 × 7 周期网格，顶部有 1–18 的族号表头，每格底色是该元素的 CPK 配色，左上角是原子序数、中间是元素符号
+- 18 族 × 7 周期主表 + 底部镧系（57–71）/ 锕系（89–103）两行，共 118 格；顶部有 1–18 的族号表头，每格底色按分类着色，左上角是原子序数、中间是元素符号
+- 第 6、7 周期第 3 列是占位格 `57-71` / `89-103`，点击分别选中 La / Ac；f 区 30 个元素排在下方两行，行首标 `6*` / `7*`
+- 格子尺寸随窗口宽度自适应（最大 32 px，最小 14 px）；宽度低于 20 px 时只显示元素符号、隐藏原子序数；窗口拖得过窄时出现横向滚动条
+- 悬停格子显示英文名、原子序数、周期、区块与分类
 - 第 2、3 周期的 3–12 族本来就是空的：那一层没有 d 轨道，不是数据缺失
 - 数据已收录全部 118 个元素（H–Og，周期 1–7）；淡灰空框表示「真实存在但数据库没收录」，当前 118 个已全覆盖，所以不会出现
-- **f 区布局尚未单独分列**：镧系（La–Lu）与锕系（Ac–Lr）在数据里都用第 3 族坐标占位，网格目前只显示各自的第一个元素 `La` / `Ac`；
-  其余 28 个 f 区元素已入库、可用 `--dump` 等命令行命令查询，完整 118 格布局与镧系 / 锕系两行属于后续阶段 C
 - 点任一格，下方显示英文名、原子量、中子数、周期 / 族、类别、区块、排布式、壳层分布等
 - 排布式下面若多出一行 `fill order`，说明填充次序与书写顺序不同（如 Fe 是 `4s2 3d6` 而不是 `3d6 4s2`）
 - `Atom` / `Fe2+` / `Fe3+` … 按钮由元素的 `common_ions` 生成，切换离子状态后排布式、电子数与离子半径按引擎重新推算
@@ -329,8 +330,11 @@
   排布式字符串按 `n`、`l` 书写顺序拼接，填充顺序另由 `formatFillOrder` 生成，二者不同时 UI 额外显示 `fill order`
 - 跃迁参考在 `chemistry::transition`：类氢体系走 Rydberg 公式，其余查 `transitions.json`；
   提供 `wavelengthToRgb`、`isVisibleWavelength` 与 `wavelengthBandName`（656 nm 映射为纯红）
-- 周期表按 `(period, group)` 坐标定位，不依赖数组顺序；族号表头与格子共用同一套 `SameLine` 坐标，用 `AddText` 居中而不是 `Text`
-- `cellExists()` 区分「位置本来不存在」（第 2、3 周期的 d 区）与「存在但没收录」，前者留白、后者画淡框
+- 周期表布局统一由 `ui/periodic_table_layout.h` 的 `tableSlotOf()` 推导：主表按 `(period, group)`，f 区按 Z 范围 57–71 / 89–103 排到第 3 列起 15 格；
+  主表 `(6,3)` / `(7,3)` 是占位格，`tableElementAt()` 按格子查元素，不依赖数组顺序
+- 族号表头与格子共用同一套 `SameLine` 坐标，用 `AddText` 居中而不是 `Text`；窄格文字自动缩字号
+- `mainCellExists()` 区分「位置本来不存在」（第 2、3 周期的 d 区）与「存在但没收录」，前者留白、后者画淡框
+- 默认格子宽度由屏幕宽推出（`cellWidthForDisplay()`），窗口内再按内容区宽度收缩；低于 20 px 只画符号，最小 14 px 后靠横向滚动
 - 格子用 `InvisibleButton` 占位 + `ImDrawList` 自绘：既能画两行文字，又靠 `PushID` 保证每格 ID 唯一
 - 能级图的**纵向位置由 `AufbauOrder` 的 `rank` 决定**（不是按 n 排序），所以 4s 自然落在 3d 下方；
   空层分两类：紧邻 HOMO 的「下一个填充位」（`placeholder`）与高能端用于点击激发的 3 个虚拟空亚层（`virtualTarget`）
@@ -447,7 +451,8 @@ molecule-viewer/
     │   └── cloud.h/.cpp             # 氢样径向函数、实球谐、CDF 反演、球面拒绝、自检
     ├── ui/                # ImGui 面板（不直接调用 OpenGL）
     │   ├── control_panel.h/.cpp     # 主控制面板（显示 / 原子模型 / 晶体 / 光照 / 图例 / 快捷键）+ 3D 标签
-    │   ├── periodic_table.h/.cpp    # 周期表（18 族 × 7 周期网格、详情、离子切换）
+    │   ├── periodic_table.h/.cpp    # 周期表（18 族 × 7 周期 + f 区两行、详情、离子切换）
+    │   ├── periodic_table_layout.h  # 118 格纯布局：slot 映射、自适应格子宽度（无 ImGui 依赖）
     │   ├── energy_diagram.h/.cpp    # 能级图（能量顺序、洪特规则、自旋箭头、电子跃迁）
     │   ├── atom_view_2d.h/.cpp      # 2D 玻尔视图（ImDrawList）
     │   ├── orbital_panel.h/.cpp     # 轨道形状控制项
@@ -661,15 +666,18 @@ element database: 118 elements  |  example O: 1s2 2s2 2p4
 3    Na  Mg                                          Al  Si  P   S   Cl  Ar
 4    K   Ca  Sc  Ti  V   Cr  Mn  Fe  Co  Ni  Cu  Zn  Ga  Ge  As  Se  Br  Kr
 5    Rb  Sr  Y   Zr  Nb  Mo  Tc  Ru  Rh  Pd  Ag  Cd  In  Sn  Sb  Te  I   Xe
-6    Cs  Ba  La  Hf  Ta  W   Re  Os  Ir  Pt  Au  Hg  Tl  Pb  Bi  Po  At  Rn
-7    Fr  Ra  Ac  Rf  Db  Sg  Bh  Hs  Mt  Ds  Rg  Cn  Nh  Fl  Mc  Lv  Ts  Og
+6    Cs  Ba  *   Hf  Ta  W   Re  Os  Ir  Pt  Au  Hg  Tl  Pb  Bi  Po  At  Rn
+7    Fr  Ra  *   Rf  Db  Sg  Bh  Hs  Mt  Ds  Rg  Cn  Nh  Fl  Mc  Lv  Ts  Og
 
-legend: symbol=in database   . =exists but not in database   blank=no element there
+6*           La  Ce  Pr  Nd  Pm  Sm  Eu  Gd  Tb  Dy  Ho  Er  Tm  Yb  Lu
+7*           Ac  Th  Pa  U   Np  Pu  Am  Cm  Bk  Cf  Es  Fm  Md  No  Lr
+
+legend: symbol=in database   . =exists but not in database   * =f-block placeholder (6* / 7* rows below)   blank=no element there
 ```
 
-118 个元素全部收录，第 4–7 周期 18 格全满。第 2、3 周期中间的空白不是缺数据——那一层没有 d 轨道，3–12 族本就不存在。
-镧系 / 锕系（f 区）在数据里用 `group = 3` 占位，所以第 6 / 7 周期第 3 格目前只显示首元素 `La` / `Ac`；
-完整 118 格及镧系 / 锕系两行布局尚待后续周期表更新。
+118 个元素全部收录：主表 18 族 × 7 周期，底部另起镧系（`6*` 行，57–71）与锕系（`7*` 行，89–103）两行，
+都从第 3 列起连续 15 格。主表第 6、7 周期第 3 列的 `*` 是 f 区占位格（界面里显示 `57-71` / `89-103`，
+点击选中 La / Ac）。第 2、3 周期中间的空白不是缺数据——那一层没有 d 轨道，3–12 族本就不存在。
 
 `--dump-levels` 用 ASCII 打印能级图，用来核对「谁在谁上面」：
 

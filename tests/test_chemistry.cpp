@@ -19,6 +19,7 @@
 #include "chemistry/aufbau_order.h"
 #include "chemistry/electron_config.h"
 #include "chemistry/element_database.h"
+#include "ui/periodic_table_layout.h"
 
 #include <nlohmann/json.hpp>
 
@@ -960,6 +961,93 @@ int main()
             for (char ch : r.configText)
                 CHECK(static_cast<unsigned char>(ch) < 128);
         }
+    }
+
+    // ============================================================
+    //  7. 周期表布局（第 34 天）：118 格全部有唯一位置，f 区两行从第 3 列起
+    // ============================================================
+    {
+        bool seen[ui::kTableRows + 1][ui::kTableGroups + 1] = {};
+        int  placed = 0;
+        int  mainCount = 0;
+        int  fCount = 0;
+        for (const chemistry::ElementMeta& e : db.elements())
+        {
+            const ui::TableSlot slot = ui::tableSlotOf(e);
+            CHECK(slot.row >= 1 && slot.row <= ui::kTableRows);
+            CHECK(slot.col >= 1 && slot.col <= ui::kTableGroups);
+            if (slot.row < 1 || slot.row > ui::kTableRows ||
+                slot.col < 1 || slot.col > ui::kTableGroups)
+                continue;
+            CHECK(!seen[slot.row][slot.col]);   // 没有两个元素重叠在一个格子
+            seen[slot.row][slot.col] = true;
+            ++placed;
+
+            if (e.block == 'f')
+            {
+                ++fCount;
+                CHECK(ui::isFBlockRow(slot.row));
+                CHECK(slot.col >= ui::kFBlockFirstCol &&
+                      slot.col < ui::kFBlockFirstCol + 15);
+                const int firstZ = ui::fBlockFirstZForRow(slot.row);
+                CHECK_EQ(slot.col, ui::kFBlockFirstCol + (e.Z - firstZ));
+                CHECK_EQ(e.Z, slot.row == 8 ? (57 + (slot.col - 3)) : (89 + (slot.col - 3)));
+            }
+            else
+            {
+                ++mainCount;
+                CHECK(ui::isMainRow(slot.row));
+                CHECK_EQ(slot.row, e.period);
+                CHECK_EQ(slot.col, e.group);
+                CHECK(ui::mainCellExists(slot.row, slot.col));
+            }
+        }
+        CHECK_EQ(placed, 118);
+        CHECK_EQ(mainCount, 118 - 30);
+        CHECK_EQ(fCount, 30);
+
+        // 主表 (6,3)/(7,3) 是 f 区占位格，不放元素
+        CHECK(ui::isFBlockPlaceholder(6, 3));
+        CHECK(ui::isFBlockPlaceholder(7, 3));
+        CHECK(!ui::isFBlockPlaceholder(4, 3));
+        CHECK_EQ(ui::fBlockPlaceholderFirstZ(6, 3), 57);
+        CHECK_EQ(ui::fBlockPlaceholderFirstZ(7, 3), 89);
+        CHECK(ui::tableElementAt(db, 6, 3) == nullptr);
+        CHECK(ui::tableElementAt(db, 7, 3) == nullptr);
+
+        // 镧系 / 锕系两行的端点元素位置
+        const chemistry::ElementMeta* la = ui::tableElementAt(db, 8, 3);
+        const chemistry::ElementMeta* lu = ui::tableElementAt(db, 8, 17);
+        const chemistry::ElementMeta* ac = ui::tableElementAt(db, 9, 3);
+        const chemistry::ElementMeta* lr = ui::tableElementAt(db, 9, 17);
+        CHECK(la != nullptr && la->Z == 57);
+        CHECK(lu != nullptr && lu->Z == 71);
+        CHECK(ac != nullptr && ac->Z == 89);
+        CHECK(lr != nullptr && lr->Z == 103);
+        CHECK(ui::tableElementAt(db, 8, 18) == nullptr);   // 第 18 列留空
+        CHECK(ui::tableElementAt(db, 9, 1) == nullptr);    // 前两列留空
+        CHECK(ui::tableElementAt(db, 9, 2) == nullptr);
+
+        // 主表其他格子仍按 (period, group)
+        const chemistry::ElementMeta* h = ui::tableElementAt(db, 1, 1);
+        const chemistry::ElementMeta* og = ui::tableElementAt(db, 7, 18);
+        CHECK(h != nullptr && h->Z == 1);
+        CHECK(og != nullptr && og->Z == 118);
+
+        // 逻辑上不存在的格子与「存在但缺数据」的区分
+        CHECK(!ui::mainCellExists(2, 5));
+        CHECK(ui::mainCellExists(4, 10));
+        CHECK(ui::mainCellExists(6, 3));
+
+        // 自适应格子尺寸：1280/800 满 32 px，640 仍 >= 20 px 显示 Z，480 >= 14 px
+        CHECK_NEAR(ui::cellWidthForDisplay(1280.0f), 32.0f, 1e-4);
+        CHECK_NEAR(ui::cellWidthForDisplay(800.0f), 32.0f, 1e-4);
+        CHECK(ui::cellWidthForDisplay(640.0f) >= 20.0f);
+        CHECK(ui::cellWidthForDisplay(480.0f) >= ui::kCellMinWidth);
+        CHECK(ui::cellWidthForDisplay(640.0f) <= ui::kCellMaxWidth);
+        // 默认窗口宽度不越出 640 / 480 的屏幕
+        CHECK(ui::tableWindowWidth(ui::cellWidthForDisplay(640.0f)) <= 640.0f);
+        CHECK(ui::tableWindowWidth(ui::cellWidthForDisplay(480.0f)) <= 480.0f);
     }
 
     TEST_MAIN_END();

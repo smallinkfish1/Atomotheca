@@ -8,7 +8,7 @@ Atomotheca（原子典）是一个用 C++17 + OpenGL 3.3 手写的分子与原�
 
 - 学习导向的桌面工具，不是工业级产品。不追求渲染百万原子，不做量子化学计算、不做分子动力学。
 - 分子查看器已完成：`.mol`(V2000) / `.pdb` 加载、球棍与空间填充模型、轨道相机、Blinn-Phong 双光源、ImGui 面板、射线拾取、键长键角测量、拖拽与文件对话框、无键表时按共价半径推断化学键。
-- Atomotheca 模块：**阶段 A（D22–D27）随 `v0.3.2`、阶段 B（化学规则引擎与 118 元素，D28–D33）随 `v0.4.0` 发布；阶段 C（周期表补全，D34–D38）进行中（D34 完成）** —— `src/chemistry/` 规则引擎（schema v2 `ElementDatabase`、`AufbauOrder`、`ElectronConfigEngine` 轨道展开与排布式、`transition`）与完整 118 元素 + 20 条例外数据（`assets/data/elements.json`）；旧 `orbital/element.*` 已退场，全部调用点切到 `chemistry::`；周期表已为 118 格（主表 18×7 + 镧系/锕系两行），另有 2D 能级图、2D 玻尔视图、3D 原子核与壳层、NaCl 晶体、电子跃迁、3D 轨道形状、电子云。数据层单测挂 CTest 3 组（`tests/`）。**下一个开发日 D35 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：周期表补全（D35–D38）→ 能级图/轨道接入（D39–D42）→ UI 重做（D43–D49）；晶体迭代、分子编辑器与 Web 顺延到 D50+（见 [devlog/backlog.md](devlog/backlog.md)）。f 轨道形状、点云跟随原子仍未排期。阶段与版本总览见 [devlog/milestone.md](devlog/milestone.md)，长期规则与契约见 [devlog/generalplan.md](devlog/generalplan.md)。
+- Atomotheca 模块：**阶段 A（D22–D27）随 `v0.3.2`、阶段 B（化学规则引擎与 118 元素，D28–D33）随 `v0.4.0` 发布；阶段 C（周期表补全，D34–D38）进行中（D35 完成）** —— `src/chemistry/` 规则引擎（schema v2 `ElementDatabase`、`AufbauOrder`、`ElectronConfigEngine` 轨道展开与排布式、`transition`）与完整 118 元素 + 20 条例外数据（`assets/data/elements.json`）；旧 `orbital/element.*` 已退场，全部调用点切到 `chemistry::`；周期表已为 118 格（主表 18×7 + 镧系/锕系两行）并带完整元素详情面板（静态属性、电负性 / 半径 / 氧化态按钮），另有 2D 能级图、2D 玻尔视图、3D 原子核与壳层、NaCl 晶体、电子跃迁、3D 轨道形状、电子云。数据层单测挂 CTest 3 组（`tests/`）。**下一个开发日 D36 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：周期表补全（D36–D38）→ 能级图/轨道接入（D39–D42）→ UI 重做（D43–D49）；晶体迭代、分子编辑器与 Web 顺延到 D50+（见 [devlog/backlog.md](devlog/backlog.md)）。f 轨道形状、点云跟随原子仍未排期。阶段与版本总览见 [devlog/milestone.md](devlog/milestone.md)，长期规则与契约见 [devlog/generalplan.md](devlog/generalplan.md)。
 - 化学数据一律放 `assets/data/*.json`，C++ 代码里禁止硬编码大段化学数据。
 - 第 21 天完成架构拆分：`main.cpp` 只做窗口与调度，`app/` `render/` `ui/` `orbital/` 四层，依赖单向向下。
 - **最终形态包含网页版**：同一份 C++ 用 Emscripten 编成 WebAssembly 跑在浏览器里（不是另写一套前端）。
@@ -343,6 +343,7 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 32 | 化学规则引擎第 5 天：`.dev/build_elements.py` 生成完整 118 元素 + 20 条例外补丁、`docs/data-sources.md`、`--validate-elements`（过渡） | 完成，随 `v0.4.0` |
 | Day 33 | 阶段 B 收口：全调用点切到 `chemistry::`（app / scene / ui / renderer / main / cli），新建 `chemistry/transition.*` 迁入 D26 跃迁，D33 过渡适配 `applyIonCharge`/`computeIonConfig`/`ionLabel`/`highestShell`/`formatShells`/`formatFillOrder`，`elements.json` 转正为 v2（118 元素）、删除 `orbital/element.*` 与 4 个过渡命令，`--dump` 改统一报告，`CMakeLists` 版本 `0.4.0`，`test_element` 重写（6427 checks），devlog 分支阶段总览 `principles/day28-33-化学引擎.md` | 完成，已打 tag **`v0.4.0`**（`9e6a25f`）；构建 0 warning、ctest 3/3、30 条命令回归（非预期差异 0） |
 | Day 34 | 118 格周期表布局：`ui/periodic_table_layout.h` 纯布局（主表 18×7 + 镧系/锕系两行、占位格、自适应宽度）、分类着色、`--dump-table` 新布局 | 完成；构建 0 warning、ctest 3/3（28066 checks）、30 条回归仅 `--dump-table` 预期变化 |
+| Day 35 | 元素详情面板：静态属性（英文名 / 电负性 / 共价半径 / 范德华半径 / 氧化态，空值 `-`）、排布式与壳层沿用引擎结果、`Common oxidation states (ionic schematic)` 按钮由 `common_oxidation_states` 生成（选中态由 `atom.charge` 反查）、登记半径才显示 `ionic radius`、invalid 红字提示 | 完成；构建 0 warning、ctest 3/3（28066 checks）、30 条回归逐字一致（UI 属 GUI 项，预期结果见 devlog 原理文档） |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
@@ -350,7 +351,7 @@ Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子�
 Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面板要读它就传引用，
 **不要**再往 `PeriodicTableState` 或别的地方加一份 `z` / `charge`。
 
-**D35 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：D34–D49 共 16 天、三个阶段（阶段 C D34 已完成）
+**D36 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：D34–D49 共 16 天、三个阶段（阶段 C D34–D35 已完成）
 （C 周期表补全 D34–D38 / D 能级图与轨道接入 D39–D42 / E UI 重做 D43–D49），
 阶段末的收口日才打 tag（`0.5.0` / `0.6.0` / `0.7.0`）；阶段 B（D28–D33）已完成并收口 `0.4.0`。
 开工前读 [devlog/milestone.md](devlog/milestone.md)（当前位置、完成定义、收口门槛）与
@@ -374,10 +375,10 @@ Web、晶体迭代、分子编辑器、f 轨道形状与 `1.0.0` 都在 [devlog/
 | 点云只有氢样径向函数 | `radialR()` 用 Z = 1、a₀ = 1，没有屏蔽效应、没有相对论修正 | 若要做「真元素」得引入 Slater 规则的有效核电荷，属于化学模块的下一步 |
 | 没有 f 轨道（l = 3） | `ShapeKind` 只到 d；实球谐要补 7 个式子，f 区数据已由引擎支持（`group=3` 占位） | f 轨道形状与周期表 f 区两行布局分开排期：布局 D34，形状见 backlog |
 | d 轨道网格固定 96×48 | 没有 LOD，也不按形状自适应（四瓣比 `d_z2` 更吃分辨率） | 目前 9216 三角形/形状完全够用，等 f 轨道或点云时再统一考虑 |
-| 离子排布走 D33 过渡适配 | `applyIonCharge` / `computeIonConfig` 先算中性再剥/加电子；`compute(..., charge)` 对 `charge != 0` 仍返回 invalid | D36 并入引擎后删除适配函数与 `formatFillOrder` |
+| 离子排布走 D33 过渡适配 | `applyIonCharge` / `computeIonByZ` 先算中性再剥/加电子；`compute(..., charge)` 对 `charge != 0` 仍返回 invalid（周期表详情 D35 暂用 `computeIonByZ`） | D36 并入引擎后删除适配函数与 `formatFillOrder` |
 | 2D 视图在小窗口下会压住周期表 | 800×600 时屏幕已被控制面板(340) + 周期表(652) 占满，周期表自己就压着控制面板 | 属既有布局限制；2D 窗口可拖动。真要解决得做停靠布局（ImGui docking 分支），不急 |
 | 轨道形状 / 电子云的「看哪个轨道」不在 `AtomState` 里 | 它们是形状选择器（带 alpha / 点数 / 种子），不是「看哪个原子」 | 若将来要「按元素的 n 约束可选轨道」，再考虑把 n 提进 `AtomState` |
-| 周期表仍是 18 列 × 7 行布局 | 数据已到 118 元素（D33），f 区按 `group = 3` 占位，第 6/7 周期第 3 列显示 La/Hf、Ac/Rf | **阶段 C**（D34–D35）：118 格 + 镧系/锕系两行 + 元素详情 |
+| 周期表详情氧化态与登记离子不完全重合 | 按钮由 `common_oxidation_states` 生成，半径来自 `common_ions`；如 Cr6+ 有按钮但未登记半径，不显示 `ionic radius` | 有意为之：按钮只切换电荷，半径「有才显示」 |
 | Web / WASM 交互层 | 2026-12-19 已实测内置示例与 `L`/`P`/`A` 等按键；本地文件对话框/拖拽、触控、小屏布局仍缺；改动在工作树冻结未提交 | **顺延到 UI 重做（D43–D49）之后**（见 [devlog/backlog.md](devlog/backlog.md)）：`<input type=file>` + MEMFS、触控与响应式、部署 |
 | 异常捕获 | Emscripten 默认 `DISABLE_EXCEPTION_CATCHING=1`，当前内置数据合法所以无影响 | D52 接入任意用户文件时评估 `-fexceptions`，避免坏文件中止页面 |
 | 体积未知/无预算 | 2026-12-19 Release 实测 1.01 MB（gzip ≈ 399 KB） | 阶段 F 定预算（wasm ≤ 4 MB、data ≤ 2 MB、gzip ≤ 3 MB）并写进 CI |

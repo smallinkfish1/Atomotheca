@@ -14,8 +14,11 @@
 #include <algorithm>
 #include <array>
 #include <cfloat>
+#include <cmath>
 #include <cstdio>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace ui
 {
@@ -320,94 +323,126 @@ void drawPeriodicTable(const chemistry::ElementDatabase& db,
     ImGui::TextDisabled("%d elements  -  periods 1-%d  -  f-block rows 57-71 / 89-103",
                         static_cast<int>(db.elements().size()), rows);
 
-    // ---------- 选中元素详情 ----------
+    // ---------- 选中元素详情（D35：完整静态属性 + 氧化态按钮）----------
     ImGui::Separator();
 
     const chemistry::ElementMeta* sel = db.findByZ(atom.z);
     if (sel == nullptr)                    // 数据文件换过、Z 失效时兜底
         sel = &db.elements().front();
 
+    // 可空数值统一显示 "-"（ASCII 下对应「—」，ImGui 默认字体只有 ASCII 字形）。
+    const auto optText = [](const std::optional<float>& value) -> std::string
+    {
+        if (!value.has_value() || !std::isfinite(*value)) return "-";
+        char buf[32];
+        std::snprintf(buf, sizeof(buf), "%g", static_cast<double>(*value));
+        return buf;
+    };
+    const auto radiusText = [&](const std::optional<float>& value) -> std::string
+    {
+        return value.has_value() ? optText(value) + " A" : std::string("-");
+    };
+    const auto oxText = [](const std::vector<int>& states) -> std::string
+    {
+        if (states.empty()) return "-";
+        std::string text;
+        for (std::size_t k = 0; k < states.size(); ++k)
+        {
+            if (k > 0) text += ", ";
+            text += std::to_string(states[k]);
+        }
+        return text;
+    };
+
     ImGui::TextColored(ImVec4(0.62f, 0.85f, 1.0f, 1.0f), "%s   %s",
                        sel->symbol.c_str(), sel->nameEn.c_str());
-    ImGui::Text("Z %d    mass %.3f", sel->Z, sel->atomicMass);
-    ImGui::Text("neutrons %d    block %c", sel->neutronCount, sel->block);
-    ImGui::Text("period %d    group %d    %s", sel->period, sel->group,
-                db.categoryOf(*sel).c_str());
+    ImGui::Text("Z %d    mass %.3f    neutrons %d", sel->Z, sel->atomicMass, sel->neutronCount);
+    ImGui::Text("period %d    group %d    block %c    %s",
+                sel->period, sel->group, sel->block, db.categoryOf(*sel).c_str());
+    ImGui::Text("electronegativity  %s   (Pauling)", optText(sel->electronegativity).c_str());
+    ImGui::Text("covalent radius    %s", radiusText(sel->covalentRadius).c_str());
+    ImGui::Text("vdw radius         %s", radiusText(sel->vdwRadius).c_str());
+    ImGui::Text("oxidation states   %s", oxText(sel->commonOxidationStates).c_str());
     ImGui::Spacing();
 
-    // 离子按钮：第 0 个是中性的（Atom），后面按 JSON 里 commonIons 的顺序。
-    //
-    // 高亮哪个由 atom.charge 反查得到，而不是另存一个 ionIndex ——
-    // 键盘 +/- 改电荷时按钮才会跟着动。电荷不是登记过的离子（比如 Fe⁺）时
-    // 一个按钮都不亮，这是诚实的：此刻看的确实不是这些常见离子。
-    const int ionCount = static_cast<int>(sel->commonIons.size());
-    int current = -1;
+    // 氧化态按钮：Atom + common_oxidation_states（升序去重）。
+    // 选中态由 atom.charge 反查，不另存索引；+/- 改到列表外的电荷时一个都不亮。
+    const std::vector<int>& oxStates = sel->commonOxidationStates;
+    int currentOx = -1;   // 0 = Atom；k+1 = oxStates[k]
     if (atom.charge == 0)
     {
-        current = 0;
+        currentOx = 0;
     }
     else
     {
-        for (int i = 0; i < ionCount; ++i)
+        for (std::size_t k = 0; k < oxStates.size(); ++k)
         {
-            if (sel->commonIons[static_cast<std::size_t>(i)].charge == atom.charge)
+            if (oxStates[k] == atom.charge)
             {
-                current = i + 1;
+                currentOx = static_cast<int>(k) + 1;
                 break;
             }
         }
     }
 
-    for (int i = 0; i <= ionCount; ++i)
+    ImGui::TextDisabled("Common oxidation states (ionic schematic)");
+    if (ImGui::RadioButton("Atom", currentOx == 0))
+        atom.charge = 0;
+    if (oxStates.empty())
     {
-        if (i > 0) ImGui::SameLine();
-        const std::string label = (i == 0)
-            ? std::string("Atom")
-            : chemistry::ionLabel(sel->symbol, sel->commonIons[static_cast<std::size_t>(i - 1)].charge);
-        if (ImGui::RadioButton(label.c_str(), i == current))
-        {
-            atom.charge = (i == 0)
-                ? 0
-                : sel->commonIons[static_cast<std::size_t>(i - 1)].charge;
-        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("(none listed)");
     }
-
+    for (std::size_t k = 0; k < oxStates.size(); ++k)
+    {
+        ImGui::SameLine();
+        const std::string label = chemistry::ionLabel(sel->symbol, oxStates[k]);
+        if (ImGui::RadioButton(label.c_str(), currentOx == static_cast<int>(k) + 1))
+            atom.charge = oxStates[k];
+    }
     ImGui::Spacing();
 
-    // 中性原子和离子走同一条路：computeByZ(z, 0) 就是中性排布。
-    // 分成两条分支写过一次，结果「中性」那条漏了离子半径的显示规则 ——
-    // 同一件事写两遍就会这样。
+    // 排布式、壳层、电子数全部来自引擎结果；面板只负责显示，不拼接字符串。
     const chemistry::ElectronConfigEngine engine(db);
-    const chemistry::ElectronConfigResult ion = engine.computeByZ(sel->Z, atom.charge);
-    if (atom.charge == 0)
+    // 电荷修正暂时仍走 D33 过渡适配（D36 会并入 computeByZ 后删除适配）
+    const chemistry::ElectronConfigResult ion = engine.computeIonByZ(sel->Z, atom.charge);
+    if (!ion.valid)
     {
-        ImGui::Text("electrons %d", ion.totalElectrons);
+        ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "invalid: %s", ion.error.c_str());
+        ImGui::TextDisabled("electrons %d    charge %+d", ion.totalElectrons, atom.charge);
     }
     else
     {
-        // 中性原子不显示 "charge +0" —— 那会让读者以为「+0」是个特殊状态
-        ImGui::Text("electrons %d    charge %+d", ion.totalElectrons, atom.charge);
-    }
-    ImGui::TextWrapped("%s", ion.configText.c_str());
+        if (atom.charge == 0)
+        {
+            ImGui::Text("electrons %d", ion.totalElectrons);
+        }
+        else
+        {
+            // 中性原子不显示 "charge +0" —— 那会让读者以为「+0」是个特殊状态
+            ImGui::Text("electrons %d    charge %+d", ion.totalElectrons, atom.charge);
+        }
+        ImGui::TextWrapped("%s", ion.configText.c_str());
 
-    // 填充次序和书写顺序不同时才多打一行，否则读者会以为算错了
-    if (atom.charge == 0)
-    {
-        const std::string fill = chemistry::formatFillOrder(ion.subshells);
-        if (fill != ion.configText)
-            ImGui::TextDisabled("fill order  %s", fill.c_str());
-    }
+        // 填充次序和书写顺序不同时才多打一行，否则读者会以为算错了
+        if (atom.charge == 0)
+        {
+            const std::string fill = chemistry::formatFillOrder(ion.subshells);
+            if (fill != ion.configText)
+                ImGui::TextDisabled("fill order  %s", fill.c_str());
+        }
 
-    // 半径 0 表示「六配位下没有可靠值」，此时不显示 ——
-    // 打「0 pm」比留空更糟，读者会以为这个离子小到没有体积。
-    if (const chemistry::IonInfo* info = atom.registeredIon(*sel))
-    {
-        if (info->radiusPm > 0.0)
-            ImGui::Text("ionic radius  %g pm   (Shannon 1976, CN=6)", info->radiusPm);
-    }
+        // 半径 0 表示「六配位下没有可靠值」，此时不显示 ——
+        // 打「0 pm」比留空更糟，读者会以为这个离子小到没有体积。
+        if (const chemistry::IonInfo* info = atom.registeredIon(*sel))
+        {
+            if (info->radiusPm > 0.0)
+                ImGui::Text("ionic radius  %g pm   (Shannon 1976, CN=6)", info->radiusPm);
+        }
 
-    // 壳层分布：和 2D 视图、3D 壳层、--dump-shells 是同一个聚合函数
-    ImGui::Text("shells  %s", chemistry::formatShells(ion.shellElectrons).c_str());
+        // 壳层分布：和 2D 视图、3D 壳层、--dump-shells 是同一个聚合函数
+        ImGui::Text("shells  %s", chemistry::formatShells(ion.shellElectrons).c_str());
+    }
 
     // 键位就写在这里：选完元素之后最想做的三件事（看 2D、看 3D 核、换电价）
     ImGui::Separator();

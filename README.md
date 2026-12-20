@@ -120,8 +120,10 @@
   `ionic radius  … pm   (Shannon 1976, CN=6)`（如 Fe3+ 为 64.5 pm）
 - 没有列出常见氧化态的元素（He / Ne / Ar / Mt / Ds / Rg / Nh / Mc / Lv / Ts / Og）只有 `Atom` 与灰字 `(none listed)`；
   氧化态按钮只是示意，不要求 `common_ions` 登记了对应半径（如 Cr6+ 有按钮但无半径可显示）
-- 用键盘 `+` / `-` 可以设置任意电荷（−4 … Z）；只有正好等于某个常见氧化态时对应按钮才高亮；
-  电荷对应的排布无法算出时，详情区用红字显示 `invalid: …` 与当前电子数 / 电荷
+- 用键盘 `+` / `-` 可以设置电荷（夹紧范围 −4 … Z）；只有正好等于某个常见氧化态时对应按钮才高亮；
+  引擎支持的电荷绝对值上限是 8：`|charge| > 8` 或正电荷超过电子总数时详情区用红字显示
+  `invalid: …` 与当前电子数 / 电荷（如 Fe 连按 9 次 `+` 显示 `invalid: charge 9 is out of supported range [-8, 8]`），
+  能级图清空不再绘制，其余面板不崩
 
 ## 能级图
 
@@ -330,10 +332,14 @@
   `period / group / block` 由 Z 推导，分类由 `ElementDatabase::categoryOf()` 推导；f 区两行目前用 `group = 3` 占位
 - 加载时逐字段校验，报错定位到字段 / 下标，异常数据直接拒绝；缺失值解析为 `std::optional`，`--dump` 显示 `-`
 - `AufbauOrder` 按 Madelung 规则（n+l 小者先，再按 n）生成 19 个亚层的填充序列并编号 `rank`，不依赖手写序列表
-- `ElectronConfigEngine::computeByZ(z)` 依次做三步：按 Aufbau 顺序填电子 → 用 `exceptions` 覆盖例外元素 →
-  把亚层电子按泡利原理与洪特规则展开为 `OrbitalState`；壳层电子数聚合进 `shellElectrons[n]`（下标即 n）
-- 离子排布按「**先失最外层**」从外向内逐个剥电子，所以 Fe²⁺ 是 `3d⁶`，不是 `3d⁴4s²`；
-  排布式字符串按 `n`、`l` 书写顺序拼接，填充顺序另由 `formatFillOrder` 生成，二者不同时 UI 额外显示 `fill order`
+- `ElectronConfigEngine::compute(symbol, charge)` / `computeByZ(z, charge)` 一次算完：按 Aufbau 顺序填电子 →
+  用 `exceptions` 覆盖例外元素 → 校验总电子 → 套电荷修正 → 按泡利原理与洪特规则展开为 `OrbitalState`、
+  聚合 `shellElectrons[n]`（下标即 n）并生成排布式字符串；`charge = 0` 即中性原子
+- 电荷修正：阳离子按「**先失最外层**」从外向内逐个剥电子（`n` 大先、同 `n` 时 `l` 大先），外层剥空后动内层，
+  所以 Fe²⁺ 是 `3d⁶`、Fe³⁺ 是 `3d⁵`；阴离子按 Aufbau 顺序续填到第一个未满亚层（O²⁻ 得 `2p⁶`）。
+  `|charge| > 8` 或正电荷超过总电子数返回 invalid（英文 `error`）；阳离子被剥空的亚层保留 `electrons = 0`，
+  使能级图仍画出「4s 空了」这一行（Fe²⁺ 的 4s 为 `0/2`）
+- 排布式字符串按 `n`、`l` 书写顺序拼接，填充顺序另由 `formatFillOrder` 生成，二者不同时 UI 额外显示 `fill order`
 - 跃迁参考在 `chemistry::transition`：类氢体系走 Rydberg 公式，其余查 `transitions.json`；
   提供 `wavelengthToRgb`、`isVisibleWavelength` 与 `wavelengthBandName`（656 nm 映射为纯红）
 - 周期表布局统一由 `ui/periodic_table_layout.h` 的 `tableSlotOf()` 推导：主表按 `(period, group)`，f 区按 Z 范围 57–71 / 89–103 排到第 3 列起 15 格；
@@ -351,7 +357,7 @@
 - 自旋箭头用 `AddLine` + `AddTriangleFilled` 画，不能用 `↑` 字符（ImGui 默认字体没有这个字形）
 - 能级行按「元素 + 电荷」缓存，只有切换元素或离子时才重建，避免每帧复制 vector
 - 能级图的整块画布只用一个 `InvisibleButton`，鼠标落在哪一行靠「y ÷ 行高」反算，不生成几十个控件 ID
-- 2D 玻尔视图与 3D 原子模型共用 `computeIonConfig()` / `shellElectrons`：2D 纯 `ImDrawList` 绘制，3D 模型由 `scene/atom_scene` 生成球实例，不碰 GL
+- 2D 玻尔视图与 3D 原子模型共用 `compute(..., charge)` / `shellElectrons`：2D 纯 `ImDrawList` 绘制，3D 模型由 `scene/atom_scene` 生成球实例，不碰 GL
 - 离子晶体由 `data/crystal` 建模（按周期边界统计最近邻壳层），`scene/ionic_scene` 生成球实例；
   Na⁺ / Cl⁻ 半径取 `elements.json` 的 Shannon CN=6 值，所有离子一次 draw call
 - 电子跃迁状态在 `app/excitation`：单一状态机（Idle / Absorb / Emit），只存起止时间与跃迁参数，
@@ -443,7 +449,7 @@ molecule-viewer/
     ├── chemistry/         # 纯化学规则层（不碰 GL / ImGui / GLM）
     │   ├── element_database.h/.cpp  # schema v2 JSON 加载、校验、元素查询与分类推导
     │   ├── aufbau_order.h/.cpp      # Madelung 填充序列、rank、亚层解析与命名
-    │   ├── electron_config.h/.cpp   # 填充、例外补丁、泡利 / 洪特展开、壳层聚合、离子排布
+    │   ├── electron_config.h/.cpp   # 填充、例外补丁、电荷修正（离子排布）、泡利 / 洪特展开、壳层聚合、排布式
     │   ├── transition.h/.cpp        # 类氢 Rydberg、跃迁查表、波长 → 颜色 / 波段
     │   └── orbital_state.h          # 单轨道占据状态 POD
     ├── data/              # 数据模型与加载（不碰 GL）
@@ -720,7 +726,8 @@ wavelengths: Rydberg for H / He+ / Li2+, transitions.json for everything else.
 `(excitation target)` 是最高占据亚层上方按 Madelung 顺序补出的可点击激发目标，`(next to fill)` 是下一个待填位置。
 这个命令会把中性原子和该元素所有常见离子都打一遍。
 
-`--dump-shells <symbol> [charge]` 打印原子核与电子壳层分布，是 2D 玻尔视图与 3D 壳层的同一份文本核对：
+`--dump-shells <symbol> [charge]` 打印原子核与电子壳层分布，是 2D 玻尔视图与 3D 壳层的同一份文本核对
+（`charge` 超出 `[-4, Z]` 或引擎上限 `±8`、正电荷超过电子总数时输出 `[error]` 并以非零码退出）：
 
 ```
 $ ./build/molecule_viewer --dump-shells Fe 2

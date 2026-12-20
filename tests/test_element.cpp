@@ -98,27 +98,68 @@ int main()
     CHECK(fe != nullptr);
     if (fe != nullptr)
     {
-        const chemistry::ElectronConfigResult fe2 = engine.computeIonByZ(26, 2);
+        const chemistry::ElectronConfigResult fe2 = engine.computeByZ(26, 2);
         CHECK(fe2.valid);
+        CHECK_EQ(fe2.meta.Z, 26);
+        CHECK_EQ(fe2.charge, 2);
         CHECK_EQ(fe2.totalElectrons, 24);                  // Fe2+ = 24 电子
         CHECK_EQ(fe2.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d6"));
-        CHECK_EQ(engine.computeIonByZ(26, 3).totalElectrons, 23);
-        CHECK_EQ(engine.computeIonByZ(26, 26).totalElectrons, 0);   // 裸核
-        // 电荷超过 Z（净电子为负）视为无效，不会给出负电子数
-        const chemistry::ElectronConfigResult fe27 = engine.computeIonByZ(26, 27);
+        const chemistry::ElectronConfigResult fe3 = engine.computeByZ(26, 3);
+        CHECK(fe3.valid);
+        CHECK_EQ(fe3.charge, 3);
+        CHECK_EQ(fe3.totalElectrons, 23);
+        CHECK_EQ(fe3.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d5"));
+
+        // Cu2+ / Cr3+ / O2-（D36 验收）
+        const chemistry::ElectronConfigResult cu2 = engine.computeByZ(29, 2);
+        CHECK(cu2.valid);
+        CHECK_EQ(cu2.totalElectrons, 27);
+        CHECK_EQ(cu2.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d9"));
+        const chemistry::ElectronConfigResult cr3 = engine.computeByZ(24, 3);
+        CHECK(cr3.valid);
+        CHECK_EQ(cr3.totalElectrons, 21);
+        CHECK_EQ(cr3.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d3"));
+        const chemistry::ElectronConfigResult o2m = engine.computeByZ(8, -2);
+        CHECK(o2m.valid);
+        CHECK_EQ(o2m.charge, -2);
+        CHECK_EQ(o2m.totalElectrons, 10);
+        CHECK_EQ(o2m.configText, std::string("1s2 2s2 2p6"));
+
+        // D36 起 |charge| > 8 一律 invalid（`computeByZ(26, 26)` 不再是裸核）
+        const chemistry::ElectronConfigResult fe26 = engine.computeByZ(26, 26);
+        CHECK(!fe26.valid);
+        CHECK_EQ(fe26.totalElectrons, 0);
+        CHECK_EQ(fe26.charge, 26);
+        CHECK_EQ(fe26.meta.Z, 26);
+        CHECK(!fe26.error.empty());
+        const chemistry::ElectronConfigResult fe27 = engine.computeByZ(26, 27);
         CHECK(!fe27.valid);
         CHECK_EQ(fe27.totalElectrons, 0);
+        const chemistry::ElectronConfigResult fe9 = engine.computeByZ(26, 9);
+        CHECK(!fe9.valid);
+        CHECK_EQ(fe9.charge, 9);
+        CHECK_EQ(fe9.meta.Z, 26);
+        CHECK(!fe9.error.empty());
+        const chemistry::ElectronConfigResult feNeg9 = engine.computeByZ(26, -9);
+        CHECK(!feNeg9.valid);
+        CHECK_EQ(feNeg9.totalElectrons, 0);
+        // 电荷上限 +8：Fe8+ 剩 18 个电子（3d / 4s 被剥空但行保留）
+        const chemistry::ElectronConfigResult fe8 = engine.computeByZ(26, 8);
+        CHECK(fe8.valid);
+        CHECK_EQ(fe8.totalElectrons, 18);
+        CHECK_EQ(fe8.configText, std::string("1s2 2s2 2p6 3s2 3p6"));
 
-        // 「越界电荷返回错误」在 D23 之后由 app::AtomState 的夹紧与 CLI 的
-        // charge > Z || charge < MIN_CHARGE 负责。
+        // AtomState::addCharge 仍夹紧在 [MIN_CHARGE, Z]；超过引擎上限时由 UI 显示 invalid
         app::AtomState atom;
         atom.z      = 26;
         atom.charge = 0;
         atom.addCharge(8);
         CHECK_EQ(atom.charge, 8);
         CHECK_EQ(atom.electronCount(), 18);
+        CHECK(engine.computeByZ(26, atom.charge).valid);
         atom.addCharge(100);
         CHECK_EQ(atom.charge, 26);                          // 上限 = Z
+        CHECK(!engine.computeByZ(26, atom.charge).valid);   // 超过 +8 引擎拒绝，UI 红字提示
         atom.addCharge(-100);
         CHECK_EQ(atom.charge, app::MIN_CHARGE);             // 下限 = -4
         CHECK_EQ(atom.electronCount(), 26 - app::MIN_CHARGE);
@@ -189,7 +230,7 @@ int main()
         }
 
         // H+ 没有电子：没有 HOMO，也没有目标
-        const chemistry::ElectronConfigResult hPlus = engine.computeIonByZ(1, 1);
+        const chemistry::ElectronConfigResult hPlus = engine.computeByZ(1, 1);
         CHECK(!chemistry::highestOccupied(hPlus, &homo));
         CHECK(chemistry::excitationTargets(hPlus, 3).empty());
 
@@ -202,7 +243,7 @@ int main()
         }
 
         // Na+：3s 行存在但 0 电子，仍是 HOMO（2p）之上的第一个可激发目标
-        const chemistry::ElectronConfigResult naPlus = engine.computeIonByZ(11, 1);
+        const chemistry::ElectronConfigResult naPlus = engine.computeByZ(11, 1);
         CHECK(chemistry::highestOccupied(naPlus, &homo));
         CHECK_EQ(homo.n, 2);
         CHECK_EQ(homo.l, 1);

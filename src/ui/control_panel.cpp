@@ -278,7 +278,7 @@ void drawControlPanel(const orbital::CloudStats& stats)
                 if (const chemistry::ElementMeta* el = g_elements.findByZ(g_atom.z))
                 {
                     const chemistry::ElectronConfigResult ion =
-                        chemistry::ElectronConfigEngine(g_elements).computeIonByZ(el->Z, g_atom.charge);
+                        chemistry::ElectronConfigEngine(g_elements).computeByZ(el->Z, g_atom.charge);
                     ImGui::TextDisabled("%s   %d p + %d n   shells %s",
                                         chemistry::ionLabel(el->symbol, g_atom.charge).c_str(),
                                         el->Z, el->neutronCount,

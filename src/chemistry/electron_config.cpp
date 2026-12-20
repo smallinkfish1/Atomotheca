@@ -107,21 +107,6 @@ ElectronConfigResult ElectronConfigEngine::computeByZ(int z, int charge) const
     return computeForMeta(*meta, charge);
 }
 
-ElectronConfigResult ElectronConfigEngine::computeIon(const std::string& symbolOrZ,
-                                                      int                charge) const
-{
-    const ElectronConfigResult neutral = compute(symbolOrZ, 0);
-    if (!neutral.valid) return neutral;
-    return applyIonCharge(neutral, charge);
-}
-
-ElectronConfigResult ElectronConfigEngine::computeIonByZ(int z, int charge) const
-{
-    const ElectronConfigResult neutral = computeByZ(z, 0);
-    if (!neutral.valid) return neutral;
-    return applyIonCharge(neutral, charge);
-}
-
 ElectronConfigResult ElectronConfigEngine::computeForMeta(const ElementMeta& meta,
                                                           int                charge) const
 {
@@ -129,14 +114,15 @@ ElectronConfigResult ElectronConfigEngine::computeForMeta(const ElementMeta& met
     result.meta   = meta;
     result.charge = charge;
 
-    // D30 只做中性原子；电荷修正在 D36 实现（先显式报错，不静默返回中性排布）。
-    if (charge != 0)
+    // D36：电荷绝对值上限。先于填充检查，坏参数不进入任何计算。
+    if (charge > kMaxAbsCharge || charge < -kMaxAbsCharge)
     {
-        result.error = "charge correction is not implemented yet (scheduled D36)";
+        result.error = "charge " + std::to_string(charge) + " is out of supported range [-" +
+                       std::to_string(kMaxAbsCharge) + ", " + std::to_string(kMaxAbsCharge) + "]";
         return result;
     }
 
-    // ---- 第 2 步：按 rank 顺序填充 ----
+    // ---- 第 2 步：按 rank 顺序填充中性原子 ----
     const std::vector<Subshell>& order = aufbauSubshells();
     std::vector<int>             counts(order.size(), 0);
     int                          remaining = meta.Z;
@@ -187,7 +173,7 @@ ElectronConfigResult ElectronConfigEngine::computeForMeta(const ElementMeta& met
         counts[index] = patch.electrons;
     }
 
-    // ---- 第 4 步：校验总电子数，再按 n 汇总壳层 ----
+    // ---- 第 4 步：校验中性总电子数，建亚层列表（先只放有电子的）----
     int total = 0;
     for (int c : counts) total += c;
     if (total != meta.Z)
@@ -196,8 +182,6 @@ ElectronConfigResult ElectronConfigEngine::computeForMeta(const ElementMeta& met
         return result;
     }
 
-    result.totalElectrons = total;
-    result.shellElectrons.fill(0);
     result.subshells.clear();
     result.subshells.reserve(order.size());
     for (std::size_t i = 0; i < order.size(); ++i)
@@ -206,62 +190,21 @@ ElectronConfigResult ElectronConfigEngine::computeForMeta(const ElementMeta& met
         SubshellResult item;
         item.key       = order[i];
         item.electrons = counts[i];
-        fillOrbitals(order[i].l, counts[i], &item.orbitals);
         result.subshells.push_back(std::move(item));
-        if (order[i].n >= 1 && order[i].n <= 7)
-            result.shellElectrons[static_cast<std::size_t>(order[i].n)] += counts[i];
     }
 
-    // ---- 第 5 步（D31）：ASCII 排布式字符串（按 n、l 排，与 subshells 的 rank 顺序不同）----
-    result.configText  = buildConfigText(result.subshells);
-    result.configAscii = result.configText;
-
-    result.valid = true;
-    result.error.clear();
-    return result;
-}
-
-ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int charge)
-{
-    ElectronConfigResult result;
-    const ElementDatabase* db = activeDatabase();
-    if (db == nullptr)
-    {
-        result.error = "no active element database";
-        return result;
-    }
-    return ElectronConfigEngine(*db).compute(symbolOrZ, charge);
-}
-
-ElectronConfigResult computeIonConfig(const std::string& symbolOrZ, int charge)
-{
-    ElectronConfigResult result;
-    const ElementDatabase* db = activeDatabase();
-    if (db == nullptr)
-    {
-        result.error = "no active element database";
-        return result;
-    }
-    return ElectronConfigEngine(*db).computeIon(symbolOrZ, charge);
-}
-
-ElectronConfigResult applyIonCharge(const ElectronConfigResult& neutral, int charge)
-{
-    if (!neutral.valid) return neutral;
-    if (charge == 0) return neutral;
-
-    ElectronConfigResult result = neutral;
-    result.charge = charge;
-
+    // ---- 第 5 步（D36）：电荷修正 ----
     if (charge > 0)
     {
-        // ---- 阳离子：按「先失最外层」逐个剥电子（n 大先，同 n 时 l 大先）----
+        // 阳离子：从最外层开始逐个失电子（n 大先、同 n 时 l 大先）；
+        // 外层全空后自然轮到内层。被剥空的亚层保留（electrons = 0），
+        // 能级图要画出「4s 空了」这一行。
         for (int k = 0; k < charge; ++k)
         {
             int best = -1;
             for (std::size_t i = 0; i < result.subshells.size(); ++i)
             {
-                SubshellResult& item = result.subshells[i];
+                const SubshellResult& item = result.subshells[i];
                 if (item.electrons <= 0) continue;
                 if (best < 0)
                 {
@@ -273,14 +216,19 @@ ElectronConfigResult applyIonCharge(const ElectronConfigResult& neutral, int cha
                 if (cur.n > keep.n || (cur.n == keep.n && cur.l > keep.l))
                     best = static_cast<int>(i);
             }
-            if (best < 0) break;   // 电子已经剥光
+            if (best < 0)
+            {
+                result.error = "cannot remove " + std::to_string(charge) + " electrons from " +
+                               meta.symbol + " (only " + std::to_string(meta.Z) + ")";
+                result.totalElectrons = 0;
+                return result;
+            }
             --result.subshells[static_cast<std::size_t>(best)].electrons;
         }
     }
-    else
+    else if (charge < 0)
     {
-        // ---- 阴离子：按 Aufbau 顺序找第一个没住满的亚层，往里塞 ----
-        const std::vector<Subshell>& order = aufbauSubshells();
+        // 阴离子：按 Aufbau 顺序找第一个没住满的亚层，往里塞电子
         for (int k = 0; k < -charge; ++k)
         {
             bool placed = false;
@@ -313,8 +261,8 @@ ElectronConfigResult applyIonCharge(const ElectronConfigResult& neutral, int cha
             }
             if (!placed)
             {
-                result.valid = false;
                 result.error = "no empty subshell left for charge " + std::to_string(charge);
+                result.totalElectrons = 0;
                 return result;
             }
         }
@@ -323,30 +271,45 @@ ElectronConfigResult applyIonCharge(const ElectronConfigResult& neutral, int cha
                   { return a.key.rank < b.key.rank; });
     }
 
-    // 重新展开轨道、汇总壳层与字符串（零电子亚层保留在列表里）。
+    // ---- 重新展开轨道、汇总壳层与电子数 ----
     result.shellElectrons.fill(0);
-    int total = 0;
+    int ionTotal = 0;
     for (SubshellResult& item : result.subshells)
     {
         fillOrbitals(item.key.l, item.electrons, &item.orbitals);
-        total += item.electrons;
+        ionTotal += item.electrons;
         if (item.key.n >= 1 && item.key.n <= 7)
             result.shellElectrons[static_cast<std::size_t>(item.key.n)] += item.electrons;
     }
-    result.totalElectrons = total;
-    if (total != neutral.meta.Z - charge)
+    result.totalElectrons = ionTotal;
+
+    if (ionTotal != meta.Z - charge)
     {
-        result.valid = false;
-        result.error = "total " + std::to_string(total) + " != " +
-                       std::to_string(neutral.meta.Z - charge);
+        result.error = "total " + std::to_string(ionTotal) + " != " +
+                       std::to_string(meta.Z - charge);
         return result;
     }
-    result.configText     = buildConfigText(result.subshells);
+
+    // ---- 第 6 步（D31）：ASCII 排布式字符串 ----
+    result.configText = buildConfigText(result.subshells);
     if (result.configText.empty()) result.configText = "(empty)";
     result.configAscii = result.configText;
-    result.valid       = true;
+
+    result.valid = true;
     result.error.clear();
     return result;
+}
+
+ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int charge)
+{
+    ElectronConfigResult result;
+    const ElementDatabase* db = activeDatabase();
+    if (db == nullptr)
+    {
+        result.error = "no active element database";
+        return result;
+    }
+    return ElectronConfigEngine(*db).compute(symbolOrZ, charge);
 }
 
 std::string ionLabel(const std::string& symbol, int charge)

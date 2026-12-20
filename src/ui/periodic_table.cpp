@@ -404,12 +404,11 @@ void drawPeriodicTable(const chemistry::ElementDatabase& db,
 
     // 排布式、壳层、电子数全部来自引擎结果；面板只负责显示，不拼接字符串。
     const chemistry::ElectronConfigEngine engine(db);
-    // 电荷修正暂时仍走 D33 过渡适配（D36 会并入 computeByZ 后删除适配）
-    const chemistry::ElectronConfigResult ion = engine.computeIonByZ(sel->Z, atom.charge);
+    const chemistry::ElectronConfigResult ion = engine.computeByZ(sel->Z, atom.charge);
     if (!ion.valid)
     {
         ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "invalid: %s", ion.error.c_str());
-        ImGui::TextDisabled("electrons %d    charge %+d", ion.totalElectrons, atom.charge);
+        ImGui::TextDisabled("electrons %d    charge %+d", atom.electronCount(), atom.charge);
     }
     else
     {

@@ -341,7 +341,7 @@ std::string describeElement(const chemistry::ElementMeta& e,
         out << "  common ions   :\n";
         for (const chemistry::IonInfo& info : e.commonIons)
         {
-            const chemistry::ElectronConfigResult ion = engine.computeIonByZ(e.Z, info.charge);
+            const chemistry::ElectronConfigResult ion = engine.computeByZ(e.Z, info.charge);
             const std::string name = chemistry::ionLabel(e.symbol, info.charge);
             out << "    " << padRight(name, 5)
                 << padRight(ionRadiusText(info.radiusPm), 9)
@@ -357,7 +357,7 @@ std::string describeElement(const chemistry::ElementMeta& e,
 std::string describeShells(const chemistry::ElementMeta& e,
                            const chemistry::ElectronConfigEngine& engine, int charge)
 {
-    const chemistry::ElectronConfigResult ion = engine.computeIonByZ(e.Z, charge);
+    const chemistry::ElectronConfigResult ion = engine.computeByZ(e.Z, charge);
     const std::array<int, 8>& shells = ion.shellElectrons;
     const int shellCount = chemistry::highestShell(shells);
 
@@ -780,6 +780,13 @@ Options parse(int argc, char** argv)
         }
 
         const chemistry::ElectronConfigEngine engine(g_elements);
+        const chemistry::ElectronConfigResult probe = engine.computeByZ(element->Z, charge);
+        if (!probe.valid)
+        {
+            std::cerr << "[error] " << probe.error << "\n";
+            opt.exitCode = -1;
+            return opt;
+        }
         std::cout << describeShells(*element, engine, charge);
         opt.exitCode = 0;
         return opt;
@@ -816,6 +823,17 @@ Options parse(int argc, char** argv)
                       << element->Z << "]\n";
             opt.exitCode = -1;
             return opt;
+        }
+
+        {
+            const chemistry::ElectronConfigResult probe =
+                chemistry::ElectronConfigEngine(g_elements).computeByZ(element->Z, dumpAtomCharge);
+            if (!probe.valid)
+            {
+                std::cerr << "[error] " << probe.error << "\n";
+                opt.exitCode = -1;
+                return opt;
+            }
         }
 
         // outerRadius = 1：所有半径都以「最外层壳」为单位，和分子尺度无关，
@@ -923,7 +941,13 @@ Options parse(int argc, char** argv)
         }
 
         const chemistry::ElectronConfigResult ion =
-            chemistry::ElectronConfigEngine(g_elements).computeIonByZ(element->Z, dumpTransitionCharge);
+            chemistry::ElectronConfigEngine(g_elements).computeByZ(element->Z, dumpTransitionCharge);
+        if (!ion.valid)
+        {
+            std::cerr << "[error] " << ion.error << "\n";
+            opt.exitCode = -1;
+            return opt;
+        }
         const bool hydrogenLike = chemistry::isHydrogenLike(*element, dumpTransitionCharge);
 
         // 显式给了 from / to：必须成对，且都是合法亚层名（如 2p / 3s）

@@ -64,7 +64,7 @@ struct AtomSceneParams
 };
 
 // 构建场景。电荷决定电子数与壳层分布，走的是和 2D 视图、
-// 周期表详情、--dump-shells 完全相同的 computeIonConfig()。
+// 周期表详情、--dump-shells 完全相同的 computeElectronConfig()。
 AtomScene buildAtomScene(const chemistry::ElementMeta& el, int charge,
                          const AtomSceneParams& params);
 

@@ -1,14 +1,22 @@
 // src/chemistry/electron_config.h
 // 第 30 天：电子排布计算（按 Aufbau 顺序填充 + 例外补丁 + 壳层汇总）。
 //
-// 计算分四步：
+// 计算步骤：
 //   1. 解析元素（parseInput：符号大小写不敏感 / 十进制 Z）；
 //   2. 按 aufbauSubshells() 的 rank 顺序填充，每亚层 take = min(剩余, capacity)；
 //   3. 应用 exceptions[Z] 补丁（按 (n,l) 覆盖电子数，不是整体替换）；
-//   4. 校验（总电子 == Z、单亚层 ≤ capacity），通过才 valid=true，并按 n 汇总 shellElectrons。
+//   4. 校验（总电子 == Z、单亚层 ≤ capacity）；
+//   5. 电荷修正（D36：阳离子从最外层失电子，阴离子按 Aufbau 续填）；
+//   6. 轨道展开（泡利 + 洪特）并按 n 汇总 shellElectrons / 生成排布式字符串。
 //
 // 第 31 天在此基础上补轨道展开（泡利 + 洪特）与 ASCII 排布式字符串；
-// 第 36 天补 charge（离子）修正；第 37 天补缓存。
+// 第 36 天把 charge（离子）修正并入 compute / computeByZ；第 37 天补缓存。
+//
+// 电荷规则（D36）：
+//   charge == 0  中性原子：Aufbau 填充 + 例外补丁；
+//   charge > 0   阳离子：从最外层失电子（n 大先、同 n 时 l 大先），外层剥完可动内层；
+//   charge < 0   阴离子：按 Aufbau 顺序往第一个未满亚层续填；
+//   |charge| > kMaxAbsCharge 或正电荷超过总电子数 -> valid=false，error 为英文 ASCII 原因。
 //
 // 分层：chemistry/ 不 include glad / GLFW / ImGui / glm。
 
@@ -25,6 +33,11 @@
 namespace chemistry
 {
 
+// 引擎支持的电荷绝对值上限（D36）：|charge| > 8 一律 invalid。
+// 化学上常见氧化态最极端到 +7 / -3，留一格余量；再大既没有教学意义，
+// 还会让阴离子往 4f / 5d 里塞电子、壳层图画得没法解释。
+inline constexpr int kMaxAbsCharge = 8;
+
 struct SubshellResult
 {
     Subshell                 key;        // n / l / rank / capacity
@@ -35,9 +48,10 @@ struct SubshellResult
 struct ElectronConfigResult
 {
     ElementMeta                       meta;            // 值拷贝，生命周期自包含
-    int                               charge = 0;      // 正 = 阳离子，负 = 阴离子（D36 生效）
+    int                               charge = 0;      // 正 = 阳离子，负 = 阴离子（D36 起由 compute 生效）
     std::array<int, 8>                shellElectrons{}; // 下标 [n]，n=1..7；[0] 恒 0
-    std::vector<SubshellResult>       subshells;       // 按 rank 升序，只列 electrons > 0 的
+    std::vector<SubshellResult>       subshells;       // 按 rank 升序；中性只列 electrons > 0 的，
+                                                      // 阳离子保留被剥空的亚层（electrons = 0，供能级图画 4s 空了）
     std::string                       configText;      // ASCII："1s2 2s2 2p4"（D31）
     std::string                       configAscii;     // 与 configText 同值（D31）
     int                               totalElectrons = 0;
@@ -51,14 +65,11 @@ public:
     explicit ElectronConfigEngine(const ElementDatabase& db) : db_(db) {}
 
     // symbolOrZ："O" / "o" / "8"；失败返回 valid=false, error="unknown element: ..."
+    // charge 语义见文件头（正 = 失电子，负 = 得电子；|charge| > kMaxAbsCharge invalid）。
     ElectronConfigResult compute(const std::string& symbolOrZ, int charge = 0) const;
 
     // 按原子序数计算；查不到元素同样返回 invalid + error。
     ElectronConfigResult computeByZ(int z, int charge = 0) const;
-
-    // ---- D33 过渡适配（D36 删除，语义同 applyIonCharge）----
-    ElectronConfigResult computeIon(const std::string& symbolOrZ, int charge) const;
-    ElectronConfigResult computeIonByZ(int z, int charge) const;
 
 private:
     ElectronConfigResult computeForMeta(const ElementMeta& meta, int charge) const;
@@ -68,17 +79,6 @@ private:
 
 // 便捷入口：用 activeDatabase() 绑定的当前库；没有绑定库时返回 invalid。
 ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int charge = 0);
-
-// ---- D33 过渡适配（D36 把电荷修正并入 compute(..., charge) 后删除）----
-// 旧 orbital::Element::makeIon(charge) 的等价物，接在引擎的中性结果上：
-//   阳离子：从最外层开始逐个失电子（n 大先、同 n 时 l 大先）；
-//   阴离子：按 aufbauSubshells() 顺序往第一个未满亚层塞电子；
-//   保留被剥空的亚层（electrons = 0），能级图要画出「4s 空了」这一行。
-// 不修改 neutral；charge == 0 时原样返回 neutral。
-ElectronConfigResult applyIonCharge(const ElectronConfigResult& neutral, int charge);
-
-// 便捷入口（activeDatabase）：先算中性再套用上面的过渡适配。
-ElectronConfigResult computeIonConfig(const std::string& symbolOrZ, int charge = 0);
 
 // 离子显示名：("Fe", +2) -> "Fe2+"；("H", +1) -> "H+"（绝对值为 1 时不写数字）。
 std::string ionLabel(const std::string& symbol, int charge);

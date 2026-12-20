@@ -1050,5 +1050,143 @@ int main()
         CHECK(ui::tableWindowWidth(ui::cellWidthForDisplay(480.0f)) <= 480.0f);
     }
 
+    // ============================================================
+    //  8. 离子排布并入引擎（第 36 天）：compute / computeByZ 的 charge
+    // ============================================================
+    {
+        const chemistry::ElectronConfigEngine engine(db);
+        const auto subshellOf = [](const chemistry::ElectronConfigResult& r, int n, int l)
+            -> const chemistry::SubshellResult*
+        {
+            for (const chemistry::SubshellResult& item : r.subshells)
+                if (item.key.n == n && item.key.l == l) return &item;
+            return nullptr;
+        };
+        const auto shellVector = [](const chemistry::ElectronConfigResult& r) -> std::vector<int>
+        {
+            std::vector<int> v;
+            for (int n = 1; n <= 7; ++n)
+                v.push_back(r.shellElectrons[static_cast<std::size_t>(n)]);
+            return v;
+        };
+
+        // Fe2+：…3d6，24 电子；4s 被剥空但保留在 subshells 里（能级图要画 0/2）
+        const chemistry::ElectronConfigResult fe2 = engine.computeByZ(26, 2);
+        CHECK(fe2.valid);
+        CHECK_EQ(fe2.charge, 2);
+        CHECK_EQ(fe2.meta.Z, 26);
+        CHECK_EQ(fe2.totalElectrons, 24);
+        CHECK_EQ(fe2.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d6"));
+        CHECK(shellVector(fe2) == std::vector<int>({ 2, 8, 14, 0, 0, 0, 0 }));
+        const chemistry::SubshellResult* fe2_4s = subshellOf(fe2, 4, 0);
+        CHECK(fe2_4s != nullptr);
+        if (fe2_4s)
+        {
+            CHECK_EQ(fe2_4s->electrons, 0);
+            CHECK_EQ(static_cast<int>(fe2_4s->orbitals.size()), 1);
+        }
+        const chemistry::SubshellResult* fe2_3d = subshellOf(fe2, 3, 2);
+        CHECK(fe2_3d != nullptr);
+        if (fe2_3d)
+        {
+            CHECK_EQ(fe2_3d->electrons, 6);
+            CHECK_EQ(static_cast<int>(fe2_3d->orbitals.size()), 5);
+            int up = 0, down = 0;
+            for (const chemistry::OrbitalState& o : fe2_3d->orbitals)
+            {
+                if (o.spinUp) ++up;
+                if (o.spinDown) ++down;
+            }
+            CHECK_EQ(up, 5);
+            CHECK_EQ(down, 1);
+        }
+
+        // Fe3+：外层失完后动内层 3d（…3d5，23 电子）
+        const chemistry::ElectronConfigResult fe3 = engine.computeByZ(26, 3);
+        CHECK(fe3.valid);
+        CHECK_EQ(fe3.charge, 3);
+        CHECK_EQ(fe3.totalElectrons, 23);
+        CHECK_EQ(fe3.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d5"));
+        CHECK(shellVector(fe3) == std::vector<int>({ 2, 8, 13, 0, 0, 0, 0 }));
+        const chemistry::SubshellResult* fe3_3d = subshellOf(fe3, 3, 2);
+        CHECK(fe3_3d != nullptr);
+        if (fe3_3d) CHECK_EQ(fe3_3d->electrons, 5);
+
+        // Cu2+：3d10 4s1 先失 4s1，再从 3d 失 1 → 3d9
+        const chemistry::ElectronConfigResult cu2 = engine.computeByZ(29, 2);
+        CHECK(cu2.valid);
+        CHECK_EQ(cu2.totalElectrons, 27);
+        CHECK_EQ(cu2.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d9"));
+
+        // Cr3+：3d5 4s1 失 4s1 + 3d 2 个 → 3d3
+        const chemistry::ElectronConfigResult cr3 = engine.computeByZ(24, 3);
+        CHECK(cr3.valid);
+        CHECK_EQ(cr3.totalElectrons, 21);
+        CHECK_EQ(cr3.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d3"));
+
+        // O2-：按 Aufbau 续填到 2p6，10 电子；meta 保留元素静态数据
+        const chemistry::ElectronConfigResult o2m = engine.computeByZ(8, -2);
+        CHECK(o2m.valid);
+        CHECK_EQ(o2m.charge, -2);
+        CHECK_EQ(o2m.meta.Z, 8);
+        CHECK_EQ(o2m.meta.symbol, std::string("O"));
+        CHECK_EQ(o2m.totalElectrons, 10);
+        CHECK_EQ(o2m.configText, std::string("1s2 2s2 2p6"));
+        CHECK(shellVector(o2m) == std::vector<int>({ 2, 8, 0, 0, 0, 0, 0 }));
+
+        // 阴离子续填到第一个未满亚层：F- 得 1 个进 2p；Na- 得 1 个进 3s
+        const chemistry::ElectronConfigResult fMinus = engine.compute("F", -1);
+        CHECK(fMinus.valid);
+        CHECK_EQ(fMinus.configText, std::string("1s2 2s2 2p6"));
+        const chemistry::ElectronConfigResult naMinus = engine.compute("Na", -1);
+        CHECK(naMinus.valid);
+        CHECK_EQ(naMinus.configText, std::string("1s2 2s2 2p6 3s2"));
+
+        // 电荷为 0 与旧中性结果一致；compute(symbol, charge) 与 computeByZ 等价
+        const chemistry::ElectronConfigResult fe0 = engine.compute("Fe");
+        CHECK(fe0.valid);
+        CHECK_EQ(fe0.charge, 0);
+        CHECK_EQ(fe0.totalElectrons, 26);
+        CHECK_EQ(fe0.configText, std::string("1s2 2s2 2p6 3s2 3p6 3d6 4s2"));
+        CHECK_EQ(engine.compute("Fe", 2).configText, fe2.configText);
+        CHECK_EQ(engine.compute("26", 2).configText, fe2.configText);
+
+        // 边界：|charge| == 8 合法（Fe8+ 剩 18 电子，3d / 4s 剥空）
+        const chemistry::ElectronConfigResult fe8 = engine.computeByZ(26, 8);
+        CHECK(fe8.valid);
+        CHECK_EQ(fe8.totalElectrons, 18);
+        CHECK_EQ(fe8.configText, std::string("1s2 2s2 2p6 3s2 3p6"));
+        const chemistry::SubshellResult* fe8_3d = subshellOf(fe8, 3, 2);
+        CHECK(fe8_3d != nullptr);
+        if (fe8_3d) CHECK_EQ(fe8_3d->electrons, 0);
+        // |charge| == 9 一律 invalid；结果仍带 meta / charge 与英文 error
+        const chemistry::ElectronConfigResult fe9 = engine.computeByZ(26, 9);
+        CHECK(!fe9.valid);
+        CHECK_EQ(fe9.charge, 9);
+        CHECK_EQ(fe9.meta.Z, 26);
+        CHECK_EQ(fe9.totalElectrons, 0);
+        CHECK(!fe9.error.empty());
+        CHECK_CONTAINS(fe9.error, "range");
+        const chemistry::ElectronConfigResult feNeg9 = engine.computeByZ(26, -9);
+        CHECK(!feNeg9.valid);
+        CHECK_EQ(feNeg9.totalElectrons, 0);
+
+        // 正电荷超过总电子数：H 只有 1 个电子，charge 5 在 ±8 内但剥不出来
+        const chemistry::ElectronConfigResult h5 = engine.compute("H", 5);
+        CHECK(!h5.valid);
+        CHECK_EQ(h5.totalElectrons, 0);
+        CHECK_CONTAINS(h5.error, "cannot remove");
+        // H+ 是合法离子：0 电子，排布式 "(empty)"
+        const chemistry::ElectronConfigResult hPlus = engine.compute("H", 1);
+        CHECK(hPlus.valid);
+        CHECK_EQ(hPlus.totalElectrons, 0);
+        CHECK_EQ(hPlus.configText, std::string("(empty)"));
+
+        // 查不到元素时即便 charge 合法也 invalid
+        const chemistry::ElectronConfigResult unknownIon = engine.compute("Xx", 2);
+        CHECK(!unknownIon.valid);
+        CHECK_EQ(unknownIon.totalElectrons, 0);
+    }
+
     TEST_MAIN_END();
 }

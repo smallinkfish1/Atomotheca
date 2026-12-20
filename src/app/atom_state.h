@@ -89,7 +89,7 @@ struct AtomState
     // 当前排布（书写顺序）。2D 视图、3D 壳层、能级图、周期表详情都走这里。
     chemistry::ElectronConfigResult subshellsOf(const chemistry::ElementMeta& e) const
     {
-        return chemistry::computeIonConfig(e.symbol, charge);
+        return chemistry::computeElectronConfig(e.symbol, charge);
     }
 };
 

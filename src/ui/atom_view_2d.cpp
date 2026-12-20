@@ -197,7 +197,7 @@ void drawAtomView2D(const chemistry::ElementDatabase& db, app::AtomState& atom)
     // 第 26 天：正在跃迁（吸收阶段）时，把 1 个电子从 from 层挪到 to 层 ——
     // 屏幕上就是「2D 壳层电子跳层」。基态数组本身不动，只改这份副本。
     const chemistry::ElectronConfigResult ion =
-        chemistry::ElectronConfigEngine(db).computeIonByZ(el->Z, atom.charge);
+        chemistry::ElectronConfigEngine(db).computeByZ(el->Z, atom.charge);
     const std::array<int, 8> baseShells = ion.shellElectrons;
     const std::array<int, 8> shells =
         app::displayedShells(baseShells, atom.z, atom.charge);

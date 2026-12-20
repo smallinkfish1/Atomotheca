@@ -66,7 +66,7 @@ AtomScene buildAtomScene(const chemistry::ElementMeta& el, int charge,
     // ---------- 电子分布 ----------
     // 唯一来源：chemistry 引擎的电荷修正。2D 视图、周期表详情、--dump-shells 走的都是它，
     // 所以「同一个元素在三个地方层数不同」这种 bug 在结构上就不可能。
-    const chemistry::ElectronConfigResult ion = chemistry::computeIonConfig(el.symbol, charge);
+    const chemistry::ElectronConfigResult ion = chemistry::computeElectronConfig(el.symbol, charge);
     s.shellElectrons = ion.shellElectrons;
     s.shellCount     = chemistry::highestShell(s.shellElectrons);
     s.protons        = el.Z;

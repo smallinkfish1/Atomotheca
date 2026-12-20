@@ -133,13 +133,14 @@ void EnergyDiagramState::refresh(const chemistry::ElementMeta& element, int char
     lastHintTime = -1.0;
 
     const chemistry::ElectronConfigResult ion =
-        chemistry::computeIonConfig(element.symbol, charge);
+        chemistry::computeElectronConfig(element.symbol, charge);
+    rows.clear();
+    if (!ion.valid) return;   // 电荷非法（|charge| > 8 等）：不画能级图，由周期表详情提示错误
 
     // 已有亚层按能量高低排好（低能量的在前），直接铺成行。
     // 引擎结果已按 rank（Madelung 顺序）升序，4s 在 3d 之前。
     // 注意这里包含「电子数为 0 的亚层」：Fe2+ 的 4s 就是 0 个电子，
     // 它仍然占一个能量位次，抹掉反而看不出「4s 先失去」这件事。
-    rows.clear();
     for (const chemistry::SubshellResult& item : ion.subshells)
     {
         LevelRow r;

@@ -854,7 +854,7 @@ p_z   axis z   lobes 2
 
 - **main 分支的 `devlog/`**：计划与规则文档 ——
   [milestone.md](devlog/milestone.md)（阶段 / 版本 / 进度）、[generalplan.md](devlog/generalplan.md)（架构约定、接口契约、schema）、
-  [dailyplan.md](devlog/dailyplan.md)（D28–D67 每日计划）、[backlog.md](devlog/backlog.md)（阶段 H Web 与顺延项）、
+  [dailyplan.md](devlog/dailyplan.md)（D28–D74 每日计划）、[backlog.md](devlog/backlog.md)（阶段 I Web 与顺延项）、
   [atomotheca-ui-plans/](devlog/atomotheca-ui-plans/README.md)（2026-12-25 UI 计划包：Vim 式 Shell、GT 周期表、视觉稿与数据参考）。
 - **[devlog 分支](https://github.com/smallinkfish1/Atomotheca/tree/devlog)**：每天的实现原理、界面截图与发布说明，
   目录约定为 `principles/dayNN-主题.md`、`screenshots/dayNN-描述.png`、`releasenotes/dayNN-主题.md`；
@@ -870,8 +870,9 @@ p_z   axis z   lobes 2
 - 发布由 CI 完成：push `v*` tag 会在 **Linux x86_64 + Windows MSVC** 两平台编译并自动创建 Release
   （Linux `.tar.gz`、Windows `.zip`），见 [Releases](../../releases) 与
   [.github/workflows/build.yml](.github/workflows/build.yml)。本地 MinGW 交叉编译仍可用，但不在 CI 发布包里。
-- 版本号规则：第一位 `0.x` 不动，**第二位 = 开发计划的阶段**（A `0.3` / B `0.4` / C `0.5` / D `0.6` / E `0.7` / F `0.8` / G `0.9`；阶段 P 的 GT 周期表专项留在 `0.7.1`），
-  第三位 = 该阶段第几次发布（只增不减、不复用）；`1.0.0` 留给最终收口。
+- 版本号规则：阶段 A–E 为 `0.x`（第一位 `0`），**阶段 E 收口 `0.7.0` 后进入 `1.x`**，最终收口为 `2.0.0`；
+  **第二位 = 开发计划的阶段**（A `0.3` / B `0.4` / C `0.5` / D `0.6` / E `0.7`；1.x 线：F `1.0` 原子浏览增强 / P `1.1` GT 周期表 / G `1.2` 分子编辑器 / H `1.3` 晶体创建 / Web `web-v1.4.0` 独立线），
+  第三位 = 该阶段第几次发布（只增不减、不复用）；`2.0.0` 留给最终收口。
   阶段规划见 [devlog/milestone.md](devlog/milestone.md)，完整规则见 [devlog/generalplan.md](devlog/generalplan.md)。
 - Release 正文自动取自 **devlog 分支** `releasenotes/dayNN-主题.md` 中 `version` 与 tag 相同的文件，
   按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成、`v0.5.0` 由 Day 34–38 五篇组成、`v0.6.0` 由 Day 39–42 四篇组成）；找不到才退回 GitHub 自动生成的 commit 清单。

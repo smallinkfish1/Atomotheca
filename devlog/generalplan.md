@@ -3,14 +3,17 @@
 > 这份文件放**跨天、跨阶段都成立的规则与契约**：目标、基线、架构、接口、数据格式、验证、版本发布、交付规范。
 > 配套文档：
 > - [milestone.md](milestone.md) —— 阶段 / 里程碑 / 版本节奏 / 进度快照
-> - [dailyplan.md](dailyplan.md) —— D28–D67 逐日任务
-> - [backlog.md](backlog.md) —— 阶段 H（D68+，Web）与顺延项（f 轨道形状、1.0.0）
+> - [dailyplan.md](dailyplan.md) —— D28–D74 逐日任务
+> - [backlog.md](backlog.md) —— 阶段 I（D75+，Web）与顺延项（f 轨道形状、2.0.0）
 > - [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) —— 2026-12-25 UI 计划包（Vim 式 Shell、GT 周期表、数据与视觉稿）
 >
 > 2026-12-19 整理：取代已弃用的 `plan1.md` / `plan2.md` / `plan3.md`（旧版本保存在 git 历史里）。
-> **2026-12-25 计划更新**：阶段 E（D43–D49，`0.7.0`）改为 **Vim 式 Shell**；新增阶段 P（D50–D54，`0.7.1`）GT 周期表；
-> 原 F（分子编辑器）→ D55–D61（`0.8.0`）、G（晶体创建）→ D62–D67（`0.9.0`）；Web 后移为阶段 H（D68+，`web-v1.1.0`）。
-> 本轮只同步计划文档，**尚未改代码**；待确认项见 §11。
+> **2026-12-25 计划更新（第一次）**：阶段 E（D43–D49，`0.7.0`）改为 **Vim 式 Shell**；新增阶段 P GT 周期表；
+> 原 F（分子编辑器）、G（晶体创建）顺延；Web 后移。
+> **2026-12-25 计划更新（第二次，按用户要求）**：在阶段 E 与 P 之间新增阶段 **F「原子浏览增强」**（D50–D56，收口 **`1.0.0`**）：
+> 3D 核外电子运动、能层间距缩放与聚焦、2D 课本式原子结构示意图；阶段 E 收口 `0.7.0` 后进入 **1.x 版本线**：
+> F `1.0.0` → P `1.1.0`（D57–D61）→ G 分子编辑器 `1.2.0`（D62–D68）→ H 晶体创建 `1.3.0`（D69–D74）→ I Web（D75+，`web-v1.4.0`），最终收口改为 `2.0.0`。
+> 本轮只同步计划文档，**尚未改代码**；代码基线仍为 D42 `0.6.0`，待确认项见 §11。
 > **计划跟着代码走**：计划里出现的任何「某文件 N 行」「某能力已完成」都必须先用命令复核再写。
 > **分支约定（2026-12-19）**：代码与这四份计划文档留在 `main`（本文件的 `devlog/` 目录）；每日原理 `principles/`、截图 `screenshots/` 与发布说明 `releasenotes/` 在独立 `devlog` 分支（根目录只留这 3 个文件夹 + `README.md`；本地 worktree：`../molecule-viewer-devlog`；「使用说明」已取消）。
 
@@ -25,22 +28,23 @@ Atomotheca（原子典）：C++17 + OpenGL 3.3 手写的分子与原子结构 3D
 | 编号 | 目标 | 关键能力 |
 |---|---|---|
 | **G1** | 原子与离子结构可视化 | 核内质子/中子、能级电子、2D/3D 切换、加减电子成离子、周期表与 118 元素 |
-| **G2** | 晶体结构可视化 | 晶胞、晶格、多晶胞扩展、常见离子晶体（当前已有 NaCl；阶段 G D62–D67 做成 5 种内置晶体与创建） |
-| **G3** | 有机分子与自定义分子 | 查看（已完成）+ 编辑能力（阶段 F D55–D61 的 Vim 式 Edit 模式 + `molfile_writer` 导出） |
-| **G4** | UI 体验 | **Vim 式 Shell**：无顶栏/侧栏，底部状态栏 + 命令行，启动页、模式状态机、命令表、面板浮层（D43–D49）；GT 周期表专项（D50–D54） |
+| **G2** | 晶体结构可视化 | 晶胞、晶格、多晶胞扩展、常见离子晶体（当前已有 NaCl；阶段 H D69–D74 做成 5 种内置晶体与创建） |
+| **G3** | 有机分子与自定义分子 | 查看（已完成）+ 编辑能力（阶段 G D62–D68 的 Vim 式 Edit 模式 + `molfile_writer` 导出） |
+| **G4** | UI 体验 | **Vim 式 Shell**：无顶栏/侧栏，底部状态栏 + 命令行，启动页、模式状态机、命令表、面板浮层（D43–D49）；**原子浏览增强**：3D 电子运动 / 能层间距与聚焦 / 2D 课本式示意图（阶段 F，D50–D56）；GT 周期表专项（阶段 P，D57–D61） |
 
 ### 非目标（明确不做）
 
 - 量子化学计算、分子轨道能级精确求解；分子动力学 / 构象搜索 / 能量最小化
 - 蛋白质 / 大分子（>5000 原子）性能优化；多人在线协作 / 云端存储
-- 移动端**原生 App**（网页版不属于这条：同一份 C++ 换 wasm 运行时，已后移到阶段 H D68+）
+- 移动端**原生 App**（网页版不属于这条：同一份 C++ 换 wasm 运行时，已后移到阶段 I D75+）
 - 3D 打印导出（远期彩蛋）
 
 ### 当前方向（2026-12-19 用户调整；2026-12-25 按 UI 计划包更新）
 
 先往**原子 / 结构化学**推进：补全 118 元素周期表（化学规则引擎 + 周期表 UI 补全）→ 能级图/轨道接入新引擎 →
-**Vim 式 Shell（E，D43–D49）→ GT 周期表专项（P，D50–D54）→ Vim 式分子编辑器（F，D55–D61）→ 晶体创建（G，D62–D67）→ Web / WebAssembly（H，D68+）**。
-Web 工作树改动继续冻结到阶段 H；详细参考在 [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 与 [backlog.md](backlog.md)。
+**Vim 式 Shell（E，D43–D49）→ 原子浏览增强（F，D50–D56）→ GT 周期表专项（P，D57–D61）→ Vim 式分子编辑器（G，D62–D68）→ 晶体创建（H，D69–D74）→ Web / WebAssembly（I，D75+）**。
+阶段 E 收口 `0.7.0` 后进入 1.x 版本线（F `1.0.0` → P `1.1.0` → G `1.2.0` → H `1.3.0` → I `web-v1.4.0`，最终 `2.0.0`）；
+Web 工作树改动继续冻结到阶段 I；详细参考在 [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 与 [backlog.md](backlog.md)。
 
 ---
 
@@ -60,13 +64,14 @@ Web 工作树改动继续冻结到阶段 H；详细参考在 [atomotheca-ui-plan
 | 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1222 行、`cli.cpp` 1103 行、`app/window.cpp` 158 行 |
 | 工具链 | Linux GNU 14.2.0，桌面 `build/` 0 告警；Emscripten 3.1.69 可编译（沙箱经 `~/.cache/mv-scripts/with_em.sh`；D38 收口验证 wasm 时临时套用冻结的 `--preload-file=` / `-sMINIFY_HTML=0` 修正后 0 告警，随后还原未提交） |
 | CI | 桌面 **Linux + Windows MSVC 两平台**（`.github/workflows/build.yml`；`windows-mingw` job 已于 2026-12-19 移除）；Web 走独立 `web.yml`（冻结中） |
-| 未提交 | 仅 Web 相关改动（`web/`、`web.yml`、`input.cpp` 的 Web 段落）；**冻结，到阶段 H（D68+）再处理**（wasm 原理文档已收进 devlog 分支）。`README.md` 已改为每天同步维护并提交（2026-12-20） |
+| 未提交 | 仅 Web 相关改动（`web/`、`web.yml`、`input.cpp` 的 Web 段落）；**冻结，到阶段 I（D75+）再处理**（wasm 原理文档已收进 devlog 分支）。`README.md` 已改为每天同步维护并提交（2026-12-20） |
 
 > **2026-12-25 计划同步**：本文件与 [dailyplan.md](dailyplan.md) / [milestone.md](milestone.md) / [backlog.md](backlog.md) 已按
-> [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 更新后续 UI 计划；**代码基线仍是 D42（`0.6.0`，待打 `v0.6.0` tag）**，UI 相关代码尚未开始。
+> [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 更新后续 UI 计划，并新增阶段 F「原子浏览增强」、改为 1.x 版本线；
+> **代码基线仍是 D42（`0.6.0`，待打 `v0.6.0` tag）**，UI 与阶段 F 相关代码尚未开始。
 
 **必须保持不减的既有能力**（本轮迁移的回归底线）：
-2D 玻尔视图 / 3D 原子核（需要 `neutronCount`、`cpkColor`）、NaCl 离子晶体与离子半径（`commonIons[].radiusPm`）、
+2D 原子结构视图（阶段 F 起为课本式示意图，数据源与跃迁语义不变）/ 3D 原子核（需要 `neutronCount`、`cpkColor`）、NaCl 离子晶体与离子半径（`commonIons[].radiusPm`）、
 分子 CPK 配色、D26 电子跃迁（Rydberg / 查表 / 色带 / 能级图点击）、全部 `--dump*` 系列
 （`--dump`、`--dump-table`、`--dump-levels`、`--dump-shells`、`--dump-atom3d`、`--dump-crystal`、`--dump-transition` 等）与测试。
 
@@ -106,7 +111,7 @@ Web 工作树改动继续冻结到阶段 H；详细参考在 [atomotheca-ui-plan
 ### UI 约定 U1–U8（2026-12-25，阶段 E / P 起按 `atomotheca-ui-plans/` 采纳）
 
 - **U1 目录分层**：模式 / 命令 / 键位纯逻辑放 `app/`（`mode.*` / `command.*` / `command_table.cpp` / `keymap.*`，不 include ImGui / glad / GLFW）；
-  面板注册表、主题、Shell 与各浮层放 `ui/`；`editor/` 只在阶段 F 出现；GT 颜色与图标模块见 U7–U8。
+  面板注册表、主题、Shell 与各浮层放 `ui/`；`editor/` 只在阶段 G 出现；GT 颜色与图标模块见 U7–U8。
 - **U2 单一入口**：`main.cpp` 只调 `ui::shell::drawShell(...)` ≤ 220 行；`ShellState` 集中存 shell 层状态
   （`Mode`、命令输入缓冲 / 历史 / 补全、panel 开关 / 位置 / z 序、output 文本；阶段 P 增 palette / gtSource / fluidIcon / selectedForm / periodicFullView），
   不复制已有 `AtomState` / `UiState` / 各面板状态。
@@ -127,6 +132,24 @@ Web 工作树改动继续冻结到阶段 H；详细参考在 [atomotheca-ui-plan
 - **U8 GT 数据单源**：只新增 `assets/data/gt_elements.json`（由 `references/data/gt-merged-elements.json` 派生，`schema: atomotheca.element-series.v1`），
   不改 `elements.json`；`chemistry/GtMaterialTable` 加载校验并缓存固定 `std::array<GtResolved,119>`；`ui/color_util`、`ui/material_icon` 不 include glad（`material_icon` 只收 `ImDrawList*`）。
   详见 [gt 计划](atomotheca-ui-plans/gt-periodic-table/plan-gt-periodic-table-ui.md)。
+
+### 原子浏览约定 F1–F6（2026-12-25，阶段 F 起按用户要求采纳）
+
+- **F1 状态边界**：新增 `app::AtomViewOptions`（`app_state.h` 的 `inline g_atomView`）存 `animateElectrons / animSpeed / shellGapScale /
+  shellGaps[8] / focusShell / schematicPaper` 与 `g_atomTime`；`AtomState` 仍只存 `z / charge / view / showAtom3D`（D23 / D11 不破）。
+- **F2 默认不破坏**：`shellGapScale = 1.0`、`shellGaps[2..7] = 1.0` 时层半径与 D24 等距公式逐位一致，既有 30 条 `--dump*`（含 `--dump-atom3d`）逐字不变；
+  默认 `animateElectrons = true`（3D 原子模型里电子默认运动，可 `:anim off` 暂停）；默认 2D `paper`（白底黑线课本卡片），可 `:set schematic=theme`。
+- **F3 纯函数分层**：`scene/atom_motion.{h,cpp}`（层半径 `computeShellRadii`、电子位姿 `electronPose`，无 GL / ImGui）与
+  `ui/schematic_layout.{h,cpp}`（2D 几何，不 include ImGui / glad）；`ui/atom_view_2d.cpp` 只负责绘制，`scene/atom_scene` 只消费结果；
+  动画只在 3D 原子模型可见时推进，只更新电子实例子区间（≤ 118 个），**不重建 VAO / 球网格 / 着色器**，热路径无每帧分配。
+- **F4 2D 示意图**：核圆内写 `+Z`（核电荷不随离子电荷变化）；右侧同心弧线（约 ±55°）表示各电子层，层电子数写在相邻弧线（核圆为第 0 条边界）的间隙中间；
+  支持 1–7 层、离子与 0 电子（H⁺ 只画核圆）；数据仍走 `displayedShells` / 引擎（与 `--dump-shells`、3D 同源）；不画电子点；
+  D26 吸收阶段目标层弧线与数字用光子色高亮；`--dump-schematic <sym|Z> [charge]` 输出与图面数字一致。
+- **F5 间距与聚焦**：`shellGapScale`（0.5..2.0）缩放最外层距离；`shellGaps[n]`（0.25..4.0）为第 n−1 → n 层的间距倍率（默认 1）；
+  `focusShell`（0 = off）聚焦某层时高亮该层、隐藏内层壳层与电子（保留核）；`[` / `]` 循环聚焦上一 / 下一层；切元素 / 电荷后越界自动夹紧或清除。
+- **F6 命令与帮助**：`:anim [on|off]`、`:shell <n|off>`、`:shellscale <n> <0.25..4.0>`、`:shellscale reset`、
+  `:set electronanim=on|off`、`:set animspeed=<0.25..3.0>`、`:set shellgap=<0.5..2.0>`、`:set schematic=paper|theme` 全部登记进 `CommandSpec` 单一表，
+  自动进入 `:help` 与补全；错误统一英文 `E:`；旧快捷键与 E 的 `Esc` 优先级不变。
 
 ### 与用户原始化学计划的主要校正（备查）
 
@@ -196,7 +219,7 @@ ui / scene / app  ──▶  chemistry/electron_config.h  ──▶  chemistry/a
   `g_engine`（由 `app::preloadDatabases()` 初始化后 `setActiveDatabase`）。
 - 既有 `orbital/shape.*`、`orbital/cloud.*` 留在 `orbital/`（几何与点云数学不是元素数据）。
 
-### 阶段 E / P 新增模块（D43 起，按 atomotheca-ui-plans）
+### 阶段 E / P 新增模块（D43 起，按 atomotheca-ui-plans；阶段 F 模块见下）
 
 ```text
 src/app/
@@ -222,6 +245,21 @@ assets/data/gt_elements.json           # P：GTNH 2.9.0 + GTM 合并 118 元素
 tests/test_command.cpp / test_mode.cpp / test_gt_palette.cpp
 ```
 
+### 阶段 F 原子浏览增强新增 / 修改（D50–D56）
+
+```text
+src/app/atom_view_state.h         # AtomViewOptions + inline g_atomView 声明（无 GL / ImGui）
+src/scene/atom_motion.{h,cpp}     # computeShellRadii + electronPose 纯函数（无 GL / ImGui）
+src/ui/schematic_layout.{h,cpp}   # 2D 课本式示意图布局几何（纯数学 POD，不 include ImGui / glad）
+src/ui/atom_view_2d.cpp           # 改画课本式示意图（删除旧同心圆 / 电子点绘制）
+src/scene/atom_scene.{h,cpp}      # 层半径接 computeShellRadii；记录电子实例子区间
+src/render/renderer.cpp           # 动画帧只 glBufferSubData 电子段（不重建 VAO / 网格 / 着色器）
+src/app/app_state.h               # inline g_atomView、g_atomTime（不复制 AtomState 字段）
+src/ui/control_panel.cpp          # 阶段 E 面板壳内 ATOM VIEW 分组（运动 / 速度 / 层距 / 层列表 / 聚焦 / Reset）
+src/app/command*.cpp / keymap.*   # :anim / :shell / :shellscale / :set 新键；[ / ] 聚焦层
+tests/test_atom_view.cpp          # 新增 CTest 组 atom_view（半径 / 电子位姿 / 2D 布局 / 离子计数）
+```
+
 依赖方向（保持单向）：
 
 ```text
@@ -232,15 +270,19 @@ main.cpp
                    └─► ui/{control_panel, periodic_table, energy_diagram, orbital_panel, cloud_panel, atom_view_2d}
   └─ render（不变）
 
+F：ui/atom_view_2d ──► ui/schematic_layout（纯函数）
+   scene/atom_scene / render/renderer ──► scene/atom_motion（纯函数，无 GL / ImGui）
+   app/command_table ──► app/atom_view_state；render/renderer 只读 g_atomView / g_atomTime
+
 P：ui/periodic_table ──► ui/{color_util, material_icon}
    ui/periodic_full_view ──► ui/periodic_table（共享格子绘制）
    main ──► chemistry/GtMaterialTable ──► JSON
 ```
 
-- `app/command`、`app/mode`、`app/keymap`、`chemistry/GtMaterialTable`、`ui/color_util` 不 include ImGui / glad / GLFW；`ui/*` 不 include glad；
+- `app/command`、`app/mode`、`app/keymap`、`chemistry/GtMaterialTable`、`ui/color_util`、`ui/schematic_layout`、`scene/atom_motion` 不 include ImGui / glad / GLFW；`ui/*` 不 include glad；
   `ui/material_icon` 只收 `ImDrawList*` 与基础几何参数，不碰状态。
 - 命令动作（打开文件、改电荷、切视图等）通过 `Shell` 调既有 `app` 函数，不直接碰渲染。
-- 阶段 F 新增 `src/editor/`（`molecule_editor` 纯逻辑，不碰 ImGui / GL；`molfile_writer` 在 `data/` 或 `editor/`，按 F 当天计划定）；阶段 G 扩展现有 `data/crystal*` 与 `scene/ionic_scene`。
+- 阶段 F 的 `scene/atom_motion` / `ui/schematic_layout` / `app/atom_view_state` 按上表分层；阶段 G 新增 `src/editor/`（`molecule_editor` 纯逻辑，不碰 ImGui / GL；`molfile_writer` 在 `data/` 或 `editor/`，按 G 当天计划定）；阶段 H 扩展现有 `data/crystal*` 与 `scene/ionic_scene`。
 
 ---
 
@@ -415,7 +457,43 @@ public:
   `color_hex / ui_color_hex / color_source / forms_source / forms[] / gt5 / gtm`）、`GtMaterialTable::loadFromFile`、`colorFor / formsFor / defaultForm`、
   `color_util::{rgbFromHex, liftForDarkUi, borderAlphaFor, lighten, darken, mix}`、`drawMaterialIcon` 签名与命令 `:palette` / `:form` / `:table [panel|full]` / `:set fluidicon`
   见 [GT 计划](atomotheca-ui-plans/gt-periodic-table/plan-gt-periodic-table-ui.md) §1.2–§4。
-- 阶段 F 的 `MoleculeEditor`（原子 / 键 / 选中 / 撤销栈）与 `molfile_writer` 接口在 D55 前补到对应头文件；阶段 G 的晶体 JSON 扩展在 D62 前补 schema。
+### 阶段 F 原子浏览接口（D50 落地）
+
+```cpp
+// src/app/atom_view_state.h（app_state.h 中 inline AtomViewOptions g_atomView;）
+struct AtomViewOptions {
+    bool  animateElectrons = true;
+    float animSpeed        = 1.0f;                     // 0.25..3.0
+    float shellGapScale    = 1.0f;                     // 0.5..2.0，最外层距离倍率
+    std::array<float, 8> shellGaps {{ 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f }}; // 下标 2..7：n-1 -> n 层间距
+    int   focusShell       = 0;                        // 0 = 不聚焦；1..7
+    bool  schematicPaper   = true;                     // 默认白底黑线课本卡片；:set schematic=theme 可改
+};
+// src/scene/atom_motion.h（不 include glad / ImGui）
+struct ShellSpacing { float gapScale = 1.0f; std::array<float, 8> gaps {{ 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 1.f }}; };
+struct ShellRadii   { std::array<float, 8> radius {}; int count = 0; };
+ShellRadii computeShellRadii(int shellCount, float rFirst, float rOuter, const ShellSpacing&);
+// 默认 gaps=1 / gapScale=1 时与 D24 公式 rFirst + (rOuter-rFirst)*(n-1)/(N-1) 逐位一致
+struct ElectronPose { glm::vec3 position { 0.0f }; };
+ElectronPose electronPose(int shellN, int index, int count, float radius, float timeSec, float speed);
+// 轨道平面 / 相位由 (shellN,index) 黄金角确定性生成；ω_n = kBaseSpeed / sqrt(n)；|position| == radius
+// src/ui/schematic_layout.h（纯数学，不 include ImGui / glad）
+struct SchematicLayout {
+    float centerX = 0.0f, centerY = 0.0f, nucleusRadius = 0.0f;
+    int   shellCount = 0;
+    std::array<float, 8> arcRadius {};      // 下标 1..shellCount
+    std::array<float, 8> countAnchor {};    // 每层数字所在中间半径
+    float boxWidth = 0.0f, boxHeight = 0.0f;
+};
+SchematicLayout computeSchematicLayout(float width, float height, int shellCount);
+```
+
+- 命令补充（进 `CommandSpec` 单一表）：`:anim [on|off]`、`:shell <n|off>`、`:shellscale <n> <0.25..4.0>`、`:shellscale reset`、
+  `:set electronanim=on|off`、`:set animspeed=<0.25..3.0>`、`:set shellgap=<0.5..2.0>`、`:set schematic=paper|theme`；
+  错误 `E: no shell 9` / `E: invalid value: 3.0`。键位：Normal 下 `[` / `]` 循环聚焦能层。
+- 2D 示意图语义：核圆文字 `+Z`（Z 为原子序数，不随离子电荷变化）；每层弧线约 ±55°；数字为该层电子数（`displayedShells`）；
+  0 电子只画核圆；吸收阶段目标层弧线与数字用光子色高亮。
+- 阶段 G 的 `MoleculeEditor`（原子 / 键 / 选中 / 撤销栈）与 `molfile_writer` 接口在 D62 前补到对应头文件；阶段 H 的晶体 JSON 扩展在 D69 前补 schema。
 
 ---
 
@@ -493,17 +571,17 @@ public:
 1. 新增数据文件能否被加载器拒绝错误输入，并指出下标 / 字段（P 起含 `gt_elements.json` 的非法颜色 / form 白名单校验）。
 2. 新功能在 2D 与 3D 下数值一致（电子数、电荷、层电子数、距离）。
 3. 窗口缩到 800×600 是否仍可用（UI 重做后按阶段 E 四档检查：1440×900 / 1280×720 / 800×600 / 640×480）。
-4. `ctest --test-dir build --output-on-failure` 是否全绿（E 收口起应含 `command` / `mode` 两组；P 起加 `gt_palette`）；没跑就说没跑。
-5. 既有 `--dump*` 输出是否回归（功能日允许格式变化但必须在文档写明；`:dump*` 用英文，CLI 保持中文）。
+4. `ctest --test-dir build --output-on-failure` 是否全绿（E 收口起应含 `command` / `mode` 两组；F 加 `atom_view` 共 6 组；P 起加 `gt_palette`）；没跑就说没跑。
+5. 既有 `--dump*` 输出是否回归（功能日允许格式变化但必须在文档写明；`:dump*` 用英文，CLI 保持中文）；阶段 F 起同时回归 `--dump-schematic`。
 6. `grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/` 恰好 3 行；
-   `chemistry/`、`data/`、`scene/`、`orbital/`、`app/command`、`app/mode`、`app/keymap`、`ui/color_util` 无 glad / ImGui。
-7. 源码字符串字面量非 ASCII 扫描为 0（D26 规则；阶段 E/P 的 UI 文案与 GT 详情保持英文 ASCII）。
+   `chemistry/`、`data/`、`scene/`、`orbital/`、`app/command`、`app/mode`、`app/keymap`、`ui/color_util`、`ui/schematic_layout` 无 glad / ImGui。
+7. 源码字符串字面量非 ASCII 扫描为 0（D26 规则；阶段 E / F / P 的 UI 文案与 GT 详情保持英文 ASCII）。
 8. 新增 GL 调用不在 Web 黑名单（`glPolygonMode`、`glLineWidth(>1)` 等），详见 [backlog.md](backlog.md)「Web 差异清单」。
 9. 编译 0 告警（`cmake --build build -j$(nproc)`）；推送后看 CI 两平台是否绿。
-10. UI 日（E / P）：`WantCaptureKeyboard` / `WantCaptureMouse` 闸生效（命令输入或浮层上不触发相机旋转与原子拾取）；
-    面板默认关闭、旧快捷键全部可达；`main.cpp` 不增长（E 收口后 ≤ 220 行）。
+10. UI 日（E / F / P）：`WantCaptureKeyboard` / `WantCaptureMouse` 闸生效（命令输入或浮层上不触发相机旋转与原子拾取）；
+    面板默认关闭、旧快捷键全部可达；`main.cpp` 不增长（E 收口后 ≤ 220 行）；阶段 F 还要检查 `[` / `]` 与命令输入不冲突。
 
-> Web / wasm 编译验证随 Web 一起冻结到阶段 H（D68+）；D27 已实测通过，原理见 devlog 分支
+> Web / wasm 编译验证随 Web 一起冻结到阶段 I（D75+）；D27 已实测通过，原理见 devlog 分支
 > `principles/day27-wasm编译实现原理.md`，差异清单见 [backlog.md](backlog.md)。
 
 ### 验证矩阵（单测必须覆盖，排布式用 ASCII）
@@ -530,7 +608,15 @@ public:
 2. 遍历 1..118：`valid && totalElectrons == Z && Σ shellElectrons == Z`。
 3. 每个 `OrbitalState` 不出现 `!spinUp && spinDown`（不许只填 down）；且 `orbitals.size() == 2l+1`。
 
-### 迁移与清理清单（D33、D42、D49、D54（及 F/G 收口）各查一次；D33、D42 已过一遍）
+**阶段 F 新增纯函数验证**（`tests/test_atom_view.cpp`，不链 glad / GLFW / ImGui；`--dump-schematic` CLI 回归）：
+
+- `computeShellRadii` 默认参数与 D24 公式逐位一致；只改 `shellGaps[n]` 时第 n 层以内半径不变、外侧按公式变化；`gapScale` 缩放最外层；非法值 clamp。
+- `electronPose` 任意时刻 `|position| == radius`；经过 `2π / ω_n` 回到初始位姿；同一 `(shellN, index)` 结果确定、无随机；内层角速度大于外层。
+- `computeSchematicLayout` 在 640×480 / 800×600 / 1440×900 画布内：U(7 层) 弧线半径严格递增且不出盒；
+  O(2 层)、O²⁻(2,8)、Fe³⁺(2,8,13)、H⁺(0 层) 层数与 `--dump-shells` / `--dump-schematic` 一致；数字锚点位于相邻边界中间。
+- 既有 30 条 `--dump*` 与 D42 基线逐字节一致；`--dump-atom3d` / `--dump-shells` 输出不变。
+
+### 迁移与清理清单（D33、D42、D49、D56、D61、D68、D74 各查一次；D33、D42 已过一遍）
 
 | 检查项 | 通过标准 | D33 结果 | D42 结果（2026-12-25） |
 |---|---|---|---|
@@ -545,7 +631,8 @@ public:
 | 测试 | `ctest` 含 `chemistry_data`；`mv_data` 不链 glad / GLFW / ImGui | 通过（3/3） | 通过（3/3：6457 + 48 + 28170；3 个测试均只链 `mv_data`） |
 | 遗留临时文件 | `assets/data/elements.v2.json`、`--dump-element` 在 D33 后不存在 | 通过（`--dump-aufbau` / `--dump-config` / `--validate-elements` 同步删除） | 通过（文件与命令均不存在） |
 | UI 结构（D49 起） | 旧面板 `Begin/End` 残骸与重复状态已删；只有一份 `ShellState`；`main.cpp` 只调 `ui::shell::drawShell`；命令表 / 面板注册表单一来源；命令 / 模式 / 键位不 include ImGui / glad | — | 待 D49 |
-| GT 素材（D54 起） | 不引入 GTNH/GTCEu 贴图（全部 `ImDrawList` 矢量）；`gt_elements.json` 单源；详情 / tooltip 无中文；3D 球体仍 CPK；`elements.json` 未改 | — | 待 D54 |
+| 原子浏览（D56 起） | 旧 2D 同心圆 / 电子点绘制已删；层半径与电子位姿只由 `scene/atom_motion` 计算；2D 布局只在 `ui/schematic_layout`；1–7 层 / 0 电子 / 离子有单测；`--dump-schematic` 与 `--dump-shells` 同源；动画热路径无每帧堆分配、不重建 VAO | — | 待 D56 |
+| GT 素材（D61 起） | 不引入 GTNH/GTCEu 贴图（全部 `ImDrawList` 矢量）；`gt_elements.json` 单源；详情 / tooltip 无中文；3D 球体仍 CPK；`elements.json` 未改 | — | 待 D61 |
 
 ### 修 bug 的固定流程
 
@@ -573,7 +660,7 @@ public:
 | D33 | 不明显增长 | 化学引擎切换不应把调度塞进 main |
 | D38 | ≤ 246 行 | 周期表 / 详情都在 ui/ |
 | D49 | ≤ 220 行 | UI 重做后 main 只调用单一 `ui::shell::drawShell` |
-| D54 / D61 / D67 | ≤ 220 行 | 阶段 P / F / G 不往 main 回流调度逻辑（P 只在启动时加一次 `GtMaterialTable` 加载；F/G 由新模块承担） |
+| D56 / D61 / D68 / D74 | ≤ 220 行 | 阶段 F / P / G / H 不往 main 回流调度逻辑（F 的选项在 `app_state` / `scene`；P 只在启动时加一次 `GtMaterialTable` 加载；G/H 由新模块承担） |
 
 行数是**上限**，不是目标：不接受为凑行数把逻辑塞进别的文件而不分层。
 
@@ -581,20 +668,21 @@ public:
 
 | 问题 | 现状 | 计划 |
 |---|---|---|
-| `renderer.cpp` 1221 行 | 三个 pass 共用一个 `Resources` | 独立重构，不在 D28–D67 强制 |
+| `renderer.cpp` 1222 行 | 三个 pass 共用一个 `Resources` | 独立重构，不在 D28–D74 强制 |
 | `elements.json` 只到 Kr（Z=36） | **已解决（D33）**：118 元素 schema v2 + 20 例外 | 周期表 118 格布局已上线（D34），f 区两行见 `periodic_table_layout.h` |
 | 能级图自带洪特分配 | **已解决（D39）**：`LevelRow` 持引擎 `SubshellResult`，方框箭头读 `OrbitalState`；UI 只留布局与跃迁瞬时显示 | 完成 |
 | 元素数据是存储的 `subshells` | **已解决（D30–D32）**：规则计算 + 例外补丁 | 完成 |
 | 离子排布走 D33 过渡适配 | **已解决（D36）**：电荷修正并入 `compute(..., charge)`，适配函数已删除；`\|charge\| > 8` 返回 invalid | 完成 |
 | 配置无缓存 | **已解决（D37）**：`ElectronConfigEngine` 119 格固定数组缓存中性结果，`getCachedByZ` 指针稳定；离子仍现算不缓存 | 完成 |
-| 周期表 18×7 / 小屏布局限制 | **已解决（D34）**：118 格（主表 18×7 + 镧系 / 锕系两行）、格子宽自适应、窄格只显示符号并可横向滚动；800×600 下窗口仍会盖住控制面板（可拖动）| **阶段 E**（D47 统一面板壳 + 默认关闭）与 **阶段 P**（D52 宽度 `min(720, W−24)`；P5 全屏视图 60×56 + 侧栏） |
-| 没有 f 轨道形状 | `ShapeKind` 只到 d；D41 亚层列表已能选到 f 亚层并提示 `f shape not implemented yet`（不绘制） | 阶段 A–G 仍只做数据 / 能级 / 轨道列表；7 个 f 形状放 [backlog.md](backlog.md) |
-| 轨道固定在分子中心、点云只有氢样径向函数 | 教学近似 | 后续化学方向再评估，不在 D28–D67 |
+| 周期表 18×7 / 小屏布局限制 | **已解决（D34）**：118 格（主表 18×7 + 镧系 / 锕系两行）、格子宽自适应、窄格只显示符号并可横向滚动；800×600 下窗口仍会盖住控制面板（可拖动）| **阶段 E**（D47 统一面板壳 + 默认关闭）与 **阶段 P**（D59 宽度 `min(720, W−24)`；D61 全屏视图 60×56 + 侧栏） |
+| 3D 核外电子静止 / 能层间距固定 / 2D 非课本式 | 电子固定在球面 Fibonacci 点上，层半径等距不可调，2D 画同心圆 + 电子点（旧玻尔视图） | **阶段 F（D50–D56）**：电子轨道运动 + 暂停 / 调速、层距缩放 / 逐层 / 聚焦、2D 课本式示意图（核圆 `+Z` + 弧线 + 层数）+ `--dump-schematic`；默认输出不变 |
+| 没有 f 轨道形状 | `ShapeKind` 只到 d；D41 亚层列表已能选到 f 亚层并提示 `f shape not implemented yet`（不绘制） | 阶段 A–H 仍只做数据 / 能级 / 轨道列表；7 个 f 形状放 [backlog.md](backlog.md) |
+| 轨道固定在分子中心、点云只有氢样径向函数 | 教学近似 | 后续化学方向再评估，不在 D28–D74 |
 | UI 常驻面板 / 无模式 / 命令与 CLI 两套逻辑 | 旧布局按 1100×700 摆放，`Esc` 退出程序；无命令模式 | **阶段 E（D43–D49）**：Vim 式 Shell、命令表与 CLI 共用 `app/cli` 格式化、`Esc` 改面板选择器 / `:q` 退出、面板默认关闭 |
-| 周期表仅 Textbook 一类配色 / 无 GT 数据 | 现有 `elements.json` 无 GT 颜色与材料形态 | **阶段 P（D50–D54）**：`gt_elements.json` + `GtMaterialTable` + Textbook/GregTech 切换 + 多形态 + 全屏视图 |
-| Web / WASM 交互层 | 已实测内置示例与快捷键；缺文件导入/导出、触控、小屏、部署 | **冻结到阶段 H（D68+）**，见 [backlog.md](backlog.md) |
+| 周期表仅 Textbook 一类配色 / 无 GT 数据 | 现有 `elements.json` 无 GT 颜色与材料形态 | **阶段 P（D57–D61）**：`gt_elements.json` + `GtMaterialTable` + Textbook/GregTech 切换 + 多形态 + 全屏视图 |
+| Web / WASM 交互层 | 已实测内置示例与快捷键；缺文件导入/导出、触控、小屏、部署 | **冻结到阶段 I（D75+）**，见 [backlog.md](backlog.md) |
 | 异常捕获 | Emscripten 默认 `DISABLE_EXCEPTION_CATCHING=1`，当前内置数据合法无影响 | Web 接入外部文件时评估 `-fexceptions` |
-| 中文 UI 缺字形 | ImGui 默认字体不含中文 | 已定英文 ASCII（U6；阶段 E / P 不打包中文字体，`name_cn` 不进 UI）；需要中文另排在阶段 H 之后 |
+| 中文 UI 缺字形 | ImGui 默认字体不含中文 | 已定英文 ASCII（U6；阶段 E / F / P 不打包中文字体，`name_cn` 不进 UI）；需要中文另排在阶段 I 之后 |
 | 其余（`picking.h` 位置、`AppState`/`UiState` 边界、透明排序近似等） | 见 [AGENTS.md](../AGENTS.md)「技术债」 | 非本轮主线 |
 
 ---
@@ -608,12 +696,24 @@ public:
 | 例外表写成整体替换 | 电子数对不上 | D2 写死补丁；校验 `Σ == Z` 兜底 |
 | 迁移丢 D26 跃迁 / D25 晶体 / D24 核 | 功能回退 | 能力底线 + D33 回归既有全部 `--dump*` 命令 + 四面板预期结果；`common_ions`/`neutron_count`/`cpk_color` 保留 |
 | 过渡数据期旧 app 读到新格式 | 启动就坏 | D8：双文件隔离，旧 `elements.json` 不动到 D33 再整体替换 |
-| 周期表 18 列在 800×600 太挤 | 不可用 | 小尺寸只显示符号；640×480 允许降级；阶段 E D47 统一面板壳 + 阶段 P D52 宽 `min(720, W−24)` / P5 全屏视图 |
+| 周期表 18 列在 800×600 太挤 | 不可用 | 小尺寸只显示符号；640×480 允许降级；阶段 E D47 统一面板壳 + 阶段 P D59 宽 `min(720, W−24)` / D61 全屏视图 |
 | 缓存引用失效（容器扩容） | 悬空引用 | 固定 `std::array<optional, 119>` 不扩容；`optional` 内对象地址在引擎生命周期内稳定（D37 已落实，`--dump-cache-stats` 校验） |
-| UI 重做丢功能 / 误改渲染 | 回归 | 阶段 E / P 功能保全清单逐项过；渲染/拾取逻辑不改；`ctest` + `--dump*` 回归；不自动截图，写预期结果 |
-| 新 UI 与 Web 不适配 | 阶段 H 返工 | D48 做三档响应式 + HiDPI；Web 仍冻结到阶段 H（D68+）再按 Vim Shell 适配键盘 / 触控 / 软键盘；原生 ImGui + 自算布局，不依赖 docking 分支 |
-| 数据整理 / UI 重做超时 | 顺延 | 允许 D32、D43–D54（及 F/G 各功能日）顺延 0.5–1 天，不压缩验收标准 |
+| UI 重做丢功能 / 误改渲染 | 回归 | 阶段 E / F / P 功能保全清单逐项过；渲染/拾取逻辑不改；`ctest` + `--dump*` 回归；不自动截图，写预期结果 |
+| 新 UI 与 Web 不适配 | 阶段 I 返工 | D48 做三档响应式 + HiDPI；Web 仍冻结到阶段 I（D75+）再按 Vim Shell 适配键盘 / 触控 / 软键盘；原生 ImGui + 自算布局，不依赖 docking 分支 |
+| 数据整理 / UI 重做超时 | 顺延 | 允许 D32、D43–D74（及 F/P/G/H 各功能日）顺延 0.5–1 天，不压缩验收标准 |
 | 工作树 Web 改动被误提交 | 混入无关变更 | 见下方「工作树冻结项」；每天收尾只 `git add` 当天文件，**禁止 `git add -A`** |
+
+**阶段 F（原子浏览增强）专项风险**
+
+| # | 风险 | 对策 |
+|---|---|---|
+| F-R1 | 动画每帧重建场景 / 上传整个实例缓冲导致卡顿 | 仅更新电子子区间（≤ 118 实例，约 4 KB/帧）；不重建 VAO / 球网格 / 着色器；不在热路径分配；暂停或 2D 时不上传 |
+| F-R2 | 每帧 `glBufferSubData` 与 WebGL2 兼容 / 新 GL 调用 | 复用现有实例 VBO 子区间更新，不引入新 GL 调用；阶段 I 解冻后再在浏览器实测 |
+| F-R3 | 层距 / 逐层缩放后壳层超出相机或越界 | `shellGapScale` clamp 0.5..2.0、`shellGaps` clamp 0.25..4.0；外层变化后可 `G` 适配；默认参数逐字复现 D24 |
+| F-R4 | 聚焦外层时误隐藏核 / 影响拾取 | 仅隐藏内层壳层与电子；核与聚焦层照常；切元素 / 电荷后 `focusShell` clamp；`N` / `E` 独立 |
+| F-R5 | 2D 示意图 7 层在 640×480 溢出 / 数字压线 | 纯布局函数按画布 clamp 层间距与字号；三档尺寸 + U（7 层）单测；核内 `+118` 自动缩字 |
+| F-R6 | 旧 2D 跃迁语义 / 离子数据丢失 | 继续用 `displayedShells` 与引擎（O / O²⁻ / Fe³⁺ / H⁺ 单测）；吸收阶段目标层光子色高亮；`--dump-schematic` 对拍 |
+| F-R7 | 默认参数改变旧 `--dump-atom3d` / 30 条回归 | 半径公式默认与 D24 逐位一致；旧 30 条 `--dump*` 逐字回归；新增 `--dump-schematic` 基线 |
 
 **阶段 E（Vim Shell）与 P（GT 周期表）专项风险**（完整见计划原文）
 
@@ -625,7 +725,7 @@ public:
 | R4 | 中文输出在 ImGui 里缺字形成方框 | `:dump*` 用 `Lang::En` 英文标签，CLI 保持中文；不把中文放进 UI（U6） |
 | R5 | 命令表与 CLI 逻辑漂移 | 共用 `app/cli::format*`；单测比对 `:dump` 与 `--dump` 关键数值；CLI 逐字回归 |
 | R6 | 面板浮层重叠 / 丢焦点 | `PanelSpec` 表 + 初始位置 + clamp + 单实例 + z 序栈；点击面板不穿透 |
-| R7 | 启动页 / Shell 在 Web 或小屏不可用 | 纯 ImGui、不依赖 GL；尺寸 clamp；四档实测；阶段 H 再补触控 |
+| R7 | 启动页 / Shell 在 Web 或小屏不可用 | 纯 ImGui、不依赖 GL；尺寸 clamp；四档实测；阶段 I 再补触控 |
 | R8 | 新文件堆进 `shell.cpp`，行数膨胀 | 按 §4 预算拆分；`shell.cpp` ≤ 420，各面板独立文件；`main.cpp` ≤ 220 |
 | R9 | 拖拽文件与启动页冲突 | drop 回调直接加载并切 Normal；清启动页状态 |
 | G1 | 旧 GTCEu 视觉稿与新 GTNH 数据不一致 | 文档与计划顶部标明旧稿仅布局参考；数值 / 配色以 `references/data/` 与运行时统计为准 |
@@ -639,17 +739,20 @@ public:
 
 ## 10. 版本、发布与交付
 
-### 版本号规则（2026-12-13 定稿，2026-12-19 更新阶段映射）
+### 版本号规则（2026-12-13 定稿，2026-12-19 / 2026-12-25 更新阶段映射）
 
 发版**时机**灵活（你说「今天这些够一次发布」就发），但**号段**有硬规矩：
 
-1. **第一位（`0`）**：直到最终收口日才进 `1.0.0`（原 D49 节点已顺延）。
-2. **第二位 = 阶段**：A `0.3`、B `0.4`、C `0.5`、D `0.6`、E `0.7`、F `0.8`、G `0.9`；Web 走独立 `web-v1.1.0` 线（阶段 H，D68+）。
-   阶段一换，minor 立刻进位、patch 归零。**阶段 P（GT 周期表专项）不另开 minor，留在阶段 E 的 `0.7.x` 线内**：
-   阶段 E 收口 `0.7.0` → 阶段 P 收口 `0.7.1`（它是 Vim Shell 之上的专项扩展）。
+1. **第一位**：阶段 A–E 仍在 `0.x`；**从阶段 E 收口之后（用户 2026-12-25 要求）直接进入 `1.x`**：
+   阶段 F 收口即 `1.0.0`（不再留给最终收口日）；全部阶段与顺延项完成后的最终收口默认 `2.0.0`（原 `1.0.0` 最终收口改为此）。
+2. **第二位**：
+   - `0.x` 阶段映射：A `0.3`、B `0.4`、C `0.5`、D `0.6`、E `0.7`；
+   - `1.x` 起按阶段顺序 minor +1：**F `1.0`、P `1.1`、G `1.2`、H `1.3`**；Web 走独立 `web-v1.4.0` 线（阶段 I，D75+）。
+   阶段一换，minor 立刻进位、patch 归零。阶段 P（GT 周期表专项）不再留在 `0.7.x`，改为在 F 之后独立 `1.1.x`：
+   阶段 F 收口 `1.0.0` → 阶段 P 收口 `1.1.0`（它是 Vim Shell 之上的专项扩展）。
 3. **第三位 = 这个阶段的第几次发布**：从 `.0` 起，每次发版 +1，只增不减、**永不复用**。
    中途提前发版消耗一个 patch 号，收口日发「下一个未用号」（阶段 A：D24 发 `0.3.1` → 收口 `0.3.2`）。
-   阶段 E `0.7.0`（D49）→ 阶段 P `0.7.1`（D54）→ 阶段 F `0.8.0`（D61）→ 阶段 G `0.9.0`（D67）→ 阶段 H `web-v1.1.0`（D68+）→ 最终 `1.0.0`。
+   节奏：阶段 E `0.7.0`（D49）→ 阶段 F `1.0.0`（D56）→ 阶段 P `1.1.0`（D61）→ 阶段 G `1.2.0`（D68）→ 阶段 H `1.3.0`（D74）→ 阶段 I `web-v1.4.0`（D75+）→ 最终 `2.0.0`。
 
 操作层硬要求：
 
@@ -697,7 +800,7 @@ public:
 - 2026-12-19 晚起授权开发期可启动 GUI 截图自检（用完关进程）；截图存 devlog 分支 `screenshots/`。
 - **2026-12-20 起每天同步更新文档**：当天的代码提交同时更新 `README.md`（功能、操作、面板、命令行或目录结构有变化时；里面的 `--dump*` 示例须与实际输出一致）、main 的 `devlog/{milestone,dailyplan,generalplan}.md`、devlog 分支 `principles/dayNN-*.md`、`releasenotes/dayNN-*.md` 与根目录 `README.md` 索引，分别按分支提交推送。
 
-### 工作树冻结项（D28–D67 不提交、不修改；到阶段 H 解冻）
+### 工作树冻结项（D28–D74 不提交、不修改；到阶段 I 解冻）
 
 截至 2026-12-19，工作树里除了计划文档与 `build.yml` 改动之外，还有：
 
@@ -708,21 +811,25 @@ public:
 - ~~**`README.md` 既有未提交改动**~~（2026-12-20 已更新并提交；README 不再冻结，改为每天随功能同步更新并提交）。
 - **日志与计划分属两个分支（2026-12-19）**：`devlog` 分支根目录只留 `README.md`、`.gitignore` 与 `principles/`（实现原理）、`screenshots/`（截图）、`releasenotes/`（发布说明，CI 读作 Release 正文）；使用说明已取消，旧日志在 git 历史里可查。本地 `git worktree add ../molecule-viewer-devlog devlog` 维护，改完 commit 并 `git push origin devlog`；main 的 `devlog/` 只保留四份计划文档 + `atomotheca-ui-plans/` 参考。打 `v*` tag 前必须确认 `origin/devlog` 已包含该版本的发布说明。
 - 每天收尾只 `git add` 当天涉及的文件，**禁止 `git add -A`**；`build-web/`、`molecule-viewer-web.zip`、`devlog/*.zip` 已被 gitignore。
-- **D49 收口后按计划先做 P / F / G；Web 改动继续冻结到阶段 H（D68+）再解冻**，按 [backlog.md](backlog.md) 与 Vim Shell 重新排期。
+- **D49 收口后按计划做 F → P → G → H；Web 改动继续冻结到阶段 I（D75+）再解冻**，按 [backlog.md](backlog.md) 与 Vim Shell / 原子浏览增强重新排期。
 
 ---
 
 ## 11. 待确认事项（开工前可随时拍板）
 
-> 2026-12-25 已按 `atomotheca-ui-plans/` 的默认建议同步计划；下列默认值已写进文档，如要改请在 D43 前说。
+> 2026-12-25 已按 `atomotheca-ui-plans/` 与用户新增要求同步计划；下列默认值已写进文档，如要改请在 D43 前说。
 
 1. **阶段 E 形态**：已从旧「App Shell（顶栏 + 侧栏）」改为 **Vim 式 Shell**（无顶栏 / 侧栏、底部状态栏 + 命令行、启动页、`Esc` 面板选择器、`:q` 退出）；
    若仍想要网页 dashboard 式顶栏 / 侧栏，请在 D43 前说。其余已按 Vim 计划默认采纳：Q1 英文 ASCII（不加中文字体）、Q3 `Esc` 语义、Q4 旧快捷键全保留、Q5 无文件参数才显示启动页、Q6 Vim 命令名 + 直白别名都注册。
 2. **字体（Vim Q2）**：默认 **JetBrains Mono Regular**（单文件约 300 KB，SIL OFL，放 `assets/fonts/` 并附许可证；大标题 / 状态栏最接近 Vim 稿）；
    备选 ImGui 内置 ProggyClean（0 字节，但大标题放大有锯齿）。D43 做 theme 时按确认结果定。
-3. **排期（Vim Q7 + GT P-Q1）**：默认阶段 P 插在 E 之后（D50–D54，`0.7.1`），原 F 整体顺延 5 天为 D55–D61（`0.8.0`）、G 为 D62–D67（`0.9.0`），Web 后移阶段 H（D68+，`web-v1.1.0`）；
-   若不想顺延，可把 P 并入 E 到 D54 一次收口，或把 P 移到后面（改动只影响 dailyplan / milestone 日程表）。
+3. **排期与版本（Vim Q7 / GT P-Q1 / 新增阶段 F）**：默认 E（D43–D49，`0.7.0`）→ **F 原子浏览增强（D50–D56，`1.0.0`）** → P（D57–D61，`1.1.0`）→ G（D62–D68，`1.2.0`）→ H（D69–D74，`1.3.0`）→ I Web（D75+，`web-v1.4.0`）→ 最终 `2.0.0`；
+   若想把阶段 E 收口也改为 `v1.0.0`（即 UI 完成即 1.0），或 Web / 最终收口想用别的号，只改版本表与 `CMakeLists` 目标即可。
 4. **GT 细节（GT 计划 P-Q2–P-Q6）**：按钮文案默认 `GregTech`（命令参数 `gregtech`，`gt` 为别名）；保留 `gt5` / `gtm` 子源切换；
    流体图标默认 `cell`（可 `:set fluidicon=droplet`）；全屏视图本期做（P5 `:table full`）；详情 / tooltip 只用 `name_en` 不显示中文名。
-5. **f 轨道形状**：7 个 f 形状仍不在阶段 A–G（`ShapeKind` s/p/d 共 9 种）；属于 backlog，需要时另排。
-6. **阶段 F / G 细节**：F 按 Vim 计划 §4.6（EDITOR 面板、放置平面、键级、撤销、`molfile_writer`）；G 按 §10.2（5 种晶体、`cell 1..3`、创建）；旧草案里的「磁性 / 成键 / 吸附」等未列入，若要加在 D55 前说。
+5. **f 轨道形状**：7 个 f 形状仍不在阶段 A–H（`ShapeKind` s/p/d 共 9 种）；属于 backlog，需要时另排。
+6. **阶段 F 细节（默认值）**：3D 电子动画默认开启（`animateElectrons = true`，`dt ≤ 0.1 s` 累加，暂停保持相位，内层 ∝ `1/sqrt(n)` 快于外层）；
+   层半径默认 `shellGapScale = 1.0`、`shellGaps = 1.0`（与 D24 逐字一致）；2D 示意图默认 `paper` 白底黑线（核圆 `+Z` 是核电荷，数字为 `displayedShells` 层电子数），
+   可 `:set schematic=theme`；`[` / `]` 循环聚焦能层；新命令 `:anim` / `:shell` / `:shellscale` / `:set electronanim|animspeed|shellgap|schematic`。
+7. **阶段 G / H 细节**：G 按 Vim 计划 §4.6（EDITOR 面板、放置平面、键级、撤销、`molfile_writer`）；H 按 §10.2（5 种晶体、`cell 1..3`、创建）；
+   旧草案里的「磁性 / 成键 / 吸附」等未列入，若要加在 D62 前说。

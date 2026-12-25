@@ -3,17 +3,20 @@
 > 这份文件回答：**现在走到哪了、每个阶段的完成标准是什么、什么时候发什么版本**。
 > 配套文档：
 > - [generalplan.md](generalplan.md) —— 总纲与长期规则（架构、契约、schema、验证、版本规则、交付约定）
-> - [dailyplan.md](dailyplan.md) —— D28–D67 逐日任务
-> - [backlog.md](backlog.md) —— 阶段 H（D68+，Web）与顺延项（f 轨道形状、1.0.0）
-> - [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) —— 2026-12-25 起的 UI 开发计划与视觉稿（Vim 式 Shell + GT 周期表）
+> - [dailyplan.md](dailyplan.md) —— D28–D74 逐日任务
+> - [backlog.md](backlog.md) —— 阶段 I（D75+，Web）与顺延项（f 轨道形状、`2.0.0`）
+> - [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) —— 2026-12-25 UI 开发计划与视觉稿（Vim 式 Shell + GT 周期表）
 >
 > 2026-12-19 整理：取代已弃用的 `plan1.md` / `plan2.md` / `plan3.md`（旧版本保存在 git 历史里）。
-> 2026-12-25 计划更新：阶段 E 改为 Vim 式 Shell；新增阶段 P（GT 周期表，0.7.1）；F/G 提前并顺延 5 天；Web 后移为阶段 H（D68+）。
+> 2026-12-25 计划更新（第一次）：阶段 E 改为 Vim 式 Shell；新增阶段 P（GT 周期表）；F/G 提前并顺延 5 天；Web 后移。
+> **2026-12-25 计划更新（第二次，按用户要求）**：在 E 与 P 之间新增阶段 **F「原子浏览增强」**（D50–D56，收口 **`1.0.0`**）；
+> 阶段 E 收口 `0.7.0` 后直接进入 **1.x 版本线**：F `1.0.0` → P `1.1.0`（D57–D61）→ G 分子编辑器 `1.2.0`（D62–D68）→
+> H 晶体创建 `1.3.0`（D69–D74）→ I Web（D75+，独立线 `web-v1.4.0`）；最终收口改为 `2.0.0`。Web 冻结期延长到阶段 I。
 > 本目录的四个计划文件留在 `main`；每日原理 `principles/`、截图 `screenshots/`、发布说明 `releasenotes/` 在独立 `devlog` 分支（本地 worktree `../molecule-viewer-devlog`；「使用说明」已取消）。
 
 ---
 
-## 当前位置（2026-12-25，阶段 D 完成并收口 `0.6.0`；后续 UI 计划按新方案同步）
+## 当前位置（2026-12-25，阶段 D 完成并收口 `0.6.0`；后续计划按 UI 计划包 + 原子浏览增强同步）
 
 - 阶段 B 收口提交 `e4f45d6`（`feat(chemistry): 切换全部调用点到 chemistry 引擎并收口阶段 B（0.4.0）`），
   随后用户提交 README 更新并打 tag **`v0.4.0`**（`9e6a25f`，已推送）。
@@ -22,16 +25,19 @@
   D34–D38 五篇 `releasenotes` 已回填 `0.5.0` 并推送 devlog 分支，用户已打 tag **`v0.5.0`**（`932c4bb`）。
 - 阶段 C 进度：D34（118 格周期表布局）、D35（元素详情面板）、D36（离子的电子排布）、D37（配置缓存与性能）、D38（阶段 C 收口 `0.5.0`）全部完成。
 - 阶段 D 进度：D39（能级图读取 `OrbitalState`）、D40（能级图支持全部元素与能级交错）、D41（轨道选择列表由引擎生成）、D42（阶段 D 收口 `0.6.0`）全部完成；
-  阶段 D 收口提交后 `CMakeLists.txt` 版本 **`0.6.0`**，D39–D42 四篇 `releasenotes` 已回填 `0.6.0` 并推送 devlog 分支，待用户打 tag **`v0.6.0`**；下一个开发日 **D43**（阶段 E Vim 式 Shell 开始）。
-- **2026-12-25 计划更新（未改代码）**：按用户提供的 [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 重排后续：
+  阶段 D 收口提交后 `CMakeLists.txt` 版本 **`0.6.0`**，D39–D42 四篇 `releasenotes` 已回填 `0.6.0` 并推送 devlog 分支，**用户已打 tag `v0.6.0`**（`d49983b`）；下一个开发日 **D43**（阶段 E Vim 式 Shell 开始）。
+- **2026-12-25 计划更新（第一次，未改代码）**：按用户提供的 [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 重排：
   - 阶段 E（D43–D49，`0.7.0`）由「App Shell（顶栏+侧栏）」改为 **Vim 式 Shell**（无顶栏/侧栏，底部状态栏 + 命令行，启动页、模式、`: ` 命令、`Esc` 选择器、面板浮层）；
-  - 新增阶段 **P**（D50–D54，`0.7.1`）：GT 周期表配色 / 16×16 矢量材料图标 / 多形态 / 全屏视图（GTNH 2.9.0 + GTM 1.20.1 合并数据）；
-  - 原 F（Vim 式分子编辑器）顺延 5 天为 **D55–D61**（`0.8.0`）；原 G（晶体 / 晶胞创建）为 **D62–D67**（`0.9.0`）；
-  - Web / WebAssembly 后移为阶段 **H**（D68+，`web-v1.1.0`），工作树里的 Web 改动继续冻结到阶段 H。
-  - 待确认项（字体 Q2、GT 按钮文案 P-Q2 等）见 [generalplan.md](generalplan.md) §11；默认值已写入计划，可随时改。
-- 当前有效路线：**化学规则引擎与 118 元素（B，完成）→ 周期表补全（C，完成）→ 能级图/轨道接入（D，完成）→ Vim 式 Shell（E）→ GT 周期表（P）→ 分子编辑器（F）→ 晶体创建（G）→ Web（H）→ 1.0.0**；
-  D68+ 与顺延参考见 [backlog.md](backlog.md)。
-- 工作树冻结项（D28–D67 不提交、不修改）：仅 Web 相关改动（`web/`、`web.yml`、`CMakeLists.txt` / `AGENTS.md` / `src/app/input.cpp` 的 Web 段落），**继续冻结到阶段 H（D68+）**，详见
+  - 新增阶段 **P**（GT 周期表）：GT 双配色 / 16×16 矢量材料图标 / 多形态 / 全屏视图（GTNH 2.9.0 + GTM 1.20.1 合并数据）；
+  - 原 F（Vim 式分子编辑器）与 G（晶体创建）顺延；Web 后移；见下方第二次更新后的最终排期。
+- **2026-12-25 计划更新（第二次，按用户要求新增阶段 F 与 1.x 版本线；未改代码）**：
+  - 在阶段 E 与 P 之间新增阶段 **F「原子浏览增强」**（**D50–D56，`1.0.0`**）：3D 原子模型核外电子运动（可暂停 / 调速）、
+    能层间距整体缩放 + 逐层调节 + 聚焦外层浏览、2D 原子结构示意图改为课本式（核圆 `+Z` + 右侧同心弧线 + 层电子数）；
+  - UI 后直接进入 **1.x 版本线**：E `0.7.0`（D49）→ **F `1.0.0`（D56）** → P `1.1.0`（D57–D61）→ G 分子编辑器 `1.2.0`（D62–D68）→ H 晶体创建 `1.3.0`（D69–D74）→ I Web（D75+，`web-v1.4.0`）→ 最终 `2.0.0`；
+  - 待确认项（字体 Q2、GT 按钮文案 P-Q2、阶段 F 细节等）见 [generalplan.md](generalplan.md) §11；默认值已写入计划，可随时改。
+- 当前有效路线：**化学规则引擎与 118 元素（B，完成）→ 周期表补全（C，完成）→ 能级图/轨道接入（D，完成）→ Vim 式 Shell（E）→ 原子浏览增强（F）→ GT 周期表（P）→ 分子编辑器（G）→ 晶体创建（H）→ Web（I）→ 2.0.0**；
+  D75+ 与顺延参考见 [backlog.md](backlog.md)。
+- 工作树冻结项（D28–D74 不提交、不修改）：仅 Web 相关改动（`web/`、`web.yml`、`CMakeLists.txt` / `AGENTS.md` / `src/app/input.cpp` 的 Web 段落），**继续冻结到阶段 I（D75+）**，详见
   [generalplan.md](generalplan.md)「工作树冻结项」。**README.md 不再冻结**：2026-12-20 起每天随功能变化同步更新并提交。
 
 ## 阶段总表
@@ -40,17 +46,19 @@
 |---|---|---|---|---|---|
 | A | D22–D27 | 原子与离子补完 | `0.3.x` | D27 | **完成**，已发 `v0.3.2` |
 | **B** | **D28–D33** | **化学规则引擎与 118 元素数据** | `0.4.x` | D33 | **完成**，已收口并打 tag `v0.4.0`（`9e6a25f`） |
-| **C** | **D34–D38** | **周期表补全与元素详情 / 离子** | `0.5.x` | D38 | **完成**，已收口 `0.5.0`（待用户打 tag） |
-| **D** | **D39–D42** | **能级图与轨道面板接入新引擎** | `0.6.x` | D42 | **完成**，已收口 `0.6.0`（待用户打 tag `v0.6.0`） |
+| **C** | **D34–D38** | **周期表补全与元素详情 / 离子** | `0.5.x` | D38 | **完成**，已收口并打 tag `v0.5.0`（`932c4bb`） |
+| **D** | **D39–D42** | **能级图与轨道面板接入新引擎** | `0.6.x` | D42 | **完成**，已收口并打 tag `v0.6.0`（`d49983b`） |
 | **E** | **D43–D49** | **Vim 式 Shell（启动页、模式、命令、面板浮层）** | `0.7.x` | D49 | 待开始，收口 `0.7.0` |
-| **P** | **D50–D54** | **GT 周期表专项（双配色、矢量材料图标、多形态、全屏视图）** | `0.7.x` | D54 | 待开始，收口 `0.7.1` |
-| **F** | **D55–D61** | **Vim 式分子编辑器（Edit 模式）** | `0.8.x` | D61 | 待开始，收口 `0.8.0` |
-| **G** | **D62–D67** | **晶体 / 晶胞与离子化合物创建** | `0.9.x` | D67 | 待开始，收口 `0.9.0` |
-| **H** | **D68+** | **Web / WebAssembly 网页版（独立线 `web-v1.1.0`）** | `web-v1.1.0` | 待定 | 顺延到阶段 G 之后 |
-| 最终 | 待定 | `1.0.0` 最终收口 | `1.0.0` | 最终 | 等全部完成后收口 |
+| **F** | **D50–D56** | **原子浏览增强（3D 电子运动、能层间距 / 聚焦、2D 课本式示意图）** | `1.0.x` | D56 | 待开始，收口 `1.0.0` |
+| **P** | **D57–D61** | **GT 周期表专项（双配色、矢量材料图标、多形态、全屏视图）** | `1.1.x` | D61 | 待开始，收口 `1.1.0` |
+| **G** | **D62–D68** | **Vim 式分子编辑器（Edit 模式）** | `1.2.x` | D68 | 待开始，收口 `1.2.0` |
+| **H** | **D69–D74** | **晶体 / 晶胞与离子化合物创建** | `1.3.x` | D74 | 待开始，收口 `1.3.0` |
+| **I** | **D75+** | **Web / WebAssembly 网页版（独立线 `web-v1.4.0`）** | `web-v1.4.0` | 待定 | 顺延到阶段 H 之后 |
+| 最终 | 待定 | `2.0.0` 最终收口 | `2.0.0` | 最终 | 等全部完成后收口 |
 
 > 2026-12-19 方向：先往**原子 / 结构化学**推进，补全周期表，再重做 UI；
-> 2026-12-25 按 `atomotheca-ui-plans/` 更新：Vim 式 Shell → GT 周期表 → Vim 式分子编辑器 → 晶体创建 → Web（默认值，P-Q1 排期与若干细节可选）。
+> 2026-12-25 按 `atomotheca-ui-plans/` 更新：Vim 式 Shell → 原子浏览增强（新增）→ GT 周期表 → Vim 式分子编辑器 → 晶体创建 → Web；
+> 阶段 E 收口后进入 1.x 版本线（F 1.0 / P 1.1 / G 1.2 / H 1.3），默认值可随时调整。
 
 ---
 
@@ -111,7 +119,25 @@
 - **关键交付**：`app/{mode,command,command_table,keymap}`、`ui/{theme,shell,startup,panel_registry,panel_switcher,output_view,molecules_panel,settings_panel,help_panel}`、`app/cli` 的 `Lang` 格式化、`tests/test_command.cpp` / `test_mode.cpp`、现有面板套壳。
 - **文档目录**（devlog 分支）：阶段总览 `principles/day43-49-Vim式UI.md` + 逐日 `principles/day43-*.md` ~ `day49-*.md`；`releasenotes/day43-*.md` ~ `day49-*.md`。
 
-### 阶段 P：GT 周期表专项（D50–D54，收口 `0.7.1`）
+### 阶段 F：原子浏览增强（D50–D56，收口 `1.0.0`）
+
+- **目标**：按用户 2026-12-25 要求，在 Vim 式 Shell 与 GT 周期表之间补足原子浏览体验：
+  1. **3D 核外电子运动**：3D 原子模型里每个电子沿确定性轨道平面绕核运动（内层快外层慢），可开关 / 调速 / 暂停保持相位；
+  2. **能层距离可调**：整体外层距离缩放 `shellGapScale` + 逐层间距倍率 `shellGaps[2..7]`（默认 1.0 与 D24 等距公式逐字一致），
+     并支持**聚焦某层**（高亮该层、隐藏 / 淡化内层）以看清 18 / 32 电子的外层；
+  3. **2D 原子结构示意图重做**：改为课本式（核圆内 `+Z`，右侧同心弧线，弧线间隙标注每层电子数，参考用户截图），
+     支持 1–7 层、离子、0 电子（H⁺）与 D26 跃迁高亮；默认 `paper` 白底黑线，可 `:set schematic=theme`。
+- **约束**：
+  - `AtomState` 仍只存 `z / charge / view / showAtom3D`；视图选项放 `app::AtomViewOptions g_atomView`（`app_state.h`），不进 `AtomState`。
+  - 新增纯逻辑：`scene/atom_motion.{h,cpp}`（层半径公式 + 电子位姿）、`ui/schematic_layout.{h,cpp}`（2D 几何），不 include glad / ImGui / GLFW。
+  - 默认参数不破坏现状：`--dump-atom3d` / `--dump-shells` 等既有 30 条 `--dump*` 逐字不变；动画只更新电子实例（≤ 118 个），不重建 VAO / 网格 / 着色器；
+  - UI 文案英文 ASCII（U6）；新命令进 `CommandSpec` 单一表并自动进 `:help`；响应式三档（1440×900 / 800×600 / 640×480）不溢出。
+- **完成定义**：Fe / U 3D 电子持续运动可暂停 / 调速；层距 / 逐层缩放 / 聚焦可调可复原且默认输出不变；O / O²⁻ / Fe³⁺ / U / H⁺ 的 2D 示意图与 `--dump-schematic` 一致；
+  `ctest` 6 组全绿（新增 `atom_view`）；旧 30 条 `--dump*` 逐字一致；版本 `1.0.0`。
+- **关键交付**：`app/atom_view_state.h`、`scene/atom_motion.{h,cpp}`、`ui/schematic_layout.{h,cpp}`、改 `scene/atom_scene.*` / `render/renderer.cpp` / `ui/atom_view_2d.cpp` / `ui/control_panel.cpp` / `app/command*`、`--dump-schematic`、`tests/test_atom_view.cpp`。
+- **文档目录**（devlog 分支）：阶段总览 `principles/day50-56-原子浏览增强.md` + 逐日 `principles/day50-*.md` ~ `day56-*.md`；`releasenotes/day50-*.md` ~ `day56-*.md`。
+
+### 阶段 P：GT 周期表专项（D57–D61，收口 `1.1.0`）
 
 - **目标**：按 `atomotheca-ui-plans/gt-periodic-table/plan-gt-periodic-table-ui.md`，在 Vim Shell 的 Periodic Table 面板上增加：
   Textbook（现有 10 类分类色）默认 + GregTech 模式（深色格 `#141A22`、元素色 1 px 边框、16×16 逻辑网格 `ImDrawList` 矢量材料图标、底部符号）；
@@ -120,53 +146,53 @@
   全屏周期表视图（60×56 大格 + 260 px 侧栏）；GT5（GTNH 2.9.0，76 个）优先 + GTM（GTCEu 1.20.1，42 个补齐）合并数据，保留 `gt5` / `gtm` 子源。
 - **约束**：不动 `assets/data/elements.json`；只新增 `assets/data/gt_elements.json`（由 references 的 `gt-merged-elements.json` 派生）；
   `chemistry/GtMaterialTable` 无 ImGui / glad；`ui/color_util`、`ui/material_icon` 无 glad；不搬 GTNH/GTCEu LGPL 贴图；3D 球体仍 CPK；详情 / tooltip 只用 `name_en`（英文 ASCII）。
-- **完成定义**：数据单测 + 颜色对拍通过；图标 / 双配色 / 多形态 / 子源 / 全屏视图可用；1440×900 / 1280×720 / 800×600 / 640×480 不溢出；`--dump*` 回归通过；版本 `0.7.1`。
+- **完成定义**：数据单测 + 颜色对拍通过；图标 / 双配色 / 多形态 / 子源 / 全屏视图可用；1440×900 / 1280×720 / 800×600 / 640×480 不溢出；`--dump*` 回归通过；版本 `1.1.0`。
 - **关键交付**：`assets/data/gt_elements.json`、`chemistry/GtMaterialTable.*`、`ui/{color_util,material_icon,periodic_full_view}.*`、`ui/periodic_table.*` GT 分支、`tests/test_gt_palette.cpp`。
-- **文档目录**（devlog 分支）：阶段总览 `principles/day50-54-GT周期表.md` + 逐日 `principles/day50-*.md` ~ `day54-*.md`；`releasenotes/day50-*.md` ~ `day54-*.md`。
+- **文档目录**（devlog 分支）：阶段总览 `principles/day57-61-GT周期表.md` + 逐日 `principles/day57-*.md` ~ `day61-*.md`；`releasenotes/day57-*.md` ~ `day61-*.md`。
 
-### 阶段 F：Vim 式分子编辑器（D55–D61，收口 `0.8.0`）
+### 阶段 G：Vim 式分子编辑器（D62–D68，收口 `1.2.0`）
 
 - **目标**：按 Vim 计划 §4.6 / §10.1，新增 `editor/` 数据层（`MoleculeEditor`：原子 / 键 / 选中 / 撤销栈，纯逻辑）与完整 Edit 模式：
   `:edit` / `:new` 进入，EDITOR 面板（`ADD ATOM: C N O H S`、`Now selecting: C1`、`BONDS`、`KEYS`）；放置（过原点垂直相机的平面）、选择 / 删除 / 移动；
   建键 / 删键 / 键级（1/2/3）；撤销 / 重做；`molfile_writer` 导出 `.mol`（V2000）并回读校验；3D 标签 `C1` / `C2` 与选中红圈。
-- **完成定义**：编辑全流程（`a x c u r`）可用；导出后 `:open` 回读原子数 / 键数 / 坐标一致；编辑器单测全绿；`ctest` 全绿；版本 `0.8.0`。
-- **文档目录**（devlog 分支）：阶段总览 `principles/day55-61-分子编辑器.md` + 逐日 `principles/day55-*.md` ~ `day61-*.md`；`releasenotes/day55-*.md` ~ `day61-*.md`。
+- **完成定义**：编辑全流程（`a x c u r`）可用；导出后 `:open` 回读原子数 / 键数 / 坐标一致；编辑器单测全绿；`ctest` 全绿；版本 `1.2.0`。
+- **文档目录**（devlog 分支）：阶段总览 `principles/day62-68-分子编辑器.md` + 逐日 `principles/day62-*.md` ~ `day68-*.md`；`releasenotes/day62-*.md` ~ `day68-*.md`。
 
-### 阶段 G：晶体 / 晶胞与离子化合物创建（D62–D67，收口 `0.9.0`）
+### 阶段 H：晶体 / 晶胞与离子化合物创建（D69–D74，收口 `1.3.0`）
 
 - **目标**：按 Vim 计划 §10.2，晶体 JSON 扩展（晶格矢量、分数坐标、电荷、多晶体索引）；晶胞线框与坐标轴（`GL_LINES`）；
   位点渲染 / 周期边界 / 离子半径比例；多晶胞 `cell 1..3` 与实例化；内置 5 种晶体（NaCl / CsCl / 金刚石 / 石墨 / 干冰）与切换；
   `:new crystal` / `:add ion` 创建晶胞。世界比例仍只由位点包围半径决定；周期近邻 `t ∈ {-1,0,1}³` 按距离分壳层。
-- **完成定义**：5 种晶体可切换；NaCl 最近 Na–Cl 282 pm；3×3×3 NaCl 216 离子 ≥ 60 fps；空白晶胞可添加 2 个离子；`--dump-crystal` 覆盖 5 种；版本 `0.9.0`。
-- **文档目录**（devlog 分支）：阶段总览 `principles/day62-67-晶体创建.md` + 逐日 `principles/day62-*.md` ~ `day67-*.md`；`releasenotes/day62-*.md` ~ `day67-*.md`。
+- **完成定义**：5 种晶体可切换；NaCl 最近 Na–Cl 282 pm；3×3×3 NaCl 216 离子 ≥ 60 fps；空白晶胞可添加 2 个离子；`--dump-crystal` 覆盖 5 种；版本 `1.3.0`。
+- **文档目录**（devlog 分支）：阶段总览 `principles/day69-74-晶体创建.md` + 逐日 `principles/day69-*.md` ~ `day74-*.md`；`releasenotes/day69-*.md` ~ `day74-*.md`。
 
-### 阶段 H 与顺延项（D68+，待排期）
+### 阶段 I 与顺延项（D75+，待排期）
 
 | 项 | 原位置 | 现状与说明 |
 |---|---|---|
-| Web / WebAssembly 网页版 | 旧 plan2 阶段 F（原 D50–D56，`web-v1.1.0`） | 现为**阶段 H（D68+）**：D27 已本地编过 + 无头 Chromium 实测 + `web.yml` / `shell.html`（工作树冻结）；按 Vim Shell 重写触控 / 小屏 / 文件导入导出，细节见 [backlog.md](backlog.md) |
-| 晶体与晶胞迭代 | 旧 plan2 阶段 B | **已提前为阶段 G（D62–D67）**；旧草案见 git 历史与 backlog 摘要 |
-| 分子编辑器 | 旧 plan2 阶段 C | **已提前为阶段 F（D55–D61）**；新计划见 Vim 计划 §4.6 / §10.1 |
-| f 轨道形状（7 个） | 旧计划未排 | 阶段 A–G 只做 f 数据与能级 / 轨道列表（形状 s/p/d 9 种）；需要时另排 |
-| `1.0.0` 总收口 | 旧 plan2 D46–D49 | 等阶段 H 与顺延项完成后作为最终收口日 |
+| Web / WebAssembly 网页版 | 旧 plan2 阶段 F（原 D50–D56，`web-v1.1.0`） | 现为**阶段 I（D75+，`web-v1.4.0`）**：D27 已本地编过 + 无头 Chromium 实测 + `web.yml` / `shell.html`（工作树冻结）；按 Vim Shell 重写触控 / 小屏 / 文件导入导出，并覆盖阶段 F 的可视化；细节见 [backlog.md](backlog.md) |
+| 晶体与晶胞迭代 | 旧 plan2 阶段 B | **已提前为阶段 H（D69–D74）**；旧草案见 git 历史与 backlog 摘要 |
+| 分子编辑器 | 旧 plan2 阶段 C | **已提前为阶段 G（D62–D68）**；新计划见 Vim 计划 §4.6 / §10.1 |
+| f 轨道形状（7 个） | 旧计划未排 | 阶段 A–H 只做 f 数据与能级 / 轨道列表（形状 s/p/d 9 种）；需要时另排 |
+| `2.0.0` 最终收口 | 原 `1.0.0` 最终收口 | `1.0.0` 已提前给阶段 F；等阶段 I 与顺延项完成后作为最终收口（默认 `2.0.0`） |
 
 ---
 
 ## 阶段收口门槛（每个阶段的最后一天都逐条过）
 
 1. **功能与验收**：阶段完成定义逐条达到；新 GUI 视觉项把「预期结果」写进当日原理文档，由用户自查（**不自动启动 GUI 截图**）；
-   既有能力底线不回归（2D 玻尔 / 3D 原子核 / NaCl / D26 跃迁 / CPK / 所有 `--dump*`）。
+   既有能力底线不回归（2D 原子结构视图 / 3D 原子核 / NaCl / D26 跃迁 / CPK / 所有 `--dump*`）。
 2. **构建与测试**：`cmake --build build -j$(nproc)` 零告警；`ctest --test-dir build --output-on-failure` 全绿；
    `grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/` 恰好 3 行；
-   `chemistry/`、`data/`、`scene/`、`orbital/` 不 include glad / ImGui，`chemistry/` 不 include glm。
+   `chemistry/`、`data/`、`scene/`、`orbital/` 不 include glad / ImGui，`chemistry/` 不 include glm；`ui/schematic_layout` 不 include glad / ImGui。
 3. **回归与清理**：既有 `--dump*` 命令逐字回归（功能日格式变化须在文档写明）；源码字符串字面量非 ASCII 扫描为 0（D26 规则）；
-   阶段 §清理清单逐项通过（见 [generalplan.md](generalplan.md)「迁移与清理清单」）。
+   `--dump-schematic`（阶段 F 起）与既有基线一并回归；阶段 §清理清单逐项通过（见 [generalplan.md](generalplan.md)「迁移与清理清单」）。
 4. **版本与文档**：`CMakeLists.txt` 升到阶段收口版本；本阶段所有天的 `releasenotes/dayNN-主题.md` 回填同一版本号；
    阶段总览 + 逐日原理写完；更新 [milestone.md](milestone.md) 进度快照与 `AGENTS.md` 当前进度；
    README 每天随用户可见功能 / 操作 / 命令 / 结构变化同步更新并提交（2026-12-20 起，不再只给建议）。
 5. **提交与 CI**：发布说明 `releasenotes/dayNN-主题.md` 必须在打 tag 之前提交；push 后 CI（Linux + Windows MSVC 两平台）绿；
    tag 仍由用户打，授权开发期内 AI 按天 commit / push。
-6. **行数预算**：`main.cpp` 246 行（D27 基线）——D33 不明显增长，D38 ≤ 246，D49 ≤ 220，阶段 E 收口后保持 ≤ 220（P/F/G 不回流调度逻辑）。
+6. **行数预算**：`main.cpp` 246 行（D27 基线）——D33 不明显增长，D38 ≤ 246，D49 ≤ 220，阶段 E 收口后保持 ≤ 220（F/P/G/H 不回流调度逻辑）。
 
 ---
 
@@ -183,15 +209,16 @@
 | `v0.3.2` | Day 27 收尾后（2026-12-19） | 阶段 A 收口：离子化合物、电子跃迁、原子场景抽离 + CTest（含 D27 补记 wasm） | 已发 |
 | `v0.4.0` | D33 收尾后（2026-12-19） | 阶段 B 化学规则引擎：v2 数据、Aufbau / ElectronConfig、118 元素、旧模块切换 | 已收口，已打 tag `v0.4.0`（`9e6a25f`） |
 | `v0.5.0` | D38 收尾后（2026-12-20） | 阶段 C 周期表补全：118 格 + 镧系/锕系、元素详情、离子排布、缓存 | 已收口，已打 tag `v0.5.0`（`932c4bb`） |
-| `v0.6.0` | D42 收尾后（2026-12-25） | 阶段 D 能级图与轨道面板接入新引擎：能级图全元素 / f 区 7 框 / 滚动定位 HOMO、轨道面板亚层列表读引擎 | 已收口，待用户打 tag `v0.6.0` |
+| `v0.6.0` | D42 收尾后（2026-12-25） | 阶段 D 能级图与轨道面板接入新引擎：能级图全元素 / f 区 7 框 / 滚动定位 HOMO、轨道面板亚层列表读引擎 | 已收口，已打 tag `v0.6.0`（`d49983b`） |
 | `v0.7.0` | D49 收尾后 | 阶段 E Vim 式 Shell：启动页、模式、命令、选择器、面板套壳、响应式 | 计划 |
-| `v0.7.1` | D54 收尾后 | 阶段 P GT 周期表：Textbook/GregTech 双配色、矢量材料图标、多形态、全屏视图 | 计划 |
-| `v0.8.0` | D61 收尾后 | 阶段 F Vim 式分子编辑器：Edit 模式、放置 / 建键 / 撤销 / `molfile_writer` 导出 | 计划 |
-| `v0.9.0` | D67 收尾后 | 阶段 G 晶体 / 晶胞与离子化合物创建：5 种内置晶体、多晶胞、创建 | 计划 |
-| `web-v1.1.0` | 阶段 H（D68+，待排期） | Web / WebAssembly 网页版（独立 workflow，不进桌面发布线） | 顺延 |
-| `v1.0.0` | 顺延（待定） | 最终收口 | 顺延 |
+| `v1.0.0` | D56 收尾后 | 阶段 F 原子浏览增强：3D 核外电子运动、能层间距缩放与聚焦、2D 课本式结构示意图、`--dump-schematic` | 计划 |
+| `v1.1.0` | D61 收尾后 | 阶段 P GT 周期表：Textbook/GregTech 双配色、矢量材料图标、多形态、全屏视图 | 计划 |
+| `v1.2.0` | D68 收尾后 | 阶段 G Vim 式分子编辑器：Edit 模式、放置 / 建键 / 撤销 / `molfile_writer` 导出 | 计划 |
+| `v1.3.0` | D74 收尾后 | 阶段 H 晶体 / 晶胞与离子化合物创建：5 种内置晶体、多晶胞、创建 | 计划 |
+| `web-v1.4.0` | 阶段 I（D75+，待排期） | Web / WebAssembly 网页版（独立 workflow，不进桌面发布线） | 顺延 |
+| `v2.0.0` | 顺延（待定） | 最终收口（原 `1.0.0` 已提前给阶段 F） | 顺延 |
 
-> 版本号怎么数（第二位 = 阶段、第三位 = 阶段内第几次发布、已发过的号不复用）见
+> 版本号怎么数（0.x 阶段映射 A–E，1.x 起按阶段顺序 F 1.0 / P 1.1 / G 1.2 / H 1.3，第三位 = 阶段内第几次发布、已发过的号不复用）见
 > [generalplan.md](generalplan.md)「版本号规则」。发版前跑 `git tag --sort=-v:refname | head -5` 核对下一个未用号。
 > 自 2026-12-19 起桌面 CI 只保留 Linux + Windows MSVC 两平台（`windows-mingw` job 已从 `build.yml` 移除）。
 
@@ -209,10 +236,11 @@
 | 2026-12-19 | devlog 目录整理 | `devlog` 分支根目录只留 `README.md` + `principles/` + `screenshots/` + `releasenotes/`；删除全部「使用说明」与旧 README 建议版；wasm 原理收进 `principles/day27-wasm编译实现原理.md`；main 清理旧 `devlog/dayNN-*`；`build.yml` 改扫 `devlog-src/releasenotes/*.md` |
 | 2026-12-19 | 阶段 B 完成（D28–D33） | `CMakeLists` 版本 `0.4.0`（后由用户打 tag `v0.4.0`，指向 `9e6a25f`）；`assets/data/elements.json` 为 schema v2（118 元素 + 20 例外）；`src/chemistry/` 五组文件；旧 `orbital/element.*` 与 4 个过渡命令已删除；`main.cpp` 246 行；`tests/` CTest 3 组（6427 + 48 + 27211 断言）；glad include 恰好 3 行；devlog 分支 `principles/day28-33-化学引擎.md` + `day33-旧模块切换与阶段B收口.md` |
 | 2026-12-20 | 发版与文档同步约定 | 用户提交 README 重写（`9e6a25f`）并打 tag `v0.4.0`；约定后续开发每天同步修改并提交 `README.md`、main 的 `devlog/{milestone,dailyplan,generalplan}.md` 与 devlog 分支 `principles/releasenotes/README.md`；README 移出冻结清单（仅 Web 改动继续冻结） |
-| 2026-12-20 | 阶段 C 完成（D34–D38） | `CMakeLists` 版本 `0.5.0`（待用户打 tag `v0.5.0`）；`ui/periodic_table_layout.h` 新布局函数；118 格周期表 + 元素详情；离子排布并入引擎（D36）；119 格中性缓存 + `--dump-cache-stats`（D37）；`main.cpp` 246 行；`tests/` CTest 3 组（6457 + 48 + 28170 断言）；30 条 `--dump*` 逐字节回归 + `--dump-cache-stats`；devlog 分支 `principles/day34-38-周期表补全.md` + `day38-阶段C收口.md` |
+| 2026-12-20 | 阶段 C 完成（D34–D38） | `CMakeLists` 版本 `0.5.0`（用户已打 tag `v0.5.0`）；`ui/periodic_table_layout.h` 新布局函数；118 格周期表 + 元素详情；离子排布并入引擎（D36）；119 格中性缓存 + `--dump-cache-stats`（D37）；`main.cpp` 246 行；`tests/` CTest 3 组（6457 + 48 + 28170 断言）；30 条 `--dump*` 逐字节回归 + `--dump-cache-stats`；devlog 分支 `principles/day34-38-周期表补全.md` + `day38-阶段C收口.md` |
 | 2026-12-25 | 阶段 D 进行中（D39） | `ui/energy_diagram.{h,cpp}`（72 / 676 行）改读 `chemistry::SubshellResult` / `OrbitalState`，删除 `splitElectrons` 与 `paired` / `single`；30 条回归逐字一致；`main.cpp` 246 行 |
 | 2026-12-25 | 阶段 D 进行中（D40） | `ui/energy_diagram.{h,cpp}`（78 / 718 行）：按 `rank` 稳定排序、f 区 7 框（`kWidestL = 3`）、`BeginChild` 滚动 + 自动定位 HOMO；`--dump-levels U` 19 行对齐、Pd 5s 占位回到 4d 前；118 元素行序检查 0 违例；30 条回归逐字一致 |
 | 2026-12-25 | 阶段 D 进行中（D41） | `ui/orbital_panel.{h,cpp}`（65 / 284 行）：亚层下拉读引擎 `subshells`（价层默认 + `All subshells`、`3d (6 e-)` 标签、切换回退、形状按 l 过滤、f 提示 `f shape not implemented yet`）；`(n,l)` 存 `ui::OrbitalState`；30 条回归与 D40 逐字一致 |
 | 2026-12-25 | 阶段 D 完成（D42，`0.6.0`） | `CMakeLists` 版本 `0.6.0`；`docs/data-sources.md` 第 8 节；清理清单全部通过；118 元素 `--dump` / `--dump-levels` 遍历 0 失败；30 条回归与 D40 逐字一致 + `--dump-cache-stats` exit 0；`ctest` 3/3（6457 + 48 + 28170）；`main.cpp` 246 行；glad 3 行；ASCII 0；devlog 阶段总览 `principles/day39-42-能级图与轨道接入.md` + D42 收尾 |
-| 2026-12-25 | 后续 UI 计划更新（未改代码） | 按 `devlog/atomotheca-ui-plans/` 同步四份计划：阶段 E（D43–D49，`0.7.0`）改为 Vim 式 Shell；新增阶段 P（D50–D54，`0.7.1`）GT 周期表；F 顺延为 D55–D61（`0.8.0`）、G 顺延为 D62–D67（`0.9.0`）；Web 后移为阶段 H（D68+，`web-v1.1.0`）；`main` 代码基线仍为 D42 `0.6.0`，下一步 D43 |
-| 计划中 | E（D43–D49，`0.7.0`）→ P（D50–D54，`0.7.1`）→ F（D55–D61，`0.8.0`）→ G（D62–D67，`0.9.0`） | 待用户确认待定项（字体 Q2、P-Q2 按钮文案等）后从 D43 开始 |
+| 2026-12-25 | 后续 UI 计划更新（第一次，未改代码） | 按 `devlog/atomotheca-ui-plans/` 同步四份计划：阶段 E（D43–D49，`0.7.0`）改为 Vim 式 Shell；新增阶段 P GT 周期表；F/G 顺延；Web 后移；`main` 代码基线仍为 D42 `0.6.0`，下一步 D43 |
+| 2026-12-25 | 原子浏览增强与 1.x 版本线（第二次，未改代码） | 按用户要求新增阶段 **F 原子浏览增强**（D50–D56，`1.0.0`）；E 收口 `0.7.0` 后进入 1.x：F `1.0.0` → P `1.1.0`（D57–D61）→ G `1.2.0`（D62–D68）→ H `1.3.0`（D69–D74）→ I Web（D75+，`web-v1.4.0`）→ 最终 `2.0.0`；Web 冻结延长到阶段 I；代码基线仍为 D42 `0.6.0` |
+| 计划中 | E（D43–D49，`0.7.0`）→ F（D50–D56，`1.0.0`）→ P（D57–D61，`1.1.0`）→ G（D62–D68，`1.2.0`）→ H（D69–D74，`1.3.0`）→ I（D75+，`web-v1.4.0`） | 待用户确认待定项（字体 Q2、P-Q2 按钮文案、阶段 F 默认值等）后从 D43 开始 |

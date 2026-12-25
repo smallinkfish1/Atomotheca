@@ -4,6 +4,8 @@
 //           500 ms 后回落（发射）。箭头方向区分吸收/发射，波长与颜色同一条记录。
 // 第 39 天：删除 UI 自己的电子配对 / 洪特分配（原 splitElectrons 与 paired / single），
 //           每行直接携带引擎的 SubshellResult，方框箭头逐轨道读 OrbitalState。
+// 第 40 天：全部 118 元素可画（f 区 7 个框）、行严格按 rank 升序，能级画布放进
+//           可滚动子窗口；切换元素 / 电荷后自动滚到 HOMO 附近。
 //
 // 分层与 periodic_table.h 一致：
 //   只依赖 Dear ImGui 与元素数据层，【不】include <glad/glad.h>。
@@ -43,7 +45,11 @@ struct EnergyDiagramState
     // 每帧重算会白白复制 vector（技术债里记着这条），所以只在输入变化时重建。
     int  cachedZ      = -1;
     int  cachedCharge = 0;
-    std::vector<LevelRow> rows;      // 从低能量到高能量
+    std::vector<LevelRow> rows;      // 从低能量到高能量（严格按 key.rank 升序）
+
+    // 第 40 天：重建 rows 后，接下来两帧把滚动位置落到 HOMO 附近（0 = 不处理）。
+    // 两帧是为了让 ImGui 先按新内容的 ScrollMax 夹紧上一帧设的目标值。
+    int  scrollToHomoFrames = 0;
 
     // ---- 上一次点击的反馈（查不到参考波长时说明原因）----
     std::string lastHint;

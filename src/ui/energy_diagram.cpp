@@ -3,6 +3,8 @@
 // 第 26 天：可点击激发 —— 虚拟目标行、虚线/实线箭头、光子波长与颜色。
 // 第 39 天：删掉本文件自己的洪特分配（splitElectrons 与 paired / single），
 //           每个方框的 ↑ / ↓ 直接读引擎 SubshellResult::orbitals 的 OrbitalState。
+// 第 40 天：f 区 7 个框按同一套布局排开；画布放进可滚动子窗口（BeginChild），
+//           切换元素 / 电荷后滚到最高占据亚层附近。
 //
 // 三件事：把亚层按能量排成一列、在每个亚层里画轨道方框、按引擎给的轨道自旋画箭头。
 // 电子排布一律来自 chemistry/ —— 这里不重新算一遍化学，只负责「怎么画」。
@@ -30,7 +32,7 @@ constexpr float kBoxW     = 16.0f;                    // 一个轨道方框
 constexpr float kBoxGap   = 4.0f;
 constexpr float kLabelW   = 38.0f;                    // 左侧 "3d" 标签列
 constexpr float kPadX     = 12.0f;
-constexpr int   kWidestL  = 2;                        // d 层 5 个框是最宽的
+constexpr int   kWidestL  = 3;                        // D40：f 层 7 个框是最宽的（s1 / p3 / d5 / f7）
 constexpr int   kMaxBoxes = 2 * kWidestL + 1;
 
 const ImU32 kSpinUp   = IM_COL32(64, 132, 220, 255);  // ↑ 自旋 +1/2
@@ -155,6 +157,7 @@ void EnergyDiagramState::refresh(const chemistry::ElectronConfigEngine& engine,
     cachedCharge = charge;
     lastHint.clear();
     lastHintTime = -1.0;
+    scrollToHomoFrames = 2;   // D40：重建后滚到 HOMO 附近（两帧让新内容的 ScrollMax 先生效）
 
     // D37：中性结果直接取共享引擎的缓存指针（不再拷贝整份结果）；离子现算一份临时结果。
     chemistry::ElectronConfigResult ionValue;
@@ -237,6 +240,14 @@ void EnergyDiagramState::refresh(const chemistry::ElectronConfigEngine& engine,
         r.virtualTarget = true;
         rows.push_back(std::move(r));
     }
+
+    // D40：纵向位置严格按 rank 升序（低能量在下、高能量在上）。
+    // 占位行 / 虚拟目标行是按规则补进来的，可能落在已有亚层之间
+    // （例如 Pd 例外 5s 空、4d 满时，5s 占位（rank 8）在 4d（rank 9）之前），
+    // 不能假设它们追加在末尾，统一按 rank 稳定排序。
+    std::stable_sort(rows.begin(), rows.end(),
+                     [](const LevelRow& a, const LevelRow& b)
+                     { return a.subshell.key.rank < b.subshell.key.rank; });
 }
 
 // ============================================================
@@ -261,11 +272,21 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
     const float gridW = kMaxBoxes * (kBoxW + kBoxGap);
     // 右侧留 80px：放 "10/10" 计数列 + 跃迁箭头。
     const float contentW = kLabelW + gridW + 80.0f;
-    const float winW     = contentW + kPadX * 2.0f;
+
+    // D40：行数随元素变化（1s 一行 → f 区 19 行 + 3 个目标行），
+    // 把行画布放进固定高度子窗口，由子窗口提供纵向滚动条；窗口高度每帧按内容自适应。
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float childW = contentW + style.ScrollbarSize + style.WindowPadding.x * 2.0f + 4.0f;
+    const float winW   = childW + style.WindowPadding.x * 2.0f + 4.0f;
+    const float canvasH = rowCount * kRowH;
+    // 800×600 时约 270 px（屏高 45%），1080 时封顶 420 px；窗口其余部分（标题 / 光子 / 图例）仍可见。
+    const float maxViewH = std::clamp(ImGui::GetIO().DisplaySize.y * 0.45f, 160.0f, 420.0f);
+    const float viewH    = std::min(canvasH, maxViewH);
 
     // 放在左侧控制面板右边、周期表左边；屏幕窄时会重叠，但用户可以拖开
     ImGui::SetNextWindowPos(ImVec2(360.0f, 60.0f), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(winW, 0.0f), ImGuiCond_FirstUseEver);
+    // 宽度固定（f 区 7 框够用），高度每帧自动适配当前子窗口高度（元素切换时不会截断）
+    ImGui::SetNextWindowSize(ImVec2(winW, 0.0f), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.92f);
 
     if (!ImGui::Begin("Energy Levels", &state.visible))
@@ -311,12 +332,25 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
             toRow = i;
     }
 
-    // ---------- 画布 ----------
-    // 整块区域做成一个 InvisibleButton：既能拿 hover，又不用为每个方框生成 ID。
+    // ---------- 画布（D40：可滚动子窗口） ----------
+    // 最多 19 行（19 个可能的亚层：Og 占满，U 是 18 个有电子亚层 + 7p 目标），
+    // 800×600 下放不下，
+    // 用 BeginChild 限定可见高度（viewH）并自动出纵向滚动条；
+    // 画布本身仍是一个整块 InvisibleButton：既能拿 hover，又不用为每个方框生成 ID。
     // 鼠标落在哪一行靠坐标反算（行高固定，算得出来，不必逐行判矩形）。
-    const ImVec2 canvasPos = ImGui::GetCursorScreenPos();
-    const float  canvasH   = rowCount * kRowH;
+    ImGui::BeginChild("##levels", ImVec2(childW, viewH), ImGuiChildFlags_Border);
 
+    if (state.scrollToHomoFrames > 0)
+    {
+        // 把 HOMO 行居中显示（夹在 [0, 最大滚动] 内）；没有电子（如 H+）则回到顶部。
+        const int homoIdx = std::max(homoRow, 0);
+        const float centered = (rowCount - 1 - homoIdx) * kRowH + kRowH * 0.5f - viewH * 0.5f;
+        const float targetY  = std::clamp(centered, 0.0f, std::max(0.0f, canvasH - viewH));
+        ImGui::SetScrollY(targetY);
+        --state.scrollToHomoFrames;
+    }
+
+    const ImVec2 canvasPos = ImGui::GetCursorScreenPos();
     ImGui::InvisibleButton("##canvas", ImVec2(contentW, canvasH));
 
     const bool   hovered = ImGui::IsItemHovered();
@@ -553,6 +587,8 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
         }
     }
 
+    ImGui::EndChild();
+
     // ---------- 光子 / 提示 ----------
     ImGui::Spacing();
     ImGui::Separator();
@@ -634,6 +670,12 @@ void printEnergyDiagramAscii(const chemistry::ElementDatabase& db,
     std::printf("  energy ^\n");
     std::printf("         |\n");
 
+    // D40：补齐宽度按本图最宽的亚层算（无 f 时仍是 5 个框 = 20 字符，输出与 D39 逐字一致；
+    // 有 f 时 7 个框 = 28 字符，所有行对齐）。不能写死 kMaxBoxes：那样 s/p/d 元素会多出空格。
+    int padBoxes = 5;
+    for (const LevelRow& row : state.rows)
+        padBoxes = std::max(padBoxes, static_cast<int>(row.subshell.orbitals.size()));
+
     // 从高能量往低能量打印：文本从上到下即能量从高到低。
     // 所以 4s 的行必须出现在 3d 之后 —— 这就是本日要验证的东西。
     for (int i = static_cast<int>(state.rows.size()) - 1; i >= 0; --i)
@@ -658,8 +700,8 @@ void printEnergyDiagramAscii(const chemistry::ElementDatabase& db,
                 std::printf("[  ]");
             printed += 4;
         }
-        // 补到最宽那一行（5 个框 = 20 字符），让右侧计数对齐
-        for (; printed < kMaxBoxes * 4; ++printed) std::printf(" ");
+        // 补到本图最宽那一行，让右侧计数对齐
+        for (; printed < padBoxes * 4; ++printed) std::printf(" ");
 
         std::printf("  %d/%d", ss.electrons, ss.key.capacity());
         if (row.placeholder)        std::printf("   (next to fill)");

@@ -39,17 +39,17 @@ Web、晶体迭代、分子编辑器顺延到 D50+ 重新排期。
 
 ---
 
-## 2. 当前基线（第 39 天阶段 D 进行中，2026-12-25 实测）
+## 2. 当前基线（第 40 天阶段 D 进行中，2026-12-25 实测）
 
 | 项 | 现状 |
 |---|---|
-| Git | `main` 最新为 D39 提交；tag 已发 **`v0.3.2`** / **`v0.4.0`**（`9e6a25f`）/ **`v0.5.0`**（`932c4bb`）；`CMakeLists.txt` `project(VERSION 0.5.0)` |
+| Git | `main` 最新为 D40 提交；tag 已发 **`v0.3.2`** / **`v0.4.0`**（`9e6a25f`）/ **`v0.5.0`**（`932c4bb`）；`CMakeLists.txt` `project(VERSION 0.5.0)` |
 | 元素数据 | `assets/data/elements.json`：**schema v2，118 个元素 + 20 条例外补丁**（`exceptions`）；过渡文件 `elements.v2.json` 已删除 |
 | 化学引擎 | `src/chemistry/`：`orbital_state.h`（19 行）、`element_database.{h,cpp}`（120 / 713 行）、`aufbau_order.{h,cpp}`（43 / 148 行）、`electron_config.{h,cpp}`（124 / 384 行）、`transition.{h,cpp}`（84 / 356 行）；不依赖 glad / GLFW / ImGui / glm |
 | 旧元素模块 | 已删除（原 `src/orbital/element.h` 275 行 / `.cpp` 1107 行）；`src/orbital/` 只剩 `cloud.*`（电子云）与 `shape.*`（轨道形状）两个纯数学模块 |
 | 调用点 | 全部改走 `chemistry::`：`app/{scene,app_state,excitation,cli,atom_state}`、`scene/{ionic_scene,atom_scene,ion_species}`、`ui/{periodic_table,energy_diagram,atom_view_2d,control_panel}`、`render/renderer.cpp`、`main.cpp`；`grep -rn "orbital/element" src tests` 为空 |
 | 周期表面板 | `src/ui/periodic_table.{h,cpp}`（45 / 548 行）+ `ui/periodic_table_layout.h`（148 行）：118 格（主表 18×7 + 镧系 / 锕系两行，占位格 57-71 / 89-103），分类着色、格子宽自适应；详情区显示完整静态属性（空值 `-`）+ 氧化态按钮（`common_oxidation_states`，选中态由 `atom.charge` 反查）+ 排布式 / 壳层 / 离子半径；中性结果取 `engine.getCachedByZ(z)` 缓存指针，离子才 `computeByZ(z, charge)` 现算；invalid 电荷红字提示 |
-| 能级图 | `src/ui/energy_diagram.{h,cpp}`（72 / 676 行）：`LevelRow` 持 `chemistry::SubshellResult`（`key` / `electrons` / `orbitals`），方框数 = `orbitals.size()`、箭头逐轨道读 `OrbitalState.spinUp / spinDown`（D39 删除 `splitElectrons` 与 `paired` / `single`；占位 / 虚拟目标行填 0 电子空轨道；吸收阶段只改显示拷贝）；中性取 `getCachedByZ` 缓存指针、离子 `computeByZ` 现算；invalid 电荷清空行；D26 点击激发保留（D40 补滚动 / f 区布局） |
+| 能级图 | `src/ui/energy_diagram.{h,cpp}`（78 / 718 行）：`LevelRow` 持 `chemistry::SubshellResult`（`key` / `electrons` / `orbitals`），方框数 = `orbitals.size()`（s1 / p3 / d5 / f7）、箭头逐轨道读 `OrbitalState.spinUp / spinDown`（D39 删除 `splitElectrons` 与 `paired` / `single`；占位 / 虚拟目标行填 0 电子空轨道；吸收阶段只改显示拷贝）；D40 起 `refresh` 末尾按 `key.rank` 稳定排序（Pd 的 5s 占位排回 4d 之前）、`kWidestL = 3`（f 区 7 框）、画布在 `BeginChild` 滚动子窗口内（`viewH = min(rows*kRowH, clamp(屏高*45%, 160, 420))`）、重建后 `scrollToHomoFrames = 2` 用 `SetScrollY` 居中 HOMO；中性取 `getCachedByZ` 缓存指针、离子 `computeByZ` 现算；invalid 电荷清空行；D26 点击激发保留 |
 | 轨道 / 云面板 | `src/ui/orbital_panel.*`（形状选择器，含 `OrbitalState`）、`src/ui/cloud_panel.*` |
 | 测试 | `tests/`（`check.h`、`test_element.cpp`、`test_crystal.cpp`、`test_chemistry.cpp`），CTest 3 组：`element_data` 6457、`crystal_data` 48、`chemistry_data` 28170 断言；`mv_data` 链 `chemistry/{element_database,aufbau_order,electron_config,transition}.cpp` + `data/{crystal,crystal_loader}.cpp` |
 | 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1221 行、`cli.cpp` 1103 行、`app/window.cpp` 158 行 |

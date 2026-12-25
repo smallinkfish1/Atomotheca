@@ -27,6 +27,7 @@
 - **元素周期表面板**：18 族 × 7 周期主表 + 镧系 / 锕系两行（118 格），按元素分类着色；点击查看完整静态属性（英文名、电负性、共价 / 范德华半径、氧化态）与排布式，并用氧化态按钮切换离子
 - **2D 能级图**：按能量高低画出每个亚层的轨道方框与自旋箭头，4s 在 3d 下方，一眼看出填充顺序；可点击空亚层触发电子跃迁
 - **3D 轨道形状**：半透明的 s 球、p 哑铃，以及五个 d 轨道（四瓣梅花与 `d_z2` 的「两瓣 + 腰环」）；
+  亚层列表来自引擎（当前原子的有电子亚层，默认价层，可展开全部亚层）；
   形状由球谐函数的角向部分 `r = |f(方向)|` 直接算出，边缘带 Fresnel 高光，可旋转观察
 - **电子云点云**：按概率密度 `ρ = |R_nl(r)·Y(方向)|²` 撒点，n 取 1–6、角向取 s / p / d；
   `2s` 是「核心 + 空壳 + 外层」、`3s` 三层、`6s` 六层，径向节面数正好 `n − l + 1` 层减一；
@@ -91,7 +92,7 @@
 - **DISPLAY**：球棍 / 空间填充切换、半径缩放、选中 / 全部原子标签开关、周期表与能级图开关
 - **ATOM MODEL (3D)**：3D 原子模型开关、原子核 / 电子壳层分别开关，以及 `p + n` 与壳层电子数摘要
 - **IONIC CRYSTAL**：晶体选择、复制次数（1–3）、离子半径缩放（0.35–1.10×）、离子数与最近邻摘要
-- **ORBITAL SHAPE**：九种形状下拉框（s / p / d）、不透明度、是否隐藏分子
+- **ORBITAL SHAPE**：亚层下拉框（来自引擎，默认价层 / `All subshells`，标签如 `3d (6 e-)`）、按 l 过滤的九种形状下拉框（s / p / d）、不透明度、是否隐藏分子
 - **ELECTRON CLOUD**：主量子数 `n`（1–6）、角向部分（s / p / d）、点数（1 万–20 万）、点径、不透明度、重新采样、是否隐藏分子
 - **ANIMATION**：自动旋转开关与转速
 - **LIGHTING**：环境光、高光强度、光泽度、补光强度与重置
@@ -157,7 +158,19 @@
 
 按 `O` 键，或勾选控制面板里的 `ORBITAL SHAPE → Show in 3D view`。轨道画在分子中心，尺寸跟分子半径成比例。
 
-面板里是一个下拉框，九种形状（全部 ASCII 命名，因为 ImGui 默认字体不含上标）：
+面板先列当前原子的**亚层**下拉框（数据来自 `chemistry` 引擎的 `subshells`，与能级图同一份）：
+
+- 默认只列**价层**：最大占据主壳层 `n`；该壳层有 d/f 占据时只列该层 d/f（Fe²⁺ 只列 `3d`），
+  否则列该层 s/p（Fe 列 `3d (6 e-)` / `4s (2 e-)`，O 列 `2s` / `2p`），
+  另加部分填充的 d/f 以及紧邻外层的 d/f（Cu `3d10 4s1`、U `5f3 6d1 7s2`）
+- 勾选 `All subshells` 列出全部有电子的亚层（Fe 可见 `1s`…`4s`）；阳离子被剥空的亚层不列
+- 每个选项显示 `3d (6 e-)` 这样的标签；切换元素 / 电荷后若选中的亚层不存在，自动回退到价层第一个（优先 s/p/d）
+- 选中的亚层决定角向 `l`，形状下拉只列同 `l` 的形状（s 1 种 / p 3 种 / d 5 种）；
+  选到 f 亚层时提示 `f shape not implemented yet`，3D 视图也不绘制（f 形状尚未实现，见 `devlog/backlog.md`）
+
+选中的 `(n, l)` 存在 `ui::OrbitalState`，不进 `app::AtomState`。
+
+面板里还是一个下拉框，九种形状（全部 ASCII 命名，因为 ImGui 默认字体不含上标）：
 
 | 形状 | 角向部分 | 长什么样 | 颜色 |
 |---|---|---|---|
@@ -370,6 +383,12 @@
   切换元素 / 电荷后两帧内用 `SetScrollY` 把 HOMO 行居中（夹在 `[0, 最大滚动]` 内）
 - 自旋箭头用 `AddLine` + `AddTriangleFilled` 画，不能用 `↑` 字符（ImGui 默认字体没有这个字形）
 - 能级行按「元素 + 电荷」缓存，只有切换元素或离子时才重建，避免每帧复制 vector
+- 轨道面板（D41）的亚层下拉直接读引擎 `ElectronConfigResult::subshells`：默认只列价层
+  （最大占据 `n` 壳层；该壳层有 d/f 占据时只列 d/f，另加部分填充与紧邻外层的 d/f），`All subshells` 展开全部有电子亚层；
+  选中项每帧校验，不在当前列表就回退到价层第一个可绘制亚层（优先 `l <= 2`）。
+  `(n, l)` 存在 `ui::OrbitalState`（`selectedN / selectedL`），形状下拉按 `l` 过滤；
+  选到 f 时 `shapeSupported()` 返回 false，面板提示 `f shape not implemented yet`，`scene` / `renderer` 也不画；
+  中性结果取 `g_configEngine` 缓存指针，离子现算到局部变量，展开折叠区才取。
 - 能级图的整块画布只用一个 `InvisibleButton`，鼠标落在哪一行靠「y ÷ 行高」反算，不生成几十个控件 ID
 - 2D 玻尔视图与 3D 原子模型共用 `compute(..., charge)` / `shellElectrons`：2D 纯 `ImDrawList` 绘制，3D 模型由 `scene/atom_scene` 生成球实例，不碰 GL
 - 离子晶体由 `data/crystal` 建模（按周期边界统计最近邻壳层），`scene/ionic_scene` 生成球实例；
@@ -484,7 +503,7 @@ molecule-viewer/
     │   ├── periodic_table_layout.h  # 118 格纯布局：slot 映射、自适应格子宽度（无 ImGui 依赖）
     │   ├── energy_diagram.h/.cpp    # 能级图（引擎 SubshellResult / OrbitalState 自旋箭头、能量顺序、电子跃迁）
     │   ├── atom_view_2d.h/.cpp      # 2D 玻尔视图（ImDrawList）
-    │   ├── orbital_panel.h/.cpp     # 轨道形状控制项
+    │   ├── orbital_panel.h/.cpp     # 轨道形状与亚层选择（引擎 subshells、按 l 过滤形状、f 提示）
     │   └── cloud_panel.h/.cpp       # 电子云控制项
     ├── render/            # 渲染层：唯一成规模调用 OpenGL 的地方
     │   └── renderer.h/.cpp          # 着色器、网格上传、三阶段绘制、实例批次、资源释放

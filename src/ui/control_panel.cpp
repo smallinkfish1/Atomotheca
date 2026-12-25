@@ -381,7 +381,8 @@ void drawControlPanel(const orbital::CloudStats& stats)
 
         // 第 18 天：轨道形状。放在控制面板里而不是新开窗口——
         // 屏幕上已经有面板 + 周期表 + 能级图，再加窗口只会互相遮挡。
-        drawOrbitalControls(g_orbital);
+        // 第 41 天：亚层列表来自当前原子的引擎结果（和能级图同一份数据）。
+        drawOrbitalControls(g_orbital, g_configEngine, g_atom.z, g_atom.charge);
         ImGui::Spacing();
 
         // 第 20 天：电子云。同样是一段折叠区，和轨道形状各管各的。

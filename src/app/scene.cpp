@@ -172,7 +172,7 @@ bool moleculeHidden()
     // 第 24 天加上第三条：3D 原子模型和分子都摆在原点、尺寸同一量级，
     // 同时画只会看到一堆互相穿插的球。切到原子模型就等于「换了个物体在看」。
     // 第 25 天的离子晶体同理（第四条）。
-    return (g_orbital.visible && g_orbital.hideMolecule) ||
+    return (g_orbital.visible && g_orbital.shapeSupported() && g_orbital.hideMolecule) ||
            (g_cloud.visible   && g_cloud.hideMolecule) ||
            g_atom.atomModelActive() ||
            ionicActive();

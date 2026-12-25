@@ -39,20 +39,20 @@ Web、晶体迭代、分子编辑器顺延到 D50+ 重新排期。
 
 ---
 
-## 2. 当前基线（第 40 天阶段 D 进行中，2026-12-25 实测）
+## 2. 当前基线（第 41 天阶段 D 进行中，2026-12-25 实测）
 
 | 项 | 现状 |
 |---|---|
-| Git | `main` 最新为 D40 提交；tag 已发 **`v0.3.2`** / **`v0.4.0`**（`9e6a25f`）/ **`v0.5.0`**（`932c4bb`）；`CMakeLists.txt` `project(VERSION 0.5.0)` |
+| Git | `main` 最新为 D41 提交；tag 已发 **`v0.3.2`** / **`v0.4.0`**（`9e6a25f`）/ **`v0.5.0`**（`932c4bb`）；`CMakeLists.txt` `project(VERSION 0.5.0)` |
 | 元素数据 | `assets/data/elements.json`：**schema v2，118 个元素 + 20 条例外补丁**（`exceptions`）；过渡文件 `elements.v2.json` 已删除 |
 | 化学引擎 | `src/chemistry/`：`orbital_state.h`（19 行）、`element_database.{h,cpp}`（120 / 713 行）、`aufbau_order.{h,cpp}`（43 / 148 行）、`electron_config.{h,cpp}`（124 / 384 行）、`transition.{h,cpp}`（84 / 356 行）；不依赖 glad / GLFW / ImGui / glm |
 | 旧元素模块 | 已删除（原 `src/orbital/element.h` 275 行 / `.cpp` 1107 行）；`src/orbital/` 只剩 `cloud.*`（电子云）与 `shape.*`（轨道形状）两个纯数学模块 |
-| 调用点 | 全部改走 `chemistry::`：`app/{scene,app_state,excitation,cli,atom_state}`、`scene/{ionic_scene,atom_scene,ion_species}`、`ui/{periodic_table,energy_diagram,atom_view_2d,control_panel}`、`render/renderer.cpp`、`main.cpp`；`grep -rn "orbital/element" src tests` 为空 |
+| 调用点 | 全部改走 `chemistry::`：`app/{scene,app_state,excitation,cli,atom_state}`、`scene/{ionic_scene,atom_scene,ion_species}`、`ui/{periodic_table,energy_diagram,atom_view_2d,control_panel,orbital_panel}`、`render/renderer.cpp`、`main.cpp`；`grep -rn "orbital/element" src tests` 为空 |
 | 周期表面板 | `src/ui/periodic_table.{h,cpp}`（45 / 548 行）+ `ui/periodic_table_layout.h`（148 行）：118 格（主表 18×7 + 镧系 / 锕系两行，占位格 57-71 / 89-103），分类着色、格子宽自适应；详情区显示完整静态属性（空值 `-`）+ 氧化态按钮（`common_oxidation_states`，选中态由 `atom.charge` 反查）+ 排布式 / 壳层 / 离子半径；中性结果取 `engine.getCachedByZ(z)` 缓存指针，离子才 `computeByZ(z, charge)` 现算；invalid 电荷红字提示 |
 | 能级图 | `src/ui/energy_diagram.{h,cpp}`（78 / 718 行）：`LevelRow` 持 `chemistry::SubshellResult`（`key` / `electrons` / `orbitals`），方框数 = `orbitals.size()`（s1 / p3 / d5 / f7）、箭头逐轨道读 `OrbitalState.spinUp / spinDown`（D39 删除 `splitElectrons` 与 `paired` / `single`；占位 / 虚拟目标行填 0 电子空轨道；吸收阶段只改显示拷贝）；D40 起 `refresh` 末尾按 `key.rank` 稳定排序（Pd 的 5s 占位排回 4d 之前）、`kWidestL = 3`（f 区 7 框）、画布在 `BeginChild` 滚动子窗口内（`viewH = min(rows*kRowH, clamp(屏高*45%, 160, 420))`）、重建后 `scrollToHomoFrames = 2` 用 `SetScrollY` 居中 HOMO；中性取 `getCachedByZ` 缓存指针、离子 `computeByZ` 现算；invalid 电荷清空行；D26 点击激发保留 |
-| 轨道 / 云面板 | `src/ui/orbital_panel.*`（形状选择器，含 `OrbitalState`）、`src/ui/cloud_panel.*` |
+| 轨道 / 云面板 | `src/ui/orbital_panel.{h,cpp}`（65 / 284 行）：`OrbitalState` 增 `selectedN / selectedL / allSubshells` 与 `shapeSupported()`（D41）；亚层下拉读引擎 `ElectronConfigResult::subshells`（`electrons > 0`），默认价层 = 最大占据 n 壳层（该层有 d/f 占据时只列 d/f）+ 部分填充与邻外层 d/f，`All subshells` 列全部；标签 `3d (6 e-)`；选中项不在当前列表回退价层第一个（优先 `l <= 2`）；形状下拉按 l 过滤（s/p/d 共 9 种），选到 f 提示 `f shape not implemented yet` 且 scene / renderer 不画；`drawOrbitalControls(state, engine, z, charge)` 展开后才取结果（中性缓存指针、离子局部现算）。`src/ui/cloud_panel.*` 不变 |
 | 测试 | `tests/`（`check.h`、`test_element.cpp`、`test_crystal.cpp`、`test_chemistry.cpp`），CTest 3 组：`element_data` 6457、`crystal_data` 48、`chemistry_data` 28170 断言；`mv_data` 链 `chemistry/{element_database,aufbau_order,electron_config,transition}.cpp` + `data/{crystal,crystal_loader}.cpp` |
-| 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1221 行、`cli.cpp` 1103 行、`app/window.cpp` 158 行 |
+| 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1222 行、`cli.cpp` 1103 行、`app/window.cpp` 158 行 |
 | 工具链 | Linux GNU 14.2.0，桌面 `build/` 0 告警；Emscripten 3.1.69 可编译（沙箱经 `~/.cache/mv-scripts/with_em.sh`；D38 收口验证 wasm 时临时套用冻结的 `--preload-file=` / `-sMINIFY_HTML=0` 修正后 0 告警，随后还原未提交） |
 | CI | 桌面 **Linux + Windows MSVC 两平台**（`.github/workflows/build.yml`；`windows-mingw` job 已于 2026-12-19 移除）；Web 走独立 `web.yml`（冻结中） |
 | 未提交 | 仅 Web 相关改动（`web/`、`web.yml`、`input.cpp` 的 Web 段落）；**冻结，D50+ 再处理**（wasm 原理文档已收进 devlog 分支）。`README.md` 已改为每天同步维护并提交（2026-12-20） |
@@ -469,7 +469,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 | 离子排布走 D33 过渡适配 | **已解决（D36）**：电荷修正并入 `compute(..., charge)`，适配函数已删除；`\|charge\| > 8` 返回 invalid | 完成 |
 | 配置无缓存 | **已解决（D37）**：`ElectronConfigEngine` 119 格固定数组缓存中性结果，`getCachedByZ` 指针稳定；离子仍现算不缓存 | 完成 |
 | 周期表 18×7 / 小屏布局限制 | **已解决（D34）**：118 格（主表 18×7 + 镧系 / 锕系两行）、格子宽自适应、窄格只显示符号并可横向滚动；800×600 下窗口仍会盖住控制面板（可拖动）| **阶段 E**（D45）App Shell / 浮层重排 |
-| 没有 f 轨道形状 | `ShapeKind` 只到 d | 数据/能级/轨道列表本轮做；7 个 f 形状放 [backlog.md](backlog.md) |
+| 没有 f 轨道形状 | `ShapeKind` 只到 d；D41 亚层列表已能选到 f 亚层并提示 `f shape not implemented yet`（不绘制） | 数据/能级/轨道列表本轮做；7 个 f 形状放 [backlog.md](backlog.md) |
 | 轨道固定在分子中心、点云只有氢样径向函数 | 教学近似 | 后续化学方向再评估，不在 D28–D49 |
 | Web / WASM 交互层 | 已实测内置示例与快捷键；缺文件导入/导出、触控、小屏、部署 | 冻结，UI 重做后见 [backlog.md](backlog.md) |
 | 异常捕获 | Emscripten 默认 `DISABLE_EXCEPTION_CATCHING=1`，当前内置数据合法无影响 | Web 接入外部文件时评估 `-fexceptions` |

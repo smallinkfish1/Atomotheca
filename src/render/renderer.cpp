@@ -1211,7 +1211,8 @@ void drawScene(const glm::mat4& view, const glm::mat4& projection)
     if (g_cloud.visible)
         drawCloud(view, projection);
 
-    if (g_orbital.visible)
+    // 第 41 天：选到 f 亚层时还没有形状网格（shapeSupported() == false），不画。
+    if (g_orbital.visible && g_orbital.shapeSupported())
         drawOrbitals(view, projection, lightPos);
 
     if (atomModel)

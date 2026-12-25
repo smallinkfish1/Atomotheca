@@ -15,7 +15,7 @@
 ├── README.md                      ← 本文，索引与约定
 ├── principles/                    实现原理（面向零基础）
 │   ├── day15-元素数据库.md
-│   ├── …（day15 – day39，每天一份）
+│   ├── …（day15 – day40，每天一份）
 │   ├── day22-27-阶段A总览.md      阶段总览 / 验收记录
 │   ├── day27-wasm编译实现原理.md  D27 补记：WebAssembly 构建原理
 │   ├── day28-33-化学引擎.md       阶段 B 总览 / 验收记录
@@ -24,7 +24,7 @@
 │   └── day24-负向验证-壳层写深度.png
 └── releasenotes/                  发布说明（CI 直接读它当 Release 正文）
     ├── day15-元素数据库.md
-    └── day39-能级图读取OrbitalState.md
+    └── day40-能级图支持全部元素与能级交错.md
 ```
 
 规则：
@@ -75,6 +75,7 @@
 | 37 | 配置缓存与性能：`ElectronConfigEngine` 119 格固定数组缓存中性排布、`getCachedByZ` 指针稳定、`g_configEngine` 共享、`--dump-cache-stats` | [principles/day37-配置缓存与性能.md](principles/day37-配置缓存与性能.md) | — | [releasenotes/day37-配置缓存与性能.md](releasenotes/day37-配置缓存与性能.md)（`version: 0.5.0`） |
 | 38 | 阶段 C 收口：`0.5.0`、`docs/data-sources.md` 展示层约定、四面板回归、阶段总览、五篇发布说明回填 `0.5.0` | [principles/day38-阶段C收口.md](principles/day38-阶段C收口.md) | — | [releasenotes/day38-阶段C收口.md](releasenotes/day38-阶段C收口.md)（`version: 0.5.0`） |
 | 39 | 能级图读取 `OrbitalState`：`LevelRow` 持引擎 `SubshellResult`、方框数 = `orbitals.size()`、箭头逐轨道读 `spinUp / spinDown`，删除 UI 侧 `splitElectrons` 与 `paired / single`、吸收阶段只改显示拷贝 | [principles/day39-能级图读取OrbitalState.md](principles/day39-能级图读取OrbitalState.md) | — | [releasenotes/day39-能级图读取OrbitalState.md](releasenotes/day39-能级图读取OrbitalState.md)（`version: pending`） |
+| 40 | 能级图支持全部元素与能级交错：行按 `rank` 稳定排序、f 区 7 框（`kWidestL = 3`）、`BeginChild` 滚动子窗口 + 切换元素两帧内 `SetScrollY` 居中 HOMO；`--dump-levels` 宽度按本图最宽亚层（s/p/d 不变、f 28 字符） | [principles/day40-能级图支持全部元素与能级交错.md](principles/day40-能级图支持全部元素与能级交错.md) | — | [releasenotes/day40-能级图支持全部元素与能级交错.md](releasenotes/day40-能级图支持全部元素与能级交错.md)（`version: pending`） |
 
 阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（阶段 A）、[principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md)（阶段 B）、[principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md)（阶段 C）；均含目标 / 每天验收记录 / 已知限制。
 
@@ -85,7 +86,7 @@
 | A | D22–D27 | [principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md) | 元素数据补全 → 2D 玻尔视图 → 3D 原子核与壳层 → 离子晶体 → 电子跃迁 → 收口与 CTest；`v0.3.1`（D24 提前）、`v0.3.2`（D27 收口） |
 | B | D28–D33 | [principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md) | 化学规则引擎与 118 元素数据 → 全调用点切换与收口；`v0.4.0`（D33 收口，已打 tag `9e6a25f`） |
 | C | D34–D38 | [principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md) | 118 格周期表 → 元素详情 → 离子排布并入引擎 → 配置缓存 → 收口；`v0.5.0`（已收口，已打 tag） |
-| D（进行中） | D39–D42 | `principles/day39-*.md`、`releasenotes/day39-*.md` | 能级图与轨道面板接入新引擎（D39 完成：能级图读 `OrbitalState`）；收口 `v0.6.0` |
+| D（进行中） | D39–D42 | `principles/day39-*.md`、`releasenotes/day39-*.md` | 能级图与轨道面板接入新引擎（D39 读 `OrbitalState`、D40 全元素 rank 排序与滚动定位 HOMO 完成）；收口 `v0.6.0` |
 | E（计划） | D43–D49 | `principles/day43-*.md`、`releasenotes/day43-*.md` | UI 重做（App Shell / 检查器 / 浮层 / 响应式）；收口 `v0.7.0` |
 | 顺延 | D50+ | 待排期 | Web / WebAssembly、晶体与晶胞迭代、分子编辑器、`1.0.0`（见 [backlog.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/backlog.md)） |
 

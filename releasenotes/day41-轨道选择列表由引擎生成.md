@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.6.0
 day: 41
 title: 第 41 天 · 轨道选择列表由引擎生成
 ---

@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.6.0
 day: 39
 title: 第 39 天 · 能级图读取 OrbitalState
 ---

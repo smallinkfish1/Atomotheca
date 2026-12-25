@@ -15,16 +15,17 @@
 ├── README.md                      ← 本文，索引与约定
 ├── principles/                    实现原理（面向零基础）
 │   ├── day15-元素数据库.md
-│   ├── …（day15 – day41，每天一份）
+│   ├── …（day15 – day42，每天一份）
 │   ├── day22-27-阶段A总览.md      阶段总览 / 验收记录
 │   ├── day27-wasm编译实现原理.md  D27 补记：WebAssembly 构建原理
 │   ├── day28-33-化学引擎.md       阶段 B 总览 / 验收记录
-│   └── day34-38-周期表补全.md     阶段 C 总览 / 验收记录
+│   ├── day34-38-周期表补全.md     阶段 C 总览 / 验收记录
+│   └── day39-42-能级图与轨道接入.md 阶段 D 总览 / 验收记录
 ├── screenshots/                   界面截图，按 dayNN-描述 命名
 │   └── day24-负向验证-壳层写深度.png
 └── releasenotes/                  发布说明（CI 直接读它当 Release 正文）
     ├── day15-元素数据库.md
-    └── day41-轨道选择列表由引擎生成.md
+    └── day42-阶段D收口.md
 ```
 
 规则：
@@ -74,11 +75,12 @@
 | 36 | 离子的电子排布：`compute(..., charge)` 并入引擎（阳离子先失最外层 / 阴离子 Aufbau 续填、`\|charge\| > 8` invalid）、删除 D33 过渡适配、invalid 电荷界面 / CLI 行为 | [principles/day36-离子的电子排布.md](principles/day36-离子的电子排布.md) | — | [releasenotes/day36-离子的电子排布.md](releasenotes/day36-离子的电子排布.md)（`version: 0.5.0`） |
 | 37 | 配置缓存与性能：`ElectronConfigEngine` 119 格固定数组缓存中性排布、`getCachedByZ` 指针稳定、`g_configEngine` 共享、`--dump-cache-stats` | [principles/day37-配置缓存与性能.md](principles/day37-配置缓存与性能.md) | — | [releasenotes/day37-配置缓存与性能.md](releasenotes/day37-配置缓存与性能.md)（`version: 0.5.0`） |
 | 38 | 阶段 C 收口：`0.5.0`、`docs/data-sources.md` 展示层约定、四面板回归、阶段总览、五篇发布说明回填 `0.5.0` | [principles/day38-阶段C收口.md](principles/day38-阶段C收口.md) | — | [releasenotes/day38-阶段C收口.md](releasenotes/day38-阶段C收口.md)（`version: 0.5.0`） |
-| 39 | 能级图读取 `OrbitalState`：`LevelRow` 持引擎 `SubshellResult`、方框数 = `orbitals.size()`、箭头逐轨道读 `spinUp / spinDown`，删除 UI 侧 `splitElectrons` 与 `paired / single`、吸收阶段只改显示拷贝 | [principles/day39-能级图读取OrbitalState.md](principles/day39-能级图读取OrbitalState.md) | — | [releasenotes/day39-能级图读取OrbitalState.md](releasenotes/day39-能级图读取OrbitalState.md)（`version: pending`） |
-| 40 | 能级图支持全部元素与能级交错：行按 `rank` 稳定排序、f 区 7 框（`kWidestL = 3`）、`BeginChild` 滚动子窗口 + 切换元素两帧内 `SetScrollY` 居中 HOMO；`--dump-levels` 宽度按本图最宽亚层（s/p/d 不变、f 28 字符） | [principles/day40-能级图支持全部元素与能级交错.md](principles/day40-能级图支持全部元素与能级交错.md) | — | [releasenotes/day40-能级图支持全部元素与能级交错.md](releasenotes/day40-能级图支持全部元素与能级交错.md)（`version: pending`） |
-| 41 | 轨道选择列表由引擎生成：亚层下拉读 `subshells`（默认价层 / `All subshells`、`3d (6 e-)` 标签）、`ui::OrbitalState` 存 `selectedN / selectedL`、切换回退、形状按 l 过滤、选到 f 提示 `f shape not implemented yet` 且不绘制 | [principles/day41-轨道选择列表由引擎生成.md](principles/day41-轨道选择列表由引擎生成.md) | — | [releasenotes/day41-轨道选择列表由引擎生成.md](releasenotes/day41-轨道选择列表由引擎生成.md)（`version: pending`） |
+| 39 | 能级图读取 `OrbitalState`：`LevelRow` 持引擎 `SubshellResult`、方框数 = `orbitals.size()`、箭头逐轨道读 `spinUp / spinDown`，删除 UI 侧 `splitElectrons` 与 `paired / single`、吸收阶段只改显示拷贝 | [principles/day39-能级图读取OrbitalState.md](principles/day39-能级图读取OrbitalState.md) | — | [releasenotes/day39-能级图读取OrbitalState.md](releasenotes/day39-能级图读取OrbitalState.md)（`version: 0.6.0`） |
+| 40 | 能级图支持全部元素与能级交错：行按 `rank` 稳定排序、f 区 7 框（`kWidestL = 3`）、`BeginChild` 滚动子窗口 + 切换元素两帧内 `SetScrollY` 居中 HOMO；`--dump-levels` 宽度按本图最宽亚层（s/p/d 不变、f 28 字符） | [principles/day40-能级图支持全部元素与能级交错.md](principles/day40-能级图支持全部元素与能级交错.md) | — | [releasenotes/day40-能级图支持全部元素与能级交错.md](releasenotes/day40-能级图支持全部元素与能级交错.md)（`version: 0.6.0`） |
+| 41 | 轨道选择列表由引擎生成：亚层下拉读 `subshells`（默认价层 / `All subshells`、`3d (6 e-)` 标签）、`ui::OrbitalState` 存 `selectedN / selectedL`、切换回退、形状按 l 过滤、选到 f 提示 `f shape not implemented yet` 且不绘制 | [principles/day41-轨道选择列表由引擎生成.md](principles/day41-轨道选择列表由引擎生成.md) | — | [releasenotes/day41-轨道选择列表由引擎生成.md](releasenotes/day41-轨道选择列表由引擎生成.md)（`version: 0.6.0`） |
+| 42 | 阶段 D 收口：`0.6.0`、`docs/data-sources.md` 第 8 节、118 元素遍历与 30 条回归、清理清单、阶段总览、四篇发布说明回填 `0.6.0` | [principles/day42-阶段D收口.md](principles/day42-阶段D收口.md) | — | [releasenotes/day42-阶段D收口.md](releasenotes/day42-阶段D收口.md)（`version: 0.6.0`） |
 
-阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（阶段 A）、[principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md)（阶段 B）、[principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md)（阶段 C）；均含目标 / 每天验收记录 / 已知限制。
+阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（阶段 A）、[principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md)（阶段 B）、[principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md)（阶段 C）、[principles/day39-42-能级图与轨道接入.md](principles/day39-42-能级图与轨道接入.md)（阶段 D）；均含目标 / 每天验收记录 / 已知限制。
 
 ## 阶段总览
 
@@ -87,7 +89,7 @@
 | A | D22–D27 | [principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md) | 元素数据补全 → 2D 玻尔视图 → 3D 原子核与壳层 → 离子晶体 → 电子跃迁 → 收口与 CTest；`v0.3.1`（D24 提前）、`v0.3.2`（D27 收口） |
 | B | D28–D33 | [principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md) | 化学规则引擎与 118 元素数据 → 全调用点切换与收口；`v0.4.0`（D33 收口，已打 tag `9e6a25f`） |
 | C | D34–D38 | [principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md) | 118 格周期表 → 元素详情 → 离子排布并入引擎 → 配置缓存 → 收口；`v0.5.0`（已收口，已打 tag） |
-| D（进行中） | D39–D42 | `principles/day39-*.md`、`releasenotes/day39-*.md` | 能级图与轨道面板接入新引擎（D39 读 `OrbitalState`、D40 全元素 rank 排序与滚动定位 HOMO、D41 轨道面板亚层列表读 `subshells` 完成）；收口 `v0.6.0` |
+| D（完成） | D39–D42 | [principles/day39-42-能级图与轨道接入.md](principles/day39-42-能级图与轨道接入.md) | 能级图与轨道面板接入新引擎（D39 读 `OrbitalState`、D40 全元素 rank 排序与滚动定位 HOMO、D41 轨道面板亚层列表读 `subshells`）；已收口 `v0.6.0`（待用户打 tag） |
 | E（计划） | D43–D49 | `principles/day43-*.md`、`releasenotes/day43-*.md` | UI 重做（App Shell / 检查器 / 浮层 / 响应式）；收口 `v0.7.0` |
 | 顺延 | D50+ | 待排期 | Web / WebAssembly、晶体与晶胞迭代、分子编辑器、`1.0.0`（见 [backlog.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/backlog.md)） |
 
@@ -170,8 +172,8 @@ title: 第 18 天 · 3D s / p 轨道形状   ← 在 Release 里作为这一段�
 | `v0.3.1` | Day 24 收尾后（2026-12-13，**已发**） | 原子视觉补完：元素数据补全（D22）、`AtomState` + 2D 玻尔视图（D23）、3D 核与电子壳层（D24）——三天合成一篇 Release |
 | `v0.3.2` | Day 27 收尾后（**已发**） | 阶段 A 收口：离子化合物、电子跃迁、原子场景抽离 + CTest |
 | `v0.4.0` | Day 33 收尾后（已发，`9e6a25f`） | 阶段 B 化学规则引擎：v2 数据、Aufbau/ElectronConfig、118 元素、旧模块切换 |
-| `v0.5.0` | Day 38 收尾后（待用户打 tag） | 阶段 C 周期表补全：118 格 + 镧系/锕系、元素详情、离子排布、缓存 |
-| `v0.6.0` | Day 42 收尾后（计划） | 阶段 D 能级图与轨道面板接入新引擎（全部元素、能级交错、滚动） |
+| `v0.5.0` | Day 38 收尾后（已发，`932c4bb`） | 阶段 C 周期表补全：118 格 + 镧系/锕系、元素详情、离子排布、缓存 |
+| `v0.6.0` | Day 42 收尾后（2026-12-25，待用户打 tag） | 阶段 D 能级图与轨道面板接入新引擎：全元素 / f 区 7 框 / 滚动定位 HOMO、轨道面板亚层列表读 `subshells` |
 | `v0.7.0` | Day 49 收尾后（计划） | 阶段 E UI 重做：App Shell、检查器、周期表/能级图浮层、响应式与 HiDPI |
 | `web-v1.1.0` | 顺延（D50+，待排期） | **Web / WebAssembly 网页版**（独立 workflow，不进桌面发布线）：等 UI 重做完成后再启动 |
 | `v1.0.0` | 顺延（待定） | 最终收口；原 D49 节点随新计划顺延 |

@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.6.0
 day: 40
 title: 第 40 天 · 能级图支持全部元素与能级交错
 ---

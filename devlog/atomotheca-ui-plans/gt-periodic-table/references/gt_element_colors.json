@@ -1,0 +1,2150 @@
+{
+ "_comment": "Atomotheca × GregTech 元素材料表（v2）。主色取 GTCEu 1.20.1 ElementMaterials.java 顶层 .color()（已排除 FluidBuilder 内嵌套的 .color），形态由其 Material 属性推导。",
+ "version": "2.0.0",
+ "source": {
+  "repo": "https://github.com/GregTechCEu/GregTech-Modern",
+  "ref": "1.20.1",
+  "file": "src/main/java/com/gregtechceu/gtceu/common/data/materials/ElementMaterials.java"
+ },
+ "rules": [
+  "颜色：Material.Builder 顶层的 .color(0xRRGGBB)；未写主色的元素（He / F / Cl）默认 #FFFFFF。",
+  "U 取 Uranium238（0x1D891D），Pu 取 Plutonium239（0xBA2727）。",
+  "形态 props 来自 .ingot() / .dust() / .gas() / .gem() / .liquid() / .fluid()；优先级 ingot > dust > gas > liquid > none。",
+  "gt_form = none 表示 GTCEu 只注册了元素材料色与 iconSet（RADIOACTIVE/METALLIC/SHINY），没有可显示的锭/粉/气体/流体物品；界面用色块表示。",
+  "suggested_ui_color_hex 仅为深色背景的可读性提亮建议（HSL L ≥ 0.42），不是数据。"
+ ],
+ "stats": {
+  "total": 118,
+  "ingot": 39,
+  "dust": 17,
+  "gas": 11,
+  "liquid": 2,
+  "none": 49
+ },
+ "elements": [
+  {
+   "Z": 1,
+   "symbol": "H",
+   "name_cn": "氢",
+   "name_en": "Hydrogen",
+   "gt_color_hex": "#0000b5",
+   "gt_color_rgb01": [
+    0.0,
+    0.0,
+    0.7098
+   ],
+   "gt_form": "gas",
+   "gt_icon": "gas",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#0000d6"
+  },
+  {
+   "Z": 2,
+   "symbol": "He",
+   "name_cn": "氦",
+   "name_en": "Helium",
+   "gt_color_hex": "#ffffff",
+   "gt_color_rgb01": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "gt_form": "gas",
+   "gt_icon": "gas",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 未指定主色，按约定默认 #FFFFFF",
+   "suggested_ui_color_hex": "#ffffff"
+  },
+  {
+   "Z": 3,
+   "symbol": "Li",
+   "name_cn": "锂",
+   "name_en": "Lithium",
+   "gt_color_hex": "#d7e7ee",
+   "gt_color_rgb01": [
+    0.8431,
+    0.9059,
+    0.9333
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#d7e7ee"
+  },
+  {
+   "Z": 4,
+   "symbol": "Be",
+   "name_cn": "铍",
+   "name_en": "Beryllium",
+   "gt_color_hex": "#73d73d",
+   "gt_color_rgb01": [
+    0.451,
+    0.8431,
+    0.2392
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#73d73d"
+  },
+  {
+   "Z": 5,
+   "symbol": "B",
+   "name_cn": "硼",
+   "name_en": "Boron",
+   "gt_color_hex": "#bffdbf",
+   "gt_color_rgb01": [
+    0.749,
+    0.9922,
+    0.749
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#bffdbf"
+  },
+  {
+   "Z": 6,
+   "symbol": "C",
+   "name_cn": "碳",
+   "name_en": "Carbon",
+   "gt_color_hex": "#333030",
+   "gt_color_rgb01": [
+    0.2,
+    0.1882,
+    0.1882
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#6e6868"
+  },
+  {
+   "Z": 7,
+   "symbol": "N",
+   "name_cn": "氮",
+   "name_en": "Nitrogen",
+   "gt_color_hex": "#00bfc1",
+   "gt_color_rgb01": [
+    0.0,
+    0.749,
+    0.7569
+   ],
+   "gt_form": "gas",
+   "gt_icon": "gas",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#00d4d6"
+  },
+  {
+   "Z": 8,
+   "symbol": "O",
+   "name_cn": "氧",
+   "name_en": "Oxygen",
+   "gt_color_hex": "#4cc3ff",
+   "gt_color_rgb01": [
+    0.298,
+    0.7647,
+    1.0
+   ],
+   "gt_form": "gas",
+   "gt_icon": "gas",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#4cc3ff"
+  },
+  {
+   "Z": 9,
+   "symbol": "F",
+   "name_cn": "氟",
+   "name_en": "Fluorine",
+   "gt_color_hex": "#ffffff",
+   "gt_color_rgb01": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "gt_form": "gas",
+   "gt_icon": "gas",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 未指定主色，按约定默认 #FFFFFF",
+   "suggested_ui_color_hex": "#ffffff"
+  },
+  {
+   "Z": 10,
+   "symbol": "Ne",
+   "name_cn": "氖",
+   "name_en": "Neon",
+   "gt_color_hex": "#fab4b4",
+   "gt_color_rgb01": [
+    0.9804,
+    0.7059,
+    0.7059
+   ],
+   "gt_form": "gas",
+   "gt_icon": "gas",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#fab4b4"
+  },
+  {
+   "Z": 11,
+   "symbol": "Na",
+   "name_cn": "钠",
+   "name_en": "Sodium",
+   "gt_color_hex": "#7c80ff",
+   "gt_color_rgb01": [
+    0.4863,
+    0.502,
+    1.0
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#7c80ff"
+  },
+  {
+   "Z": 12,
+   "symbol": "Mg",
+   "name_cn": "镁",
+   "name_en": "Magnesium",
+   "gt_color_hex": "#d6e3ff",
+   "gt_color_rgb01": [
+    0.8392,
+    0.8902,
+    1.0
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": "FINE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#d6e3ff"
+  },
+  {
+   "Z": 13,
+   "symbol": "Al",
+   "name_cn": "铝",
+   "name_en": "Aluminium",
+   "gt_color_hex": "#7db9d8",
+   "gt_color_rgb01": [
+    0.4902,
+    0.7255,
+    0.8471
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#7db9d8"
+  },
+  {
+   "Z": 14,
+   "symbol": "Si",
+   "name_cn": "硅",
+   "name_en": "Silicon",
+   "gt_color_hex": "#707078",
+   "gt_color_rgb01": [
+    0.4392,
+    0.4392,
+    0.4706
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#707078"
+  },
+  {
+   "Z": 15,
+   "symbol": "P",
+   "name_cn": "磷",
+   "name_en": "Phosphorus",
+   "gt_color_hex": "#77332c",
+   "gt_color_rgb01": [
+    0.4667,
+    0.2,
+    0.1725
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#9c433a"
+  },
+  {
+   "Z": 16,
+   "symbol": "S",
+   "name_cn": "硫",
+   "name_en": "Sulfur",
+   "gt_color_hex": "#fdff31",
+   "gt_color_rgb01": [
+    0.9922,
+    1.0,
+    0.1922
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#fdff31"
+  },
+  {
+   "Z": 17,
+   "symbol": "Cl",
+   "name_cn": "氯",
+   "name_en": "Chlorine",
+   "gt_color_hex": "#ffffff",
+   "gt_color_rgb01": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "gt_form": "gas",
+   "gt_icon": "gas",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 未指定主色，按约定默认 #FFFFFF",
+   "suggested_ui_color_hex": "#ffffff"
+  },
+  {
+   "Z": 18,
+   "symbol": "Ar",
+   "name_cn": "氩",
+   "name_en": "Argon",
+   "gt_color_hex": "#00ff00",
+   "gt_color_rgb01": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "gt_form": "gas",
+   "gt_icon": "gas",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#00ff00"
+  },
+  {
+   "Z": 19,
+   "symbol": "K",
+   "name_cn": "钾",
+   "name_en": "Potassium",
+   "gt_color_hex": "#d2e1f2",
+   "gt_color_rgb01": [
+    0.8235,
+    0.8824,
+    0.949
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#d2e1f2"
+  },
+  {
+   "Z": 20,
+   "symbol": "Ca",
+   "name_cn": "钙",
+   "name_en": "Calcium",
+   "gt_color_hex": "#fff5de",
+   "gt_color_rgb01": [
+    1.0,
+    0.9608,
+    0.8706
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#fff5de"
+  },
+  {
+   "Z": 21,
+   "symbol": "Sc",
+   "name_cn": "钪",
+   "name_en": "Scandium",
+   "gt_color_hex": "#b1b2ac",
+   "gt_color_rgb01": [
+    0.6941,
+    0.698,
+    0.6745
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#b1b2ac"
+  },
+  {
+   "Z": 22,
+   "symbol": "Ti",
+   "name_cn": "钛",
+   "name_en": "Titanium",
+   "gt_color_hex": "#ed8eea",
+   "gt_color_rgb01": [
+    0.9294,
+    0.5569,
+    0.9176
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#ed8eea"
+  },
+  {
+   "Z": 23,
+   "symbol": "V",
+   "name_cn": "钒",
+   "name_en": "Vanadium",
+   "gt_color_hex": "#696d76",
+   "gt_color_rgb01": [
+    0.4118,
+    0.4275,
+    0.4627
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#696d76"
+  },
+  {
+   "Z": 24,
+   "symbol": "Cr",
+   "name_cn": "铬",
+   "name_en": "Chromium",
+   "gt_color_hex": "#f3e0ea",
+   "gt_color_rgb01": [
+    0.9529,
+    0.8784,
+    0.9176
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#f3e0ea"
+  },
+  {
+   "Z": 25,
+   "symbol": "Mn",
+   "name_cn": "锰",
+   "name_en": "Manganese",
+   "gt_color_hex": "#88a669",
+   "gt_color_rgb01": [
+    0.5333,
+    0.651,
+    0.4118
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#88a669"
+  },
+  {
+   "Z": 26,
+   "symbol": "Fe",
+   "name_cn": "铁",
+   "name_en": "Iron",
+   "gt_color_hex": "#eeeeee",
+   "gt_color_rgb01": [
+    0.9333,
+    0.9333,
+    0.9333
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#eeeeee"
+  },
+  {
+   "Z": 27,
+   "symbol": "Co",
+   "name_cn": "钴",
+   "name_en": "Cobalt",
+   "gt_color_hex": "#5050fa",
+   "gt_color_rgb01": [
+    0.3137,
+    0.3137,
+    0.9804
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#5050fa"
+  },
+  {
+   "Z": 28,
+   "symbol": "Ni",
+   "name_cn": "镍",
+   "name_en": "Nickel",
+   "gt_color_hex": "#ccdff5",
+   "gt_color_rgb01": [
+    0.8,
+    0.8745,
+    0.9608
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#ccdff5"
+  },
+  {
+   "Z": 29,
+   "symbol": "Cu",
+   "name_cn": "铜",
+   "name_en": "Copper",
+   "gt_color_hex": "#e77c56",
+   "gt_color_rgb01": [
+    0.9059,
+    0.4863,
+    0.3373
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "BRIGHT",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#e77c56"
+  },
+  {
+   "Z": 30,
+   "symbol": "Zn",
+   "name_cn": "锌",
+   "name_en": "Zinc",
+   "gt_color_hex": "#ebebfa",
+   "gt_color_rgb01": [
+    0.9216,
+    0.9216,
+    0.9804
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#ebebfa"
+  },
+  {
+   "Z": 31,
+   "symbol": "Ga",
+   "name_cn": "镓",
+   "name_en": "Gallium",
+   "gt_color_hex": "#7a84ca",
+   "gt_color_rgb01": [
+    0.4784,
+    0.5176,
+    0.7922
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#7a84ca"
+  },
+  {
+   "Z": 32,
+   "symbol": "Ge",
+   "name_cn": "锗",
+   "name_en": "Germanium",
+   "gt_color_hex": "#4a4a4a",
+   "gt_color_rgb01": [
+    0.2902,
+    0.2902,
+    0.2902
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#6b6b6b"
+  },
+  {
+   "Z": 33,
+   "symbol": "As",
+   "name_cn": "砷",
+   "name_en": "Arsenic",
+   "gt_color_hex": "#9c9c8d",
+   "gt_color_rgb01": [
+    0.6118,
+    0.6118,
+    0.5529
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "同时有 dust 与 gas，按图标优先级取 dust",
+   "suggested_ui_color_hex": "#9c9c8d"
+  },
+  {
+   "Z": 34,
+   "symbol": "Se",
+   "name_cn": "硒",
+   "name_en": "Selenium",
+   "gt_color_hex": "#ffdf77",
+   "gt_color_rgb01": [
+    1.0,
+    0.8745,
+    0.4667
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#ffdf77"
+  },
+  {
+   "Z": 35,
+   "symbol": "Br",
+   "name_cn": "溴",
+   "name_en": "Bromine",
+   "gt_color_hex": "#912200",
+   "gt_color_rgb01": [
+    0.5686,
+    0.1333,
+    0.0
+   ],
+   "gt_form": "liquid",
+   "gt_icon": "liquid",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#d63200"
+  },
+  {
+   "Z": 36,
+   "symbol": "Kr",
+   "name_cn": "氪",
+   "name_en": "Krypton",
+   "gt_color_hex": "#80ff80",
+   "gt_color_rgb01": [
+    0.502,
+    1.0,
+    0.502
+   ],
+   "gt_form": "gas",
+   "gt_icon": "gas",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#80ff80"
+  },
+  {
+   "Z": 37,
+   "symbol": "Rb",
+   "name_cn": "铷",
+   "name_en": "Rubidium",
+   "gt_color_hex": "#de0f0f",
+   "gt_color_rgb01": [
+    0.8706,
+    0.0588,
+    0.0588
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#de0f0f"
+  },
+  {
+   "Z": 38,
+   "symbol": "Sr",
+   "name_cn": "锶",
+   "name_en": "Strontium",
+   "gt_color_hex": "#7a7953",
+   "gt_color_rgb01": [
+    0.4784,
+    0.4745,
+    0.3255
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#7f7e57"
+  },
+  {
+   "Z": 39,
+   "symbol": "Y",
+   "name_cn": "钇",
+   "name_en": "Yttrium",
+   "gt_color_hex": "#7d8072",
+   "gt_color_rgb01": [
+    0.4902,
+    0.502,
+    0.4471
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#7d8072"
+  },
+  {
+   "Z": 40,
+   "symbol": "Zr",
+   "name_cn": "锆",
+   "name_en": "Zirconium",
+   "gt_color_hex": "#b99b7e",
+   "gt_color_rgb01": [
+    0.7255,
+    0.6078,
+    0.4941
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#b99b7e"
+  },
+  {
+   "Z": 41,
+   "symbol": "Nb",
+   "name_cn": "铌",
+   "name_en": "Niobium",
+   "gt_color_hex": "#b494b4",
+   "gt_color_rgb01": [
+    0.7059,
+    0.5804,
+    0.7059
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "BRIGHT",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#b494b4"
+  },
+  {
+   "Z": 42,
+   "symbol": "Mo",
+   "name_cn": "钼",
+   "name_en": "Molybdenum",
+   "gt_color_hex": "#c1c1ce",
+   "gt_color_rgb01": [
+    0.7569,
+    0.7569,
+    0.8078
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#c1c1ce"
+  },
+  {
+   "Z": 43,
+   "symbol": "Tc",
+   "name_cn": "锝",
+   "name_en": "Technetium",
+   "gt_color_hex": "#7430e1",
+   "gt_color_rgb01": [
+    0.4549,
+    0.1882,
+    0.8824
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#7430e1"
+  },
+  {
+   "Z": 44,
+   "symbol": "Ru",
+   "name_cn": "钌",
+   "name_en": "Ruthenium",
+   "gt_color_hex": "#a2cde0",
+   "gt_color_rgb01": [
+    0.6353,
+    0.8039,
+    0.8784
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#a2cde0"
+  },
+  {
+   "Z": 45,
+   "symbol": "Rh",
+   "name_cn": "铑",
+   "name_en": "Rhodium",
+   "gt_color_hex": "#fd46b1",
+   "gt_color_rgb01": [
+    0.9922,
+    0.2745,
+    0.6941
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "BRIGHT",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#fd46b1"
+  },
+  {
+   "Z": 46,
+   "symbol": "Pd",
+   "name_cn": "钯",
+   "name_en": "Palladium",
+   "gt_color_hex": "#bd92b5",
+   "gt_color_rgb01": [
+    0.7412,
+    0.5725,
+    0.7098
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#bd92b5"
+  },
+  {
+   "Z": 47,
+   "symbol": "Ag",
+   "name_cn": "银",
+   "name_en": "Silver",
+   "gt_color_hex": "#dcdcff",
+   "gt_color_rgb01": [
+    0.8627,
+    0.8627,
+    1.0
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#dcdcff"
+  },
+  {
+   "Z": 48,
+   "symbol": "Cd",
+   "name_cn": "镉",
+   "name_en": "Cadmium",
+   "gt_color_hex": "#636377",
+   "gt_color_rgb01": [
+    0.3882,
+    0.3882,
+    0.4667
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#636377"
+  },
+  {
+   "Z": 49,
+   "symbol": "In",
+   "name_cn": "铟",
+   "name_en": "Indium",
+   "gt_color_hex": "#5c3588",
+   "gt_color_rgb01": [
+    0.3608,
+    0.2078,
+    0.5333
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#683c9a"
+  },
+  {
+   "Z": 50,
+   "symbol": "Sn",
+   "name_cn": "锡",
+   "name_en": "Tin",
+   "gt_color_hex": "#fafeff",
+   "gt_color_rgb01": [
+    0.9804,
+    0.9961,
+    1.0
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#fafeff"
+  },
+  {
+   "Z": 51,
+   "symbol": "Sb",
+   "name_cn": "锑",
+   "name_en": "Antimony",
+   "gt_color_hex": "#eaeaff",
+   "gt_color_rgb01": [
+    0.9176,
+    0.9176,
+    1.0
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#eaeaff"
+  },
+  {
+   "Z": 52,
+   "symbol": "Te",
+   "name_cn": "碲",
+   "name_en": "Tellurium",
+   "gt_color_hex": "#8fea66",
+   "gt_color_rgb01": [
+    0.5608,
+    0.9176,
+    0.4
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#8fea66"
+  },
+  {
+   "Z": 53,
+   "symbol": "I",
+   "name_cn": "碘",
+   "name_en": "Iodine",
+   "gt_color_hex": "#3e4467",
+   "gt_color_rgb01": [
+    0.2431,
+    0.2667,
+    0.4039
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#505886"
+  },
+  {
+   "Z": 54,
+   "symbol": "Xe",
+   "name_cn": "氙",
+   "name_en": "Xenon",
+   "gt_color_hex": "#00ffff",
+   "gt_color_rgb01": [
+    0.0,
+    1.0,
+    1.0
+   ],
+   "gt_form": "gas",
+   "gt_icon": "gas",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#00ffff"
+  },
+  {
+   "Z": 55,
+   "symbol": "Cs",
+   "name_cn": "铯",
+   "name_en": "Caesium",
+   "gt_color_hex": "#d1821c",
+   "gt_color_rgb01": [
+    0.8196,
+    0.5098,
+    0.1098
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#d1821c"
+  },
+  {
+   "Z": 56,
+   "symbol": "Ba",
+   "name_cn": "钡",
+   "name_en": "Barium",
+   "gt_color_hex": "#ede192",
+   "gt_color_rgb01": [
+    0.9294,
+    0.8824,
+    0.5725
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#ede192"
+  },
+  {
+   "Z": 57,
+   "symbol": "La",
+   "name_cn": "镧",
+   "name_en": "Lanthanum",
+   "gt_color_hex": "#d17d50",
+   "gt_color_rgb01": [
+    0.8196,
+    0.4902,
+    0.3137
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#d17d50"
+  },
+  {
+   "Z": 58,
+   "symbol": "Ce",
+   "name_cn": "铈",
+   "name_en": "Cerium",
+   "gt_color_hex": "#87917d",
+   "gt_color_rgb01": [
+    0.5294,
+    0.5686,
+    0.4902
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#87917d"
+  },
+  {
+   "Z": 59,
+   "symbol": "Pr",
+   "name_cn": "镨",
+   "name_en": "Praseodymium",
+   "gt_color_hex": "#718060",
+   "gt_color_rgb01": [
+    0.4431,
+    0.502,
+    0.3765
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#718060"
+  },
+  {
+   "Z": 60,
+   "symbol": "Nd",
+   "name_cn": "钕",
+   "name_en": "Neodymium",
+   "gt_color_hex": "#6c5863",
+   "gt_color_rgb01": [
+    0.4235,
+    0.3451,
+    0.3882
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#76606c"
+  },
+  {
+   "Z": 61,
+   "symbol": "Pm",
+   "name_cn": "钷",
+   "name_en": "Promethium",
+   "gt_color_hex": "#814947",
+   "gt_color_rgb01": [
+    0.5059,
+    0.2863,
+    0.2784
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#8a4e4c"
+  },
+  {
+   "Z": 62,
+   "symbol": "Sm",
+   "name_cn": "钐",
+   "name_en": "Samarium",
+   "gt_color_hex": "#c2c289",
+   "gt_color_rgb01": [
+    0.7608,
+    0.7608,
+    0.5373
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#c2c289"
+  },
+  {
+   "Z": 63,
+   "symbol": "Eu",
+   "name_cn": "铕",
+   "name_en": "Europium",
+   "gt_color_hex": "#20ffff",
+   "gt_color_rgb01": [
+    0.1255,
+    1.0,
+    1.0
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#20ffff"
+  },
+  {
+   "Z": 64,
+   "symbol": "Gd",
+   "name_cn": "钆",
+   "name_en": "Gadolinium",
+   "gt_color_hex": "#828a7a",
+   "gt_color_rgb01": [
+    0.5098,
+    0.5412,
+    0.4784
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#828a7a"
+  },
+  {
+   "Z": 65,
+   "symbol": "Tb",
+   "name_cn": "铽",
+   "name_en": "Terbium",
+   "gt_color_hex": "#cedab4",
+   "gt_color_rgb01": [
+    0.8078,
+    0.8549,
+    0.7059
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#cedab4"
+  },
+  {
+   "Z": 66,
+   "symbol": "Dy",
+   "name_cn": "镝",
+   "name_en": "Dysprosium",
+   "gt_color_hex": "#6a664b",
+   "gt_color_rgb01": [
+    0.4157,
+    0.4,
+    0.2941
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#7d7959"
+  },
+  {
+   "Z": 67,
+   "symbol": "Ho",
+   "name_cn": "钬",
+   "name_en": "Holmium",
+   "gt_color_hex": "#f6fc9c",
+   "gt_color_rgb01": [
+    0.9647,
+    0.9882,
+    0.6118
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#f6fc9c"
+  },
+  {
+   "Z": 68,
+   "symbol": "Er",
+   "name_cn": "铒",
+   "name_en": "Erbium",
+   "gt_color_hex": "#eccbdb",
+   "gt_color_rgb01": [
+    0.9255,
+    0.7961,
+    0.8588
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#eccbdb"
+  },
+  {
+   "Z": 69,
+   "symbol": "Tm",
+   "name_cn": "铥",
+   "name_en": "Thulium",
+   "gt_color_hex": "#467681",
+   "gt_color_rgb01": [
+    0.2745,
+    0.4627,
+    0.5059
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#4b7f8b"
+  },
+  {
+   "Z": 70,
+   "symbol": "Yb",
+   "name_cn": "镱",
+   "name_en": "Ytterbium",
+   "gt_color_hex": "#a7a7a7",
+   "gt_color_rgb01": [
+    0.6549,
+    0.6549,
+    0.6549
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#a7a7a7"
+  },
+  {
+   "Z": 71,
+   "symbol": "Lu",
+   "name_cn": "镥",
+   "name_en": "Lutetium",
+   "gt_color_hex": "#00ccff",
+   "gt_color_rgb01": [
+    0.0,
+    0.8,
+    1.0
+   ],
+   "gt_form": "dust",
+   "gt_icon": "dust",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#00ccff"
+  },
+  {
+   "Z": 72,
+   "symbol": "Hf",
+   "name_cn": "铪",
+   "name_en": "Hafnium",
+   "gt_color_hex": "#99999a",
+   "gt_color_rgb01": [
+    0.6,
+    0.6,
+    0.6039
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#99999a"
+  },
+  {
+   "Z": 73,
+   "symbol": "Ta",
+   "name_cn": "钽",
+   "name_en": "Tantalum",
+   "gt_color_hex": "#a8a7c6",
+   "gt_color_rgb01": [
+    0.6588,
+    0.6549,
+    0.7765
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#a8a7c6"
+  },
+  {
+   "Z": 74,
+   "symbol": "W",
+   "name_cn": "钨",
+   "name_en": "Tungsten",
+   "gt_color_hex": "#3b3a32",
+   "gt_color_rgb01": [
+    0.2314,
+    0.2275,
+    0.1961
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#747262"
+  },
+  {
+   "Z": 75,
+   "symbol": "Re",
+   "name_cn": "铼",
+   "name_en": "Rhenium",
+   "gt_color_hex": "#cbcfd7",
+   "gt_color_rgb01": [
+    0.7961,
+    0.8118,
+    0.8431
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#cbcfd7"
+  },
+  {
+   "Z": 76,
+   "symbol": "Os",
+   "name_cn": "锇",
+   "name_en": "Osmium",
+   "gt_color_hex": "#54afff",
+   "gt_color_rgb01": [
+    0.3294,
+    0.6863,
+    1.0
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#54afff"
+  },
+  {
+   "Z": 77,
+   "symbol": "Ir",
+   "name_cn": "铱",
+   "name_en": "Iridium",
+   "gt_color_hex": "#99fede",
+   "gt_color_rgb01": [
+    0.6,
+    0.9961,
+    0.8706
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#99fede"
+  },
+  {
+   "Z": 78,
+   "symbol": "Pt",
+   "name_cn": "铂",
+   "name_en": "Platinum",
+   "gt_color_hex": "#fff4ba",
+   "gt_color_rgb01": [
+    1.0,
+    0.9569,
+    0.7294
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#fff4ba"
+  },
+  {
+   "Z": 79,
+   "symbol": "Au",
+   "name_cn": "金",
+   "name_en": "Gold",
+   "gt_color_hex": "#fdf55f",
+   "gt_color_rgb01": [
+    0.9922,
+    0.9608,
+    0.3725
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#fdf55f"
+  },
+  {
+   "Z": 80,
+   "symbol": "Hg",
+   "name_cn": "汞",
+   "name_en": "Mercury",
+   "gt_color_hex": "#e6dcdc",
+   "gt_color_rgb01": [
+    0.902,
+    0.8627,
+    0.8627
+   ],
+   "gt_form": "liquid",
+   "gt_icon": "liquid",
+   "gt_iconSet": "DULL",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#e6dcdc"
+  },
+  {
+   "Z": 81,
+   "symbol": "Tl",
+   "name_cn": "铊",
+   "name_en": "Thallium",
+   "gt_color_hex": "#5d6b8e",
+   "gt_color_rgb01": [
+    0.3647,
+    0.4196,
+    0.5569
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#5d6b8e"
+  },
+  {
+   "Z": 82,
+   "symbol": "Pb",
+   "name_cn": "铅",
+   "name_en": "Lead",
+   "gt_color_hex": "#7e6f82",
+   "gt_color_rgb01": [
+    0.4941,
+    0.4353,
+    0.5098
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#7e6f82"
+  },
+  {
+   "Z": 83,
+   "symbol": "Bi",
+   "name_cn": "铋",
+   "name_en": "Bismuth",
+   "gt_color_hex": "#5fdddd",
+   "gt_color_rgb01": [
+    0.3725,
+    0.8667,
+    0.8667
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#5fdddd"
+  },
+  {
+   "Z": 84,
+   "symbol": "Po",
+   "name_cn": "钋",
+   "name_en": "Polonium",
+   "gt_color_hex": "#163b27",
+   "gt_color_rgb01": [
+    0.0863,
+    0.2314,
+    0.1529
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#3a9c67"
+  },
+  {
+   "Z": 85,
+   "symbol": "At",
+   "name_cn": "砹",
+   "name_en": "Astatine",
+   "gt_color_hex": "#65204f",
+   "gt_color_rgb01": [
+    0.3961,
+    0.1255,
+    0.3098
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#a3347f"
+  },
+  {
+   "Z": 86,
+   "symbol": "Rn",
+   "name_cn": "氡",
+   "name_en": "Radon",
+   "gt_color_hex": "#ff39ff",
+   "gt_color_rgb01": [
+    1.0,
+    0.2235,
+    1.0
+   ],
+   "gt_form": "gas",
+   "gt_icon": "gas",
+   "gt_iconSet": null,
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#ff39ff"
+  },
+  {
+   "Z": 87,
+   "symbol": "Fr",
+   "name_cn": "钫",
+   "name_en": "Francium",
+   "gt_color_hex": "#aaaaaa",
+   "gt_color_rgb01": [
+    0.6667,
+    0.6667,
+    0.6667
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#aaaaaa"
+  },
+  {
+   "Z": 88,
+   "symbol": "Ra",
+   "name_cn": "镭",
+   "name_en": "Radium",
+   "gt_color_hex": "#838361",
+   "gt_color_rgb01": [
+    0.5137,
+    0.5137,
+    0.3804
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#838361"
+  },
+  {
+   "Z": 89,
+   "symbol": "Ac",
+   "name_cn": "锕",
+   "name_en": "Actinium",
+   "gt_color_hex": "#c3d1ff",
+   "gt_color_rgb01": [
+    0.7647,
+    0.8196,
+    1.0
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#c3d1ff"
+  },
+  {
+   "Z": 90,
+   "symbol": "Th",
+   "name_cn": "钍",
+   "name_en": "Thorium",
+   "gt_color_hex": "#25411b",
+   "gt_color_rgb01": [
+    0.1451,
+    0.2549,
+    0.1059
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "SHINY",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#56973f"
+  },
+  {
+   "Z": 91,
+   "symbol": "Pa",
+   "name_cn": "镤",
+   "name_en": "Protactinium",
+   "gt_color_hex": "#a78b6d",
+   "gt_color_rgb01": [
+    0.6549,
+    0.5451,
+    0.4275
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#a78b6d"
+  },
+  {
+   "Z": 92,
+   "symbol": "U",
+   "name_cn": "铀",
+   "name_en": "Uranium",
+   "gt_color_hex": "#1d891d",
+   "gt_color_rgb01": [
+    0.1137,
+    0.5373,
+    0.1137
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1（Uranium238，material id uranium）",
+   "notes": "",
+   "suggested_ui_color_hex": "#25b125"
+  },
+  {
+   "Z": 93,
+   "symbol": "Np",
+   "name_cn": "镎",
+   "name_en": "Neptunium",
+   "gt_color_hex": "#284d7b",
+   "gt_color_rgb01": [
+    0.1569,
+    0.302,
+    0.4824
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#3565a2"
+  },
+  {
+   "Z": 94,
+   "symbol": "Pu",
+   "name_cn": "钚",
+   "name_en": "Plutonium",
+   "gt_color_hex": "#ba2727",
+   "gt_color_rgb01": [
+    0.7294,
+    0.1529,
+    0.1529
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1（Plutonium239）",
+   "notes": "",
+   "suggested_ui_color_hex": "#ba2727"
+  },
+  {
+   "Z": 95,
+   "symbol": "Am",
+   "name_cn": "镅",
+   "name_en": "Americium",
+   "gt_color_hex": "#287869",
+   "gt_color_rgb01": [
+    0.1569,
+    0.4706,
+    0.4118
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#36a18d"
+  },
+  {
+   "Z": 96,
+   "symbol": "Cm",
+   "name_cn": "锔",
+   "name_en": "Curium",
+   "gt_color_hex": "#7b544e",
+   "gt_color_rgb01": [
+    0.4824,
+    0.3294,
+    0.3059
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#835a53"
+  },
+  {
+   "Z": 97,
+   "symbol": "Bk",
+   "name_cn": "锫",
+   "name_en": "Berkelium",
+   "gt_color_hex": "#645a88",
+   "gt_color_rgb01": [
+    0.3922,
+    0.3529,
+    0.5333
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#645a88"
+  },
+  {
+   "Z": 98,
+   "symbol": "Cf",
+   "name_cn": "锎",
+   "name_en": "Californium",
+   "gt_color_hex": "#a85a12",
+   "gt_color_rgb01": [
+    0.6588,
+    0.3529,
+    0.0706
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#c16815"
+  },
+  {
+   "Z": 99,
+   "symbol": "Es",
+   "name_cn": "锿",
+   "name_en": "Einsteinium",
+   "gt_color_hex": "#ce9f00",
+   "gt_color_rgb01": [
+    0.8078,
+    0.6235,
+    0.0
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#d6a500"
+  },
+  {
+   "Z": 100,
+   "symbol": "Fm",
+   "name_cn": "镄",
+   "name_en": "Fermium",
+   "gt_color_hex": "#c99fe7",
+   "gt_color_rgb01": [
+    0.7882,
+    0.6235,
+    0.9059
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "METALLIC",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#c99fe7"
+  },
+  {
+   "Z": 101,
+   "symbol": "Md",
+   "name_cn": "钔",
+   "name_en": "Mendelevium",
+   "gt_color_hex": "#1d4acf",
+   "gt_color_rgb01": [
+    0.1137,
+    0.2902,
+    0.8118
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#1d4acf"
+  },
+  {
+   "Z": 102,
+   "symbol": "No",
+   "name_cn": "锘",
+   "name_en": "Nobelium",
+   "gt_color_hex": "#3e4758",
+   "gt_color_rgb01": [
+    0.2431,
+    0.2784,
+    0.3451
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#59657e"
+  },
+  {
+   "Z": 103,
+   "symbol": "Lr",
+   "name_cn": "铹",
+   "name_en": "Lawrencium",
+   "gt_color_hex": "#5d7575",
+   "gt_color_rgb01": [
+    0.3647,
+    0.4588,
+    0.4588
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#5f7777"
+  },
+  {
+   "Z": 104,
+   "symbol": "Rf",
+   "name_cn": "𬬻",
+   "name_en": "Rutherfordium",
+   "gt_color_hex": "#6b6157",
+   "gt_color_rgb01": [
+    0.4196,
+    0.3804,
+    0.3412
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#766b60"
+  },
+  {
+   "Z": 105,
+   "symbol": "Db",
+   "name_cn": "𬭊",
+   "name_en": "Dubnium",
+   "gt_color_hex": "#c7ddde",
+   "gt_color_rgb01": [
+    0.7804,
+    0.8667,
+    0.8706
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#c7ddde"
+  },
+  {
+   "Z": 106,
+   "symbol": "Sg",
+   "name_cn": "𬭳",
+   "name_en": "Seaborgium",
+   "gt_color_hex": "#19c5ff",
+   "gt_color_rgb01": [
+    0.098,
+    0.7725,
+    1.0
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#19c5ff"
+  },
+  {
+   "Z": 107,
+   "symbol": "Bh",
+   "name_cn": "𬭛",
+   "name_en": "Bohrium",
+   "gt_color_hex": "#de67ff",
+   "gt_color_rgb01": [
+    0.8706,
+    0.4039,
+    1.0
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#de67ff"
+  },
+  {
+   "Z": 108,
+   "symbol": "Hs",
+   "name_cn": "𬭶",
+   "name_en": "Hassium",
+   "gt_color_hex": "#738786",
+   "gt_color_rgb01": [
+    0.451,
+    0.5294,
+    0.5255
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#738786"
+  },
+  {
+   "Z": 109,
+   "symbol": "Mt",
+   "name_cn": "鿏",
+   "name_en": "Meitnerium",
+   "gt_color_hex": "#4f3c82",
+   "gt_color_rgb01": [
+    0.3098,
+    0.2353,
+    0.5098
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#594493"
+  },
+  {
+   "Z": 110,
+   "symbol": "Ds",
+   "name_cn": "𫟼",
+   "name_en": "Darmstadtium",
+   "gt_color_hex": "#578062",
+   "gt_color_rgb01": [
+    0.3412,
+    0.502,
+    0.3843
+   ],
+   "gt_form": "ingot",
+   "gt_icon": "ingot",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "",
+   "suggested_ui_color_hex": "#578062"
+  },
+  {
+   "Z": 111,
+   "symbol": "Rg",
+   "name_cn": "𬬭",
+   "name_en": "Roentgenium",
+   "gt_color_hex": "#388c48",
+   "gt_color_rgb01": [
+    0.2196,
+    0.549,
+    0.2824
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#3d994f"
+  },
+  {
+   "Z": 112,
+   "symbol": "Cn",
+   "name_cn": "鿔",
+   "name_en": "Copernicium",
+   "gt_color_hex": "#565c5d",
+   "gt_color_rgb01": [
+    0.3373,
+    0.3608,
+    0.3647
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#676e6f"
+  },
+  {
+   "Z": 113,
+   "symbol": "Nh",
+   "name_cn": "鿭",
+   "name_en": "Nihonium",
+   "gt_color_hex": "#323957",
+   "gt_color_rgb01": [
+    0.1961,
+    0.2235,
+    0.3412
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#4e5988"
+  },
+  {
+   "Z": 114,
+   "symbol": "Fl",
+   "name_cn": "𫓧",
+   "name_en": "Flerovium",
+   "gt_color_hex": "#2a384e",
+   "gt_color_rgb01": [
+    0.1647,
+    0.2196,
+    0.3059
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#4b648b"
+  },
+  {
+   "Z": 115,
+   "symbol": "Mc",
+   "name_cn": "镆",
+   "name_en": "Moscovium",
+   "gt_color_hex": "#2a1b40",
+   "gt_color_rgb01": [
+    0.1647,
+    0.1059,
+    0.251
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#634097"
+  },
+  {
+   "Z": 116,
+   "symbol": "Lv",
+   "name_cn": "𫟷",
+   "name_en": "Livermorium",
+   "gt_color_hex": "#939393",
+   "gt_color_rgb01": [
+    0.5765,
+    0.5765,
+    0.5765
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#939393"
+  },
+  {
+   "Z": 117,
+   "symbol": "Ts",
+   "name_cn": "鿬",
+   "name_en": "Tennessine",
+   "gt_color_hex": "#785cc4",
+   "gt_color_rgb01": [
+    0.4706,
+    0.3608,
+    0.7686
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#785cc4"
+  },
+  {
+   "Z": 118,
+   "symbol": "Og",
+   "name_cn": "鿫",
+   "name_en": "Oganesson",
+   "gt_color_hex": "#443936",
+   "gt_color_rgb01": [
+    0.2667,
+    0.2235,
+    0.2118
+   ],
+   "gt_form": "none",
+   "gt_icon": "swatch",
+   "gt_iconSet": "RADIOACTIVE",
+   "source": "GTCEu 1.20.1 ElementMaterials.java",
+   "notes": "GTCEu 只有材料色与 RADIOACTIVE 图标集，无锭/粉/流体物品形态",
+   "suggested_ui_color_hex": "#77645f"
+  }
+ ]
+}

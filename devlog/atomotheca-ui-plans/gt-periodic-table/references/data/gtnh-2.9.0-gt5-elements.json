@@ -1,0 +1,3845 @@
+{
+  "schema": "atomotheca.element-series.v1",
+  "series": "gt5",
+  "pack": "GTNH 2.9.0",
+  "source": {
+    "repo": "https://github.com/GTNewHorizons/GT5-Unofficial",
+    "tag": "5.09.54.265",
+    "file": "src/main/java/gregtech/loaders/materials/MaterialsInit.java",
+    "file_sha256": "2db9eec4174b6ccb1a08bf4faba23ecd93e393a3cadbcebe2977c69caba41f43",
+    "lang_file_sha256": "07b6292001e77d957bec407dc3f0273ed3659cb6b5274a16154daf98e7fad7e1",
+    "pack": "GTNH 2.9.0"
+  },
+  "rules": {
+    "color": "GT5U MaterialsInit.setARGB 低 24 位；未设置时用默认 0xffffff",
+    "ui_color": "暗色 UI 建议色：保持 HSL 色相/饱和度，仅把 L 抬到 >= 0.42",
+    "forms": "只取 MaterialBuilder 显式调用 addDustItems/addMetalItems/addCell/addPlasma/addGemItems；ore/toolHead/gear 放 extra_prefixes",
+    "fluid_cell": "cell 形态默认画流体单元（cell），可切换为 AE2 风格液滴（droplet）",
+    "plasma": "plasma 是 Plasma Cell，默认等离子单元，可切换为发光液滴"
+  },
+  "stats": {
+    "present": 76,
+    "missing": 42,
+    "form_counts": {
+      "cell": 12,
+      "plasma": 70,
+      "ingot": 60,
+      "dust": 67
+    },
+    "form_combinations": {
+      "cell+plasma": 9,
+      "ingot+dust+plasma": 52,
+      "dust+plasma": 6,
+      "ingot+dust+cell+plasma": 2,
+      "dust+cell+plasma": 1,
+      "ingot+dust": 6
+    },
+    "missing_symbols": [
+      "Ne",
+      "Ge",
+      "Se",
+      "Br",
+      "Kr",
+      "Zr",
+      "Tc",
+      "Ru",
+      "Rh",
+      "I",
+      "Xe",
+      "Hf",
+      "Re",
+      "Tl",
+      "Po",
+      "At",
+      "Ra",
+      "Ac",
+      "Pa",
+      "Np",
+      "Cm",
+      "Bk",
+      "Cf",
+      "Es",
+      "Fm",
+      "Md",
+      "No",
+      "Lr",
+      "Rf",
+      "Db",
+      "Sg",
+      "Bh",
+      "Hs",
+      "Mt",
+      "Ds",
+      "Rg",
+      "Cn",
+      "Nh",
+      "Mc",
+      "Lv",
+      "Ts",
+      "Og"
+    ]
+  },
+  "elements": [
+    {
+      "Z": 1,
+      "symbol": "H",
+      "name_cn": "氢",
+      "name_en": "Hydrogen",
+      "present": true,
+      "material": "Hydrogen",
+      "color_hex": "#0000ff",
+      "argb": "0xf00000ff",
+      "ui_color_hex": "#0000ff",
+      "dye": "dyeBlue",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 14,
+      "forms": [
+        {
+          "key": "cell",
+          "label_zh": "流体单元",
+          "icon": "cell",
+          "alt_icons": [
+            "droplet"
+          ],
+          "fluid_state": "gas",
+          "item": "Hydrogen Cell"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Hydrogen Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 2,
+      "symbol": "He",
+      "name_cn": "氦",
+      "name_en": "Helium",
+      "present": true,
+      "material": "Helium",
+      "color_hex": "#ffff00",
+      "argb": "0xf0ffff00",
+      "ui_color_hex": "#ffff00",
+      "dye": "dyeYellow",
+      "icon_set": "SET_FLUID",
+      "melting_point_k": 1,
+      "forms": [
+        {
+          "key": "cell",
+          "label_zh": "流体单元",
+          "icon": "cell",
+          "alt_icons": [
+            "droplet"
+          ],
+          "fluid_state": "gas",
+          "item": "Helium Cell"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Helium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 3,
+      "symbol": "Li",
+      "name_cn": "锂",
+      "name_en": "Lithium",
+      "present": true,
+      "material": "Lithium",
+      "color_hex": "#e1dcff",
+      "argb": "0x00e1dcff",
+      "ui_color_hex": "#e1dcff",
+      "dye": "dyeLightBlue",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 454,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Lithium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Lithium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Lithium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 4,
+      "symbol": "Be",
+      "name_cn": "铍",
+      "name_en": "Beryllium",
+      "present": true,
+      "material": "Beryllium",
+      "color_hex": "#64b464",
+      "argb": "0x0064b464",
+      "ui_color_hex": "#64b464",
+      "dye": "dyeGreen",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1560,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Beryllium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Beryllium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Beryllium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 5,
+      "symbol": "B",
+      "name_cn": "硼",
+      "name_en": "Boron",
+      "present": true,
+      "material": "Boron",
+      "color_hex": "#d2fad2",
+      "argb": "0x00d2fad2",
+      "ui_color_hex": "#d2fad2",
+      "dye": "dyeWhite",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 2349,
+      "forms": [
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Boron Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Boron Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 6,
+      "symbol": "C",
+      "name_cn": "碳",
+      "name_en": "Carbon",
+      "present": true,
+      "material": "Carbon",
+      "color_hex": "#141414",
+      "argb": "0x00141414",
+      "ui_color_hex": "#6b6b6b",
+      "dye": "dyeBlack",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 3800,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Carbon Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Carbon Dust"
+        },
+        {
+          "key": "cell",
+          "label_zh": "流体单元",
+          "icon": "cell",
+          "alt_icons": [
+            "droplet"
+          ],
+          "fluid_state": "unspecified",
+          "item": "Carbon Cell"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Carbon Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 7,
+      "symbol": "N",
+      "name_cn": "氮",
+      "name_en": "Nitrogen",
+      "present": true,
+      "material": "Nitrogen",
+      "color_hex": "#0096c8",
+      "argb": "0xf00096c8",
+      "ui_color_hex": "#00a1d6",
+      "dye": "dyeCyan",
+      "icon_set": "SET_GEM_HORIZONTAL",
+      "melting_point_k": 63,
+      "forms": [
+        {
+          "key": "cell",
+          "label_zh": "流体单元",
+          "icon": "cell",
+          "alt_icons": [
+            "droplet"
+          ],
+          "fluid_state": "gas",
+          "item": "Nitrogen Cell"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Nitrogen Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 8,
+      "symbol": "O",
+      "name_cn": "氧",
+      "name_en": "Oxygen",
+      "present": true,
+      "material": "Oxygen",
+      "color_hex": "#0064c8",
+      "argb": "0xf00064c8",
+      "ui_color_hex": "#006bd6",
+      "dye": "dyeWhite",
+      "icon_set": "SET_GEM_VERTICAL",
+      "melting_point_k": 54,
+      "forms": [
+        {
+          "key": "cell",
+          "label_zh": "流体单元",
+          "icon": "cell",
+          "alt_icons": [
+            "droplet"
+          ],
+          "fluid_state": "gas",
+          "item": "Oxygen Cell"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Oxygen Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 9,
+      "symbol": "F",
+      "name_cn": "氟",
+      "name_en": "Fluorine",
+      "present": true,
+      "material": "Fluorine",
+      "color_hex": "#ffffff",
+      "argb": "0x7fffffff",
+      "ui_color_hex": "#ffffff",
+      "dye": "dyeGreen",
+      "icon_set": "SET_FLUID",
+      "melting_point_k": 53,
+      "forms": [
+        {
+          "key": "cell",
+          "label_zh": "流体单元",
+          "icon": "cell",
+          "alt_icons": [
+            "droplet"
+          ],
+          "fluid_state": "gas",
+          "item": "Fluorine Cell"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Fluorine Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 10,
+      "symbol": "Ne",
+      "name_cn": "氖",
+      "name_en": "Neon",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 11,
+      "symbol": "Na",
+      "name_cn": "钠",
+      "name_en": "Sodium",
+      "present": true,
+      "material": "Sodium",
+      "color_hex": "#000096",
+      "argb": "0x00000096",
+      "ui_color_hex": "#0000d6",
+      "dye": "dyeBlue",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 370,
+      "forms": [
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Sodium Dust"
+        },
+        {
+          "key": "cell",
+          "label_zh": "流体单元",
+          "icon": "cell",
+          "alt_icons": [
+            "droplet"
+          ],
+          "fluid_state": "unspecified",
+          "item": "Sodium Cell"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Sodium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 12,
+      "symbol": "Mg",
+      "name_cn": "镁",
+      "name_en": "Magnesium",
+      "present": true,
+      "material": "Magnesium",
+      "color_hex": "#ffc8c8",
+      "argb": "0x00ffc8c8",
+      "ui_color_hex": "#ffc8c8",
+      "dye": "dyePink",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 923,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Magnesium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Magnesium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Magnesium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 13,
+      "symbol": "Al",
+      "name_cn": "铝",
+      "name_en": "Aluminium",
+      "present": true,
+      "material": "Aluminium",
+      "color_hex": "#80c8f0",
+      "argb": "0x0080c8f0",
+      "ui_color_hex": "#80c8f0",
+      "dye": "dyeLightBlue",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 933,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Aluminium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Aluminium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Aluminium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 14,
+      "symbol": "Si",
+      "name_cn": "硅",
+      "name_en": "Silicon",
+      "present": true,
+      "material": "Silicon",
+      "color_hex": "#3c3c50",
+      "argb": "0x003c3c50",
+      "ui_color_hex": "#5c5c7a",
+      "dye": "dyeBlack",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 2273,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Silicon Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Silicon Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Silicon Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 15,
+      "symbol": "P",
+      "name_cn": "磷",
+      "name_en": "Phosphorus",
+      "present": true,
+      "material": "Phosphorus",
+      "color_hex": "#ffff00",
+      "argb": "0x00ffff00",
+      "ui_color_hex": "#ffff00",
+      "dye": "dyeYellow",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 317,
+      "forms": [
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Phosphorus Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Phosphorus Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 16,
+      "symbol": "S",
+      "name_cn": "硫",
+      "name_en": "Sulfur",
+      "present": true,
+      "material": "Sulfur",
+      "color_hex": "#c8c800",
+      "argb": "0x00c8c800",
+      "ui_color_hex": "#d6d600",
+      "dye": "dyeYellow",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 388,
+      "forms": [
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Sulfur Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Sulfur Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 17,
+      "symbol": "Cl",
+      "name_cn": "氯",
+      "name_en": "Chlorine",
+      "present": true,
+      "material": "Chlorine",
+      "color_hex": "#ffffff",
+      "argb": "0x00ffffff",
+      "ui_color_hex": "#ffffff",
+      "dye": "dyeCyan",
+      "icon_set": "SET_FLUID",
+      "melting_point_k": 171,
+      "forms": [
+        {
+          "key": "cell",
+          "label_zh": "流体单元",
+          "icon": "cell",
+          "alt_icons": [
+            "droplet"
+          ],
+          "fluid_state": "gas",
+          "item": "Chlorine Cell"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Chlorine Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": "Cl 未显式 setARGB，按 GT5U 默认 0xffffff"
+    },
+    {
+      "Z": 18,
+      "symbol": "Ar",
+      "name_cn": "氩",
+      "name_en": "Argon",
+      "present": true,
+      "material": "Argon",
+      "color_hex": "#00ff00",
+      "argb": "0xf000ff00",
+      "ui_color_hex": "#00ff00",
+      "dye": "dyeGreen",
+      "icon_set": "SET_FLUID",
+      "melting_point_k": 83,
+      "forms": [
+        {
+          "key": "cell",
+          "label_zh": "流体单元",
+          "icon": "cell",
+          "alt_icons": [
+            "droplet"
+          ],
+          "fluid_state": "gas",
+          "item": "Argon Cell"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Argon Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 19,
+      "symbol": "K",
+      "name_cn": "钾",
+      "name_en": "Potassium",
+      "present": true,
+      "material": "Potassium",
+      "color_hex": "#9aacdf",
+      "argb": "0x009aacdf",
+      "ui_color_hex": "#9aacdf",
+      "dye": "dyeWhite",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 336,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Potassium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Potassium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Potassium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 20,
+      "symbol": "Ca",
+      "name_cn": "钙",
+      "name_en": "Calcium",
+      "present": true,
+      "material": "Calcium",
+      "color_hex": "#fff5f5",
+      "argb": "0x00fff5f5",
+      "ui_color_hex": "#fff5f5",
+      "dye": "dyePink",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1115,
+      "forms": [
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Calcium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Calcium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 21,
+      "symbol": "Sc",
+      "name_cn": "钪",
+      "name_en": "Scandium",
+      "present": true,
+      "material": "Scandium",
+      "color_hex": "#cccccc",
+      "argb": "0x00cccccc",
+      "ui_color_hex": "#cccccc",
+      "dye": "dyeYellow",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1814,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Scandium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Scandium Dust"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 22,
+      "symbol": "Ti",
+      "name_cn": "钛",
+      "name_en": "Titanium",
+      "present": true,
+      "material": "Titanium",
+      "color_hex": "#dca0f0",
+      "argb": "0x00dca0f0",
+      "ui_color_hex": "#dca0f0",
+      "dye": "dyePurple",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1941,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Titanium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Titanium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Titanium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 23,
+      "symbol": "V",
+      "name_cn": "钒",
+      "name_en": "Vanadium",
+      "present": true,
+      "material": "Vanadium",
+      "color_hex": "#323232",
+      "argb": "0x00323232",
+      "ui_color_hex": "#6b6b6b",
+      "dye": "dyeBlack",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 2183,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Vanadium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Vanadium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Vanadium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 24,
+      "symbol": "Cr",
+      "name_cn": "铬",
+      "name_en": "Chromium",
+      "present": true,
+      "material": "Chrome",
+      "color_hex": "#ffe6e6",
+      "argb": "0x00ffe6e6",
+      "ui_color_hex": "#ffe6e6",
+      "dye": "dyePink",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 2180,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Chrome Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Chrome Dust"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 25,
+      "symbol": "Mn",
+      "name_cn": "锰",
+      "name_en": "Manganese",
+      "present": true,
+      "material": "Manganese",
+      "color_hex": "#fafafa",
+      "argb": "0x00fafafa",
+      "ui_color_hex": "#fafafa",
+      "dye": "dyeWhite",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 1519,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Manganese Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Manganese Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Manganese Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 26,
+      "symbol": "Fe",
+      "name_cn": "铁",
+      "name_en": "Iron",
+      "present": true,
+      "material": "Iron",
+      "color_hex": "#c8c8c8",
+      "argb": "0x00c8c8c8",
+      "ui_color_hex": "#c8c8c8",
+      "dye": "dyeLightGray",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1811,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Iron Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Iron Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Iron Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 27,
+      "symbol": "Co",
+      "name_cn": "钴",
+      "name_en": "Cobalt",
+      "present": true,
+      "material": "Cobalt",
+      "color_hex": "#5050fa",
+      "argb": "0x005050fa",
+      "ui_color_hex": "#5050fa",
+      "dye": "dyeBlue",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1768,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Cobalt Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Cobalt Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Cobalt Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 28,
+      "symbol": "Ni",
+      "name_cn": "镍",
+      "name_en": "Nickel",
+      "present": true,
+      "material": "Nickel",
+      "color_hex": "#c8c8fa",
+      "argb": "0x00c8c8fa",
+      "ui_color_hex": "#c8c8fa",
+      "dye": "dyeLightBlue",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1728,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Nickel Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Nickel Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Nickel Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 29,
+      "symbol": "Cu",
+      "name_cn": "铜",
+      "name_en": "Copper",
+      "present": true,
+      "material": "Copper",
+      "color_hex": "#ff6400",
+      "argb": "0x00ff6400",
+      "ui_color_hex": "#ff6400",
+      "dye": "dyeOrange",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 1357,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Copper Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Copper Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Copper Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 30,
+      "symbol": "Zn",
+      "name_cn": "锌",
+      "name_en": "Zinc",
+      "present": true,
+      "material": "Zinc",
+      "color_hex": "#faf0f0",
+      "argb": "0x00faf0f0",
+      "ui_color_hex": "#faf0f0",
+      "dye": "dyeWhite",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 692,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Zinc Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Zinc Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Zinc Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 31,
+      "symbol": "Ga",
+      "name_cn": "镓",
+      "name_en": "Gallium",
+      "present": true,
+      "material": "Gallium",
+      "color_hex": "#dcdcff",
+      "argb": "0x00dcdcff",
+      "ui_color_hex": "#dcdcff",
+      "dye": "dyeLightGray",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 302,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Gallium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Gallium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Gallium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 32,
+      "symbol": "Ge",
+      "name_cn": "锗",
+      "name_en": "Germanium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 33,
+      "symbol": "As",
+      "name_cn": "砷",
+      "name_en": "Arsenic",
+      "present": true,
+      "material": "Arsenic",
+      "color_hex": "#ffffff",
+      "argb": "0x00ffffff",
+      "ui_color_hex": "#ffffff",
+      "dye": "dyeOrange",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 1090,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Arsenic Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Arsenic Dust"
+        },
+        {
+          "key": "cell",
+          "label_zh": "流体单元",
+          "icon": "cell",
+          "alt_icons": [
+            "droplet"
+          ],
+          "fluid_state": "unspecified",
+          "item": "Arsenic Cell"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Arsenic Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 34,
+      "symbol": "Se",
+      "name_cn": "硒",
+      "name_en": "Selenium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 35,
+      "symbol": "Br",
+      "name_cn": "溴",
+      "name_en": "Bromine",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 36,
+      "symbol": "Kr",
+      "name_cn": "氪",
+      "name_en": "Krypton",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 37,
+      "symbol": "Rb",
+      "name_cn": "铷",
+      "name_en": "Rubidium",
+      "present": true,
+      "material": "Rubidium",
+      "color_hex": "#f01e1e",
+      "argb": "0x00f01e1e",
+      "ui_color_hex": "#f01e1e",
+      "dye": "dyeRed",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 312,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Rubidium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Rubidium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Rubidium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 38,
+      "symbol": "Sr",
+      "name_cn": "锶",
+      "name_en": "Strontium",
+      "present": true,
+      "material": "Strontium",
+      "color_hex": "#c8c8c8",
+      "argb": "0x00c8c8c8",
+      "ui_color_hex": "#c8c8c8",
+      "dye": "dyeLightGray",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1050,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Strontium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Strontium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Strontium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 39,
+      "symbol": "Y",
+      "name_cn": "钇",
+      "name_en": "Yttrium",
+      "present": true,
+      "material": "Yttrium",
+      "color_hex": "#dcfadc",
+      "argb": "0x00dcfadc",
+      "ui_color_hex": "#dcfadc",
+      "dye": null,
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1799,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Yttrium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Yttrium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Yttrium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 40,
+      "symbol": "Zr",
+      "name_cn": "锆",
+      "name_en": "Zirconium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 41,
+      "symbol": "Nb",
+      "name_cn": "铌",
+      "name_en": "Niobium",
+      "present": true,
+      "material": "Niobium",
+      "color_hex": "#beb4c8",
+      "argb": "0x00beb4c8",
+      "ui_color_hex": "#beb4c8",
+      "dye": null,
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 2750,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Niobium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Niobium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Niobium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 42,
+      "symbol": "Mo",
+      "name_cn": "钼",
+      "name_en": "Molybdenum",
+      "present": true,
+      "material": "Molybdenum",
+      "color_hex": "#b4b4dc",
+      "argb": "0x00b4b4dc",
+      "ui_color_hex": "#b4b4dc",
+      "dye": "dyeBlue",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 2896,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Molybdenum Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Molybdenum Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Molybdenum Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 43,
+      "symbol": "Tc",
+      "name_cn": "锝",
+      "name_en": "Technetium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 44,
+      "symbol": "Ru",
+      "name_cn": "钌",
+      "name_en": "Ruthenium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 45,
+      "symbol": "Rh",
+      "name_cn": "铑",
+      "name_en": "Rhodium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 46,
+      "symbol": "Pd",
+      "name_cn": "钯",
+      "name_en": "Palladium",
+      "present": true,
+      "material": "Palladium",
+      "color_hex": "#b1b1b1",
+      "argb": "0x00b1b1b1",
+      "ui_color_hex": "#b1b1b1",
+      "dye": "dyeGray",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 1828,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Palladium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Palladium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Palladium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 47,
+      "symbol": "Ag",
+      "name_cn": "银",
+      "name_en": "Silver",
+      "present": true,
+      "material": "Silver",
+      "color_hex": "#dcdcff",
+      "argb": "0x00dcdcff",
+      "ui_color_hex": "#dcdcff",
+      "dye": "dyeLightGray",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 1234,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Silver Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Silver Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Silver Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 48,
+      "symbol": "Cd",
+      "name_cn": "镉",
+      "name_en": "Cadmium",
+      "present": true,
+      "material": "Cadmium",
+      "color_hex": "#32323c",
+      "argb": "0x0032323c",
+      "ui_color_hex": "#616175",
+      "dye": "dyeGray",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 594,
+      "forms": [
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Cadmium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Cadmium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 49,
+      "symbol": "In",
+      "name_cn": "铟",
+      "name_en": "Indium",
+      "present": true,
+      "material": "Indium",
+      "color_hex": "#400080",
+      "argb": "0x00400080",
+      "ui_color_hex": "#6b00d6",
+      "dye": "dyeGray",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 429,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Indium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Indium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Indium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 50,
+      "symbol": "Sn",
+      "name_cn": "锡",
+      "name_en": "Tin",
+      "present": true,
+      "material": "Tin",
+      "color_hex": "#dcdcdc",
+      "argb": "0x00dcdcdc",
+      "ui_color_hex": "#dcdcdc",
+      "dye": "dyeWhite",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 505,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Tin Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Tin Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Tin Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 51,
+      "symbol": "Sb",
+      "name_cn": "锑",
+      "name_en": "Antimony",
+      "present": true,
+      "material": "Antimony",
+      "color_hex": "#dcdcf0",
+      "argb": "0x00dcdcf0",
+      "ui_color_hex": "#dcdcf0",
+      "dye": "dyeLightGray",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 903,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Antimony Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Antimony Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Antimony Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 52,
+      "symbol": "Te",
+      "name_cn": "碲",
+      "name_en": "Tellurium",
+      "present": true,
+      "material": "Tellurium",
+      "color_hex": "#ceff56",
+      "argb": "0x00ceff56",
+      "ui_color_hex": "#ceff56",
+      "dye": "dyeGray",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 722,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Tellurium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Tellurium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Tellurium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 53,
+      "symbol": "I",
+      "name_cn": "碘",
+      "name_en": "Iodine",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 54,
+      "symbol": "Xe",
+      "name_cn": "氙",
+      "name_en": "Xenon",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 55,
+      "symbol": "Cs",
+      "name_cn": "铯",
+      "name_en": "Caesium",
+      "present": true,
+      "material": "Caesium",
+      "color_hex": "#b0c4de",
+      "argb": "0x00b0c4de",
+      "ui_color_hex": "#b0c4de",
+      "dye": null,
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 301,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Caesium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Caesium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Caesium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 56,
+      "symbol": "Ba",
+      "name_cn": "钡",
+      "name_en": "Barium",
+      "present": true,
+      "material": "Barium",
+      "color_hex": "#ffffff",
+      "argb": "0x00ffffff",
+      "ui_color_hex": "#ffffff",
+      "dye": null,
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1000,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Barium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Barium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Barium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 57,
+      "symbol": "La",
+      "name_cn": "镧",
+      "name_en": "Lanthanum",
+      "present": true,
+      "material": "Lanthanum",
+      "color_hex": "#8a8a8a",
+      "argb": "0x008a8a8a",
+      "ui_color_hex": "#8a8a8a",
+      "dye": null,
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1193,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Lanthanum Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Lanthanum Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Lanthanum Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 58,
+      "symbol": "Ce",
+      "name_cn": "铈",
+      "name_en": "Cerium",
+      "present": true,
+      "material": "Cerium",
+      "color_hex": "#7bd490",
+      "argb": "0x007bd490",
+      "ui_color_hex": "#7bd490",
+      "dye": null,
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1068,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Cerium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Cerium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Cerium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 59,
+      "symbol": "Pr",
+      "name_cn": "镨",
+      "name_en": "Praseodymium",
+      "present": true,
+      "material": "Praseodymium",
+      "color_hex": "#75d681",
+      "argb": "0x0075d681",
+      "ui_color_hex": "#75d681",
+      "dye": null,
+      "icon_set": "SET_DULL",
+      "melting_point_k": 1208,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Praseodymium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Praseodymium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Praseodymium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 60,
+      "symbol": "Nd",
+      "name_cn": "钕",
+      "name_en": "Neodymium",
+      "present": true,
+      "material": "Neodymium",
+      "color_hex": "#646464",
+      "argb": "0x00646464",
+      "ui_color_hex": "#6b6b6b",
+      "dye": null,
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1297,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Neodymium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Neodymium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Neodymium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 61,
+      "symbol": "Pm",
+      "name_cn": "钷",
+      "name_en": "Promethium",
+      "present": true,
+      "material": "Promethium",
+      "color_hex": "#24b535",
+      "argb": "0x0024b535",
+      "ui_color_hex": "#24b535",
+      "dye": null,
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 1315,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Promethium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Promethium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Promethium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 62,
+      "symbol": "Sm",
+      "name_cn": "钐",
+      "name_en": "Samarium",
+      "present": true,
+      "material": "Samarium",
+      "color_hex": "#ffffcc",
+      "argb": "0x00ffffcc",
+      "ui_color_hex": "#ffffcc",
+      "dye": "dyeWhite",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1345,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Samarium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Samarium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Samarium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 63,
+      "symbol": "Eu",
+      "name_cn": "铕",
+      "name_en": "Europium",
+      "present": true,
+      "material": "Europium",
+      "color_hex": "#f6b5ff",
+      "argb": "0x00f6b5ff",
+      "ui_color_hex": "#f6b5ff",
+      "dye": null,
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 1099,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Europium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Europium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Europium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 64,
+      "symbol": "Gd",
+      "name_cn": "钆",
+      "name_en": "Gadolinium",
+      "present": true,
+      "material": "Gadolinium",
+      "color_hex": "#3bba1c",
+      "argb": "0x003bba1c",
+      "ui_color_hex": "#3bba1c",
+      "dye": null,
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1585,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Gadolinium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Gadolinium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Gadolinium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 65,
+      "symbol": "Tb",
+      "name_cn": "铽",
+      "name_en": "Terbium",
+      "present": true,
+      "material": "Terbium",
+      "color_hex": "#ffffff",
+      "argb": "0x00ffffff",
+      "ui_color_hex": "#ffffff",
+      "dye": null,
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1629,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Terbium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Terbium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Terbium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 66,
+      "symbol": "Dy",
+      "name_cn": "镝",
+      "name_en": "Dysprosium",
+      "present": true,
+      "material": "Dysprosium",
+      "color_hex": "#69d150",
+      "argb": "0x0069d150",
+      "ui_color_hex": "#69d150",
+      "dye": null,
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1680,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Dysprosium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Dysprosium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Dysprosium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 67,
+      "symbol": "Ho",
+      "name_cn": "钬",
+      "name_en": "Holmium",
+      "present": true,
+      "material": "Holmium",
+      "color_hex": "#1608a6",
+      "argb": "0x001608a6",
+      "ui_color_hex": "#1b0acc",
+      "dye": null,
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 1734,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Holmium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Holmium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Holmium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 68,
+      "symbol": "Er",
+      "name_cn": "铒",
+      "name_en": "Erbium",
+      "present": true,
+      "material": "Erbium",
+      "color_hex": "#b09851",
+      "argb": "0x00b09851",
+      "ui_color_hex": "#b09851",
+      "dye": null,
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 1802,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Erbium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Erbium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Erbium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 69,
+      "symbol": "Tm",
+      "name_cn": "铥",
+      "name_en": "Thulium",
+      "present": true,
+      "material": "Thulium",
+      "color_hex": "#596bc2",
+      "argb": "0x00596bc2",
+      "ui_color_hex": "#596bc2",
+      "dye": null,
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 1818,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Thulium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Thulium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Thulium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 70,
+      "symbol": "Yb",
+      "name_cn": "镱",
+      "name_en": "Ytterbium",
+      "present": true,
+      "material": "Ytterbium",
+      "color_hex": "#2cc750",
+      "argb": "0x002cc750",
+      "ui_color_hex": "#2cc750",
+      "dye": null,
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 1097,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Ytterbium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Ytterbium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Ytterbium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 71,
+      "symbol": "Lu",
+      "name_cn": "镥",
+      "name_en": "Lutetium",
+      "present": true,
+      "material": "Lutetium",
+      "color_hex": "#bc3ec7",
+      "argb": "0x00bc3ec7",
+      "ui_color_hex": "#bc3ec7",
+      "dye": null,
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 1925,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Lutetium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Lutetium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Lutetium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 72,
+      "symbol": "Hf",
+      "name_cn": "铪",
+      "name_en": "Hafnium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 73,
+      "symbol": "Ta",
+      "name_cn": "钽",
+      "name_en": "Tantalum",
+      "present": true,
+      "material": "Tantalum",
+      "color_hex": "#69b7ff",
+      "argb": "0x0069b7ff",
+      "ui_color_hex": "#69b7ff",
+      "dye": null,
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 3290,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Tantalum Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Tantalum Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Tantalum Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 74,
+      "symbol": "W",
+      "name_cn": "钨",
+      "name_en": "Tungsten",
+      "present": true,
+      "material": "Tungsten",
+      "color_hex": "#323232",
+      "argb": "0x00323232",
+      "ui_color_hex": "#6b6b6b",
+      "dye": "dyeBlack",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 3695,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Tungsten Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Tungsten Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Tungsten Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 75,
+      "symbol": "Re",
+      "name_cn": "铼",
+      "name_en": "Rhenium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 76,
+      "symbol": "Os",
+      "name_cn": "锇",
+      "name_en": "Osmium",
+      "present": true,
+      "material": "Osmium",
+      "color_hex": "#3232ff",
+      "argb": "0x003232ff",
+      "ui_color_hex": "#3232ff",
+      "dye": "dyeBlue",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 3306,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Osmium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Osmium Dust"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 77,
+      "symbol": "Ir",
+      "name_cn": "铱",
+      "name_en": "Iridium",
+      "present": true,
+      "material": "Iridium",
+      "color_hex": "#f0f0f5",
+      "argb": "0x00f0f0f5",
+      "ui_color_hex": "#f0f0f5",
+      "dye": "dyeWhite",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 2719,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Iridium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Iridium Dust"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 78,
+      "symbol": "Pt",
+      "name_cn": "铂",
+      "name_en": "Platinum",
+      "present": true,
+      "material": "Platinum",
+      "color_hex": "#ffffc8",
+      "argb": "0x00ffffc8",
+      "ui_color_hex": "#ffffc8",
+      "dye": "dyeOrange",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 2041,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Platinum Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Platinum Dust"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 79,
+      "symbol": "Au",
+      "name_cn": "金",
+      "name_en": "Gold",
+      "present": true,
+      "material": "Gold",
+      "color_hex": "#ffff1e",
+      "argb": "0x00ffff1e",
+      "ui_color_hex": "#ffff1e",
+      "dye": "dyeYellow",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 1337,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Gold Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Gold Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Gold Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 80,
+      "symbol": "Hg",
+      "name_cn": "汞",
+      "name_en": "Mercury",
+      "present": true,
+      "material": "Mercury",
+      "color_hex": "#ffdcdc",
+      "argb": "0x00ffdcdc",
+      "ui_color_hex": "#ffdcdc",
+      "dye": "dyeLightGray",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 234,
+      "forms": [
+        {
+          "key": "cell",
+          "label_zh": "流体单元",
+          "icon": "cell",
+          "alt_icons": [
+            "droplet"
+          ],
+          "fluid_state": "liquid",
+          "item": "Mercury Cell"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Mercury Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 81,
+      "symbol": "Tl",
+      "name_cn": "铊",
+      "name_en": "Thallium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 82,
+      "symbol": "Pb",
+      "name_cn": "铅",
+      "name_en": "Lead",
+      "present": true,
+      "material": "Lead",
+      "color_hex": "#8c648c",
+      "argb": "0x008c648c",
+      "ui_color_hex": "#8c648c",
+      "dye": "dyePurple",
+      "icon_set": "SET_DULL",
+      "melting_point_k": 600,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Lead Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Lead Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Lead Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 83,
+      "symbol": "Bi",
+      "name_cn": "铋",
+      "name_en": "Bismuth",
+      "present": true,
+      "material": "Bismuth",
+      "color_hex": "#64a0a0",
+      "argb": "0x0064a0a0",
+      "ui_color_hex": "#64a0a0",
+      "dye": "dyeCyan",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 544,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Bismuth Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Bismuth Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Bismuth Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 84,
+      "symbol": "Po",
+      "name_cn": "钋",
+      "name_en": "Polonium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 85,
+      "symbol": "At",
+      "name_cn": "砹",
+      "name_en": "Astatine",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 86,
+      "symbol": "Rn",
+      "name_cn": "氡",
+      "name_en": "Radon",
+      "present": true,
+      "material": "Radon",
+      "color_hex": "#ff00ff",
+      "argb": "0xf0ff00ff",
+      "ui_color_hex": "#ff00ff",
+      "dye": "dyePurple",
+      "icon_set": "SET_FLUID",
+      "melting_point_k": 202,
+      "forms": [
+        {
+          "key": "cell",
+          "label_zh": "流体单元",
+          "icon": "cell",
+          "alt_icons": [
+            "droplet"
+          ],
+          "fluid_state": "gas",
+          "item": "Radon Cell"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Radon Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 87,
+      "symbol": "Fr",
+      "name_cn": "钫",
+      "name_en": "Francium",
+      "present": true,
+      "material": "Francium",
+      "color_hex": "#ff3900",
+      "argb": "0x00ff3900",
+      "ui_color_hex": "#ff3900",
+      "dye": "dyeRed",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": null,
+      "forms": [
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Francium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Francium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [],
+      "notes": ""
+    },
+    {
+      "Z": 88,
+      "symbol": "Ra",
+      "name_cn": "镭",
+      "name_en": "Radium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 89,
+      "symbol": "Ac",
+      "name_cn": "锕",
+      "name_en": "Actinium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 90,
+      "symbol": "Th",
+      "name_cn": "钍",
+      "name_en": "Thorium",
+      "present": true,
+      "material": "Thorium",
+      "color_hex": "#001e00",
+      "argb": "0x00001e00",
+      "ui_color_hex": "#00d600",
+      "dye": "dyeBlack",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": 2115,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Thorium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Thorium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Thorium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 91,
+      "symbol": "Pa",
+      "name_cn": "镤",
+      "name_en": "Protactinium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 92,
+      "symbol": "U",
+      "name_cn": "铀",
+      "name_en": "Uranium",
+      "present": true,
+      "material": "Uranium",
+      "color_hex": "#32f032",
+      "argb": "0x0032f032",
+      "ui_color_hex": "#32f032",
+      "dye": "dyeGreen",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1405,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Uranium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Uranium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Uranium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 93,
+      "symbol": "Np",
+      "name_cn": "镎",
+      "name_en": "Neptunium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 94,
+      "symbol": "Pu",
+      "name_cn": "钚",
+      "name_en": "Plutonium",
+      "present": true,
+      "material": "Plutonium",
+      "color_hex": "#f03232",
+      "argb": "0x00f03232",
+      "ui_color_hex": "#f03232",
+      "dye": "dyeLime",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 912,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Plutonium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Plutonium Dust"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 95,
+      "symbol": "Am",
+      "name_cn": "镅",
+      "name_en": "Americium",
+      "present": true,
+      "material": "Americium",
+      "color_hex": "#c8c8c8",
+      "argb": "0x00c8c8c8",
+      "ui_color_hex": "#c8c8c8",
+      "dye": "dyeLightGray",
+      "icon_set": "SET_METALLIC",
+      "melting_point_k": 1449,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Americium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Americium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Americium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 96,
+      "symbol": "Cm",
+      "name_cn": "锔",
+      "name_en": "Curium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 97,
+      "symbol": "Bk",
+      "name_cn": "锫",
+      "name_en": "Berkelium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 98,
+      "symbol": "Cf",
+      "name_cn": "锎",
+      "name_en": "Californium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 99,
+      "symbol": "Es",
+      "name_cn": "锿",
+      "name_en": "Einsteinium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 100,
+      "symbol": "Fm",
+      "name_cn": "镄",
+      "name_en": "Fermium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 101,
+      "symbol": "Md",
+      "name_cn": "钔",
+      "name_en": "Mendelevium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 102,
+      "symbol": "No",
+      "name_cn": "锘",
+      "name_en": "Nobelium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 103,
+      "symbol": "Lr",
+      "name_cn": "铹",
+      "name_en": "Lawrencium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 104,
+      "symbol": "Rf",
+      "name_cn": "𬬻",
+      "name_en": "Rutherfordium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 105,
+      "symbol": "Db",
+      "name_cn": "𬭊",
+      "name_en": "Dubnium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 106,
+      "symbol": "Sg",
+      "name_cn": "𬭳",
+      "name_en": "Seaborgium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 107,
+      "symbol": "Bh",
+      "name_cn": "𬭛",
+      "name_en": "Bohrium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 108,
+      "symbol": "Hs",
+      "name_cn": "𬭶",
+      "name_en": "Hassium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 109,
+      "symbol": "Mt",
+      "name_cn": "鿏",
+      "name_en": "Meitnerium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 110,
+      "symbol": "Ds",
+      "name_cn": "𫟼",
+      "name_en": "Darmstadtium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 111,
+      "symbol": "Rg",
+      "name_cn": "𬬭",
+      "name_en": "Roentgenium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 112,
+      "symbol": "Cn",
+      "name_cn": "鿔",
+      "name_en": "Copernicium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 113,
+      "symbol": "Nh",
+      "name_cn": "鿭",
+      "name_en": "Nihonium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 114,
+      "symbol": "Fl",
+      "name_cn": "𫓧",
+      "name_en": "Flerovium",
+      "present": true,
+      "material": "Flerovium",
+      "color_hex": "#f1edfa",
+      "argb": "0x00f1edfa",
+      "ui_color_hex": "#f1edfa",
+      "dye": "dyeWhite",
+      "icon_set": "SET_SHINY",
+      "melting_point_k": null,
+      "forms": [
+        {
+          "key": "ingot",
+          "label_zh": "锭",
+          "icon": "ingot",
+          "item": "Flerovium Ingot"
+        },
+        {
+          "key": "dust",
+          "label_zh": "粉末",
+          "icon": "dust",
+          "item": "Flerovium Dust"
+        },
+        {
+          "key": "plasma",
+          "label_zh": "等离子体",
+          "icon": "plasma_cell",
+          "alt_icons": [
+            "plasma_droplet"
+          ],
+          "item": "Flerovium Plasma Cell"
+        }
+      ],
+      "extra_prefixes": [
+        "ore",
+        "toolHead",
+        "gear"
+      ],
+      "notes": ""
+    },
+    {
+      "Z": 115,
+      "symbol": "Mc",
+      "name_cn": "镆",
+      "name_en": "Moscovium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 116,
+      "symbol": "Lv",
+      "name_cn": "𫟷",
+      "name_en": "Livermorium",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 117,
+      "symbol": "Ts",
+      "name_cn": "鿬",
+      "name_en": "Tennessine",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    },
+    {
+      "Z": 118,
+      "symbol": "Og",
+      "name_cn": "鿫",
+      "name_en": "Oganesson",
+      "present": false,
+      "material": null,
+      "color_hex": null,
+      "argb": null,
+      "ui_color_hex": null,
+      "dye": null,
+      "icon_set": null,
+      "melting_point_k": null,
+      "forms": [],
+      "extra_prefixes": [],
+      "notes": "GTNH 2.9.0 (GT5U 5.09.54.265) 未注册该元素材料；GT 合并模式由 GTM 补齐"
+    }
+  ]
+}

@@ -854,7 +854,8 @@ p_z   axis z   lobes 2
 
 - **main 分支的 `devlog/`**：计划与规则文档 ——
   [milestone.md](devlog/milestone.md)（阶段 / 版本 / 进度）、[generalplan.md](devlog/generalplan.md)（架构约定、接口契约、schema）、
-  [dailyplan.md](devlog/dailyplan.md)（D28–D49 每日计划）、[backlog.md](devlog/backlog.md)（顺延项）。
+  [dailyplan.md](devlog/dailyplan.md)（D28–D67 每日计划）、[backlog.md](devlog/backlog.md)（阶段 H Web 与顺延项）、
+  [atomotheca-ui-plans/](devlog/atomotheca-ui-plans/README.md)（2026-12-25 UI 计划包：Vim 式 Shell、GT 周期表、视觉稿与数据参考）。
 - **[devlog 分支](https://github.com/smallinkfish1/Atomotheca/tree/devlog)**：每天的实现原理、界面截图与发布说明，
   目录约定为 `principles/dayNN-主题.md`、`screenshots/dayNN-描述.png`、`releasenotes/dayNN-主题.md`；
   阶段总览见 `principles/day22-27-阶段A总览.md`、`principles/day28-33-化学引擎.md`、`principles/day34-38-周期表补全.md` 与 `principles/day39-42-能级图与轨道接入.md`，索引见该分支 `README.md`。
@@ -869,7 +870,7 @@ p_z   axis z   lobes 2
 - 发布由 CI 完成：push `v*` tag 会在 **Linux x86_64 + Windows MSVC** 两平台编译并自动创建 Release
   （Linux `.tar.gz`、Windows `.zip`），见 [Releases](../../releases) 与
   [.github/workflows/build.yml](.github/workflows/build.yml)。本地 MinGW 交叉编译仍可用，但不在 CI 发布包里。
-- 版本号规则：第一位 `0.x` 不动，**第二位 = 开发计划的阶段**（A `0.3` / B `0.4` / C `0.5` / D `0.6` / E `0.7`），
+- 版本号规则：第一位 `0.x` 不动，**第二位 = 开发计划的阶段**（A `0.3` / B `0.4` / C `0.5` / D `0.6` / E `0.7` / F `0.8` / G `0.9`；阶段 P 的 GT 周期表专项留在 `0.7.1`），
   第三位 = 该阶段第几次发布（只增不减、不复用）；`1.0.0` 留给最终收口。
   阶段规划见 [devlog/milestone.md](devlog/milestone.md)，完整规则见 [devlog/generalplan.md](devlog/generalplan.md)。
 - Release 正文自动取自 **devlog 分支** `releasenotes/dayNN-主题.md` 中 `version` 与 tag 相同的文件，

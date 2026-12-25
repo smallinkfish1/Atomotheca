@@ -39,17 +39,17 @@ Web、晶体迭代、分子编辑器顺延到 D50+ 重新排期。
 
 ---
 
-## 2. 当前基线（第 38 天阶段 C 已完成，2026-12-20 实测）
+## 2. 当前基线（第 39 天阶段 D 进行中，2026-12-25 实测）
 
 | 项 | 现状 |
 |---|---|
-| Git | `main` 最新为 D38 收口提交；tag 已发 **`v0.3.2`** 与 **`v0.4.0`**（`9e6a25f`）；`CMakeLists.txt` `project(VERSION 0.5.0)`；**`v0.5.0` 待用户打 tag** |
+| Git | `main` 最新为 D39 提交；tag 已发 **`v0.3.2`** / **`v0.4.0`**（`9e6a25f`）/ **`v0.5.0`**（`932c4bb`）；`CMakeLists.txt` `project(VERSION 0.5.0)` |
 | 元素数据 | `assets/data/elements.json`：**schema v2，118 个元素 + 20 条例外补丁**（`exceptions`）；过渡文件 `elements.v2.json` 已删除 |
 | 化学引擎 | `src/chemistry/`：`orbital_state.h`（19 行）、`element_database.{h,cpp}`（120 / 713 行）、`aufbau_order.{h,cpp}`（43 / 148 行）、`electron_config.{h,cpp}`（124 / 384 行）、`transition.{h,cpp}`（84 / 356 行）；不依赖 glad / GLFW / ImGui / glm |
 | 旧元素模块 | 已删除（原 `src/orbital/element.h` 275 行 / `.cpp` 1107 行）；`src/orbital/` 只剩 `cloud.*`（电子云）与 `shape.*`（轨道形状）两个纯数学模块 |
 | 调用点 | 全部改走 `chemistry::`：`app/{scene,app_state,excitation,cli,atom_state}`、`scene/{ionic_scene,atom_scene,ion_species}`、`ui/{periodic_table,energy_diagram,atom_view_2d,control_panel}`、`render/renderer.cpp`、`main.cpp`；`grep -rn "orbital/element" src tests` 为空 |
 | 周期表面板 | `src/ui/periodic_table.{h,cpp}`（45 / 548 行）+ `ui/periodic_table_layout.h`（148 行）：118 格（主表 18×7 + 镧系 / 锕系两行，占位格 57-71 / 89-103），分类着色、格子宽自适应；详情区显示完整静态属性（空值 `-`）+ 氧化态按钮（`common_oxidation_states`，选中态由 `atom.charge` 反查）+ 排布式 / 壳层 / 离子半径；中性结果取 `engine.getCachedByZ(z)` 缓存指针，离子才 `computeByZ(z, charge)` 现算；invalid 电荷红字提示 |
-| 能级图 | `src/ui/energy_diagram.{h,cpp}`（75 / 637 行）：`LevelRow` 已带 `electrons` 字段并改吃引擎的 rank 序结果（含 0 电子亚层；invalid 电荷清空行）；中性取 `getCachedByZ` 缓存指针、离子 `computeByZ` 现算；仍保留 `paired` / `single` 与 D26 点击激发（D39 重写） |
+| 能级图 | `src/ui/energy_diagram.{h,cpp}`（72 / 676 行）：`LevelRow` 持 `chemistry::SubshellResult`（`key` / `electrons` / `orbitals`），方框数 = `orbitals.size()`、箭头逐轨道读 `OrbitalState.spinUp / spinDown`（D39 删除 `splitElectrons` 与 `paired` / `single`；占位 / 虚拟目标行填 0 电子空轨道；吸收阶段只改显示拷贝）；中性取 `getCachedByZ` 缓存指针、离子 `computeByZ` 现算；invalid 电荷清空行；D26 点击激发保留（D40 补滚动 / f 区布局） |
 | 轨道 / 云面板 | `src/ui/orbital_panel.*`（形状选择器，含 `OrbitalState`）、`src/ui/cloud_panel.*` |
 | 测试 | `tests/`（`check.h`、`test_element.cpp`、`test_crystal.cpp`、`test_chemistry.cpp`），CTest 3 组：`element_data` 6457、`crystal_data` 48、`chemistry_data` 28170 断言；`mv_data` 链 `chemistry/{element_database,aufbau_order,electron_config,transition}.cpp` + `data/{crystal,crystal_loader}.cpp` |
 | 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1221 行、`cli.cpp` 1103 行、`app/window.cpp` 158 行 |
@@ -421,7 +421,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 | 旧模块 | `grep -rn "orbital/element" src tests` 为空（D33 后） | 通过 |
 | JSON 访问 | `grep -rnE "include.*nlohmann" src/` 只剩 `chemistry/element_database.cpp`、`chemistry/transition.cpp`、`data/crystal_loader.cpp` | 通过（`transition.cpp` 按 D9 迁入） |
 | UI 解析 | `grep -rn "json::" src/ui src/scene` 为空 | 通过 |
-| 第二份洪特实现 | 能级图 / 轨道面板里没有电子计数 / 配对循环（`splitElectrons` 删除） | D33 仍保留 `paired` / `single` 画图，D39 重写时删 |
+| 第二份洪特实现 | 能级图 / 轨道面板里没有电子计数 / 配对循环（`splitElectrons` 删除） | 通过（D39：`splitElectrons` / `paired` / `single` 已删，箭头读 `OrbitalState`） |
 | 字符串拼接 | 排布式只在 `chemistry/electron_config.cpp` 生成 | 通过（`formatFillOrder` 复用） |
 | 旧字段 | `elements.json` 无 `subshells` / `electronConfiguration` / `ions` / `category` | 通过 |
 | 控制台 ASCII | 源码字符串字面量非 ASCII 扫描为 0（D26 规则） | 通过 |
@@ -464,7 +464,7 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 |---|---|---|
 | `renderer.cpp` 1221 行 | 三个 pass 共用一个 `Resources` | 独立重构，不在 D28–D49 强制 |
 | `elements.json` 只到 Kr（Z=36） | **已解决（D33）**：118 元素 schema v2 + 20 例外 | 周期表 118 格布局已上线（D34），f 区两行见 `periodic_table_layout.h` |
-| 能级图自带洪特分配 | `splitElectrons()` 与 `LevelRow::paired/single`；D33 已换数据源并加 `LevelRow::electrons` | **阶段 D**（D39）删除配对字段，改读引擎 |
+| 能级图自带洪特分配 | **已解决（D39）**：`LevelRow` 持引擎 `SubshellResult`，方框箭头读 `OrbitalState`；UI 只留布局与跃迁瞬时显示 | 完成 |
 | 元素数据是存储的 `subshells` | **已解决（D30–D32）**：规则计算 + 例外补丁 | 完成 |
 | 离子排布走 D33 过渡适配 | **已解决（D36）**：电荷修正并入 `compute(..., charge)`，适配函数已删除；`\|charge\| > 8` 返回 invalid | 完成 |
 | 配置无缓存 | **已解决（D37）**：`ElectronConfigEngine` 119 格固定数组缓存中性结果，`getCachedByZ` 指针稳定；离子仍现算不缓存 | 完成 |

@@ -1,8 +1,10 @@
 // src/ui/energy_diagram.cpp
 // 第 17 天：2D 能级图实现。
 // 第 26 天：可点击激发 —— 虚拟目标行、虚线/实线箭头、光子波长与颜色。
+// 第 39 天：删掉本文件自己的洪特分配（splitElectrons 与 paired / single），
+//           每个方框的 ↑ / ↓ 直接读引擎 SubshellResult::orbitals 的 OrbitalState。
 //
-// 三件事：把亚层按能量排成一列、在每个亚层里画轨道方框、按洪特规则往方框里放箭头。
+// 三件事：把亚层按能量排成一列、在每个亚层里画轨道方框、按引擎给的轨道自旋画箭头。
 // 电子排布一律来自 chemistry/ —— 这里不重新算一遍化学，只负责「怎么画」。
 
 #include "ui/energy_diagram.h"
@@ -34,18 +36,39 @@ constexpr int   kMaxBoxes = 2 * kWidestL + 1;
 const ImU32 kSpinUp   = IM_COL32(64, 132, 220, 255);  // ↑ 自旋 +1/2
 const ImU32 kSpinDown = IM_COL32(224, 112, 64, 255);  // ↓ 自旋 -1/2
 
-// 轨道数：s 1 个、p 3 个、d 5 个、f 7 个
-int orbitalCount(int l) { return 2 * l + 1; }
-
-// 洪特规则：电子先每个轨道占一个，剩下的才成对。
-// 所以只要知道「有几对」，单占数自然就出来了 —— 不用逐个轨道模拟。
-//   3d6 → 3 对，0 个单占
-//   2p4 → 1 对，2 个单占
-//   2p3 → 0 对，3 个单占
-void splitElectrons(int electrons, int orbitals, int* paired, int* single)
+// 第 39 天：占位 / 虚拟目标行没有引擎结果，给它们造 2l+1 个空轨道
+// （ml 从 -l 到 +l，与引擎 fillOrbitals 的顺序一致）。
+// 这样画框（boxCount = orbitals.size()）与鼠标命中都只认同一套结构，不用另记轨道数。
+chemistry::SubshellResult emptySubshell(const chemistry::Subshell& key)
 {
-    *paired = std::max(0, electrons - orbitals);
-    *single = electrons - 2 * (*paired);
+    chemistry::SubshellResult r;
+    r.key       = key;
+    r.electrons = 0;
+    const int m = 2 * key.l + 1;
+    r.orbitals.resize(static_cast<std::size_t>(m));
+    for (int k = 0; k < m; ++k)
+        r.orbitals[static_cast<std::size_t>(k)].ml = k - key.l;
+    return r;
+}
+
+// 第 39 天：吸收阶段的瞬时画面。只改「显示用拷贝」里的自旋标记，不重算排布：
+//   失电子（HOMO 行）：去掉最后一个成对轨道的自旋向下箭头；没有成对轨道就去掉最后一个向上箭头；
+//   得电子（空目标行）：目标行一定是 0 电子空层，直接把激发的那个电子画在第一个轨道上（spinUp）。
+void removeDisplayedElectron(std::vector<chemistry::OrbitalState>& orbitals)
+{
+    for (auto it = orbitals.rbegin(); it != orbitals.rend(); ++it)
+    {
+        if (it->spinDown) { it->spinDown = false; return; }
+    }
+    for (auto it = orbitals.rbegin(); it != orbitals.rend(); ++it)
+    {
+        if (it->spinUp) { it->spinUp = false; return; }
+    }
+}
+
+void addDisplayedElectron(std::vector<chemistry::OrbitalState>& orbitals)
+{
+    if (!orbitals.empty()) orbitals.front().spinUp = true;
 }
 
 // 画一个自旋箭头：一根竖线 + 顶端三角。
@@ -161,12 +184,8 @@ void EnergyDiagramState::refresh(const chemistry::ElectronConfigEngine& engine,
     for (const chemistry::SubshellResult& item : ion.subshells)
     {
         LevelRow r;
-        r.sub       = item.key;
-        r.electrons = item.electrons;
-        r.orbitals  = orbitalCount(item.key.l);
-        r.capacity  = 2 * r.orbitals;
-        splitElectrons(item.electrons, r.orbitals, &r.paired, &r.single);
-        rows.push_back(r);
+        r.subshell = item;   // key + electrons + orbitals（每轨道 OrbitalState）整份来自引擎
+        rows.push_back(std::move(r));
     }
 
     // ---- 补一个「下一个填这里」的空层 ----
@@ -178,7 +197,7 @@ void EnergyDiagramState::refresh(const chemistry::ElectronConfigEngine& engine,
     bool allFull = true;
     for (const LevelRow& r : rows)
     {
-        if (r.electrons < r.capacity) { allFull = false; break; }
+        if (r.subshell.electrons < r.subshell.key.capacity()) { allFull = false; break; }
     }
 
     if (allFull)
@@ -193,12 +212,9 @@ void EnergyDiagramState::refresh(const chemistry::ElectronConfigEngine& engine,
 
             // 填充是连续的，第一个空缺的层一定比现有层能量都高，直接追加到末尾
             LevelRow r;
-            r.sub         = nl;
-            r.electrons   = 0;
-            r.orbitals    = orbitalCount(nl.l);
-            r.capacity    = 2 * r.orbitals;
+            r.subshell    = emptySubshell(nl);
             r.placeholder = true;
-            rows.push_back(r);
+            rows.push_back(std::move(r));
             break;
         }
     }
@@ -212,17 +228,14 @@ void EnergyDiagramState::refresh(const chemistry::ElectronConfigEngine& engine,
         bool exists = false;
         for (const LevelRow& r : rows)
         {
-            if (r.sub.n == t.n && r.sub.l == t.l) { exists = true; break; }
+            if (r.subshell.key.n == t.n && r.subshell.key.l == t.l) { exists = true; break; }
         }
         if (exists) continue;          // 「下一个填这里」的占位行可能已经占了同一个位次
 
         LevelRow r;
-        r.sub           = t;
-        r.electrons     = 0;
-        r.orbitals      = orbitalCount(t.l);
-        r.capacity      = 2 * r.orbitals;
+        r.subshell      = emptySubshell(t);
         r.virtualTarget = true;
-        rows.push_back(r);
+        rows.push_back(std::move(r));
     }
 }
 
@@ -289,10 +302,12 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
     for (int i = 0; i < rowCount; ++i)
     {
         const LevelRow& r = state.rows[static_cast<std::size_t>(i)];
-        if (r.electrons > 0) homoRow = i;       // 行按能量升序，最后一个有电子的就是 HOMO
-        if (exciting && r.sub.n == g_excitation.fromN && r.sub.l == g_excitation.fromL)
+        if (r.subshell.electrons > 0) homoRow = i;   // 行按能量升序，最后一个有电子的就是 HOMO
+        if (exciting && r.subshell.key.n == g_excitation.fromN &&
+            r.subshell.key.l == g_excitation.fromL)
             fromRow = i;
-        if (exciting && r.sub.n == g_excitation.toN && r.sub.l == g_excitation.toL)
+        if (exciting && r.subshell.key.n == g_excitation.toN &&
+            r.subshell.key.l == g_excitation.toL)
             toRow = i;
     }
 
@@ -323,7 +338,9 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
             {
                 const int   col   = static_cast<int>(relX / (kBoxW + kBoxGap));
                 const float inBox = relX - static_cast<float>(col) * (kBoxW + kBoxGap);
-                if (col >= 0 && col < hr.orbitals && inBox <= kBoxW) hoverBox = col;
+                if (col >= 0 && col < static_cast<int>(hr.subshell.orbitals.size()) &&
+                    inBox <= kBoxW)
+                    hoverBox = col;
             }
         }
     }
@@ -335,8 +352,10 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
     double hoverNm = 0.0;
     if (clickable)
     {
-        const chemistry::Subshell& fromSub = state.rows[static_cast<std::size_t>(homoRow)].sub;
-        const chemistry::Subshell& toSub   = state.rows[static_cast<std::size_t>(hoverRow)].sub;
+        const chemistry::Subshell& fromSub =
+            state.rows[static_cast<std::size_t>(homoRow)].subshell.key;
+        const chemistry::Subshell& toSub =
+            state.rows[static_cast<std::size_t>(hoverRow)].subshell.key;
         hoverNm = chemistry::transitionWavelengthNm(*el, charge,
                                                   fromSub.n, fromSub.l,
                                                   toSub.n, toSub.l, g_transitions);
@@ -344,8 +363,10 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
 
     if (clickable && ImGui::IsItemClicked())
     {
-        const chemistry::Subshell& fromSub = state.rows[static_cast<std::size_t>(homoRow)].sub;
-        const chemistry::Subshell& toSub   = state.rows[static_cast<std::size_t>(hoverRow)].sub;
+        const chemistry::Subshell& fromSub =
+            state.rows[static_cast<std::size_t>(homoRow)].subshell.key;
+        const chemistry::Subshell& toSub =
+            state.rows[static_cast<std::size_t>(hoverRow)].subshell.key;
         if (hoverNm > 0.0)
         {
             // 新跃迁替换旧跃迁（不叠加）：见 app/excitation.h
@@ -404,13 +425,13 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
         }
 
         // ---- 亚层名（4s / 3d …） ----
-        const std::string name = chemistry::subshellName(row.sub);
+        const std::string name = chemistry::subshellName(row.subshell.key);
         const ImVec2      ts   = ImGui::CalcTextSize(name.c_str());
         dl->AddText(ImVec2(canvasPos.x + 6.0f, rowTop + (kRowH - ts.y) * 0.5f),
                     dim ? dimInk : ink, name.c_str());
 
         // ---- 这一行此刻显示几个电子（吸收阶段：from 少 1、to 多 1） ----
-        int rowE = row.electrons;
+        int rowE = row.subshell.electrons;
         if (exciting && phase == app::TransitionPhase::Absorb)
         {
             if (i == fromRow) --rowE;
@@ -418,14 +439,25 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
         }
         rowE = std::max(0, rowE);
 
-        int paired = 0, single = 0;
-        splitElectrons(rowE, row.orbitals, &paired, &single);
-
         // ---- 轨道方框 ----
+        // 第 39 天：箭头逐轨道读 OrbitalState（spinUp / spinDown），不再自己排电子。
+        // 吸收阶段的瞬时画面只拷贝这两行的 orbitals 并改自旋标记，引擎结果本身不动。
+        const int boxCount = static_cast<int>(row.subshell.orbitals.size());
+        std::vector<chemistry::OrbitalState>        displayOrbitals;
+        const std::vector<chemistry::OrbitalState>* orbitals = &row.subshell.orbitals;
+        if (exciting && phase == app::TransitionPhase::Absorb &&
+            (i == fromRow || i == toRow))
+        {
+            displayOrbitals = row.subshell.orbitals;
+            if (i == fromRow) removeDisplayedElectron(displayOrbitals);
+            else              addDisplayedElectron(displayOrbitals);
+            orbitals = &displayOrbitals;
+        }
+
         const float boxTop = rowTop + (kRowH - boxH) * 0.5f;
         const float x0     = canvasPos.x + kLabelW;
 
-        for (int k = 0; k < row.orbitals; ++k)
+        for (int k = 0; k < boxCount; ++k)
         {
             const float  bx = x0 + k * (kBoxW + kBoxGap);
             const ImVec2 a(bx, boxTop);
@@ -436,16 +468,12 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
                 dl->AddRectFilled(a, b, hot ? IM_COL32(90, 200, 255, 60) : slotBg, 2.0f);
             dl->AddRect(a, b, dim ? frame : (hot ? photonCol : dimInk), 2.0f);
 
-            if (dim) continue;                     // 空层不放电子
+            if (dim) continue;                     // 空层（占位 / 虚拟目标）不放电子
 
-            // 洪特规则：前 paired 个框双占，接着 single 个框单占
-            int e = 0;
-            if (k < paired)                        e = 2;
-            else if (k < paired + single)          e = 1;
-            if (e == 0) continue;
-
+            const chemistry::OrbitalState& orbital =
+                (*orbitals)[static_cast<std::size_t>(k)];
             const float cx = bx + kBoxW * 0.5f;
-            if (e == 2)
+            if (orbital.spinUp && orbital.spinDown)
             {
                 // 一对自旋方向相反：↑ 靠左、↓ 靠右，两个箭头并排
                 drawArrow(dl, ImVec2(cx - 3.5f, boxTop + boxH - 3.0f), boxH - 6.0f,
@@ -453,16 +481,22 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
                 drawArrow(dl, ImVec2(cx + 3.5f, boxTop + 3.0f), boxH - 6.0f,
                           kSpinDown, false);
             }
-            else
+            else if (orbital.spinUp)
             {
                 drawArrow(dl, ImVec2(cx, boxTop + boxH - 3.0f), boxH - 6.0f,
                           kSpinUp, true);
+            }
+            else if (orbital.spinDown)
+            {
+                // 契约上不会出现「只向下」（单测拦截）；真出现也照实画，不悄悄丢电子
+                drawArrow(dl, ImVec2(cx, boxTop + 3.0f), boxH - 6.0f,
+                          kSpinDown, false);
             }
         }
 
         // ---- 右侧电子计数 ----
         char count[16];
-        std::snprintf(count, sizeof(count), "%d/%d", rowE, row.capacity);
+        std::snprintf(count, sizeof(count), "%d/%d", rowE, row.subshell.key.capacity());
         const ImVec2 cs = ImGui::CalcTextSize(count);
         dl->AddText(ImVec2(countX, rowTop + (kRowH - cs.y) * 0.5f),
                     dim ? dimInk : ImGui::GetColorU32(ImGuiCol_Text), count);
@@ -486,11 +520,13 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
     if (hoverRow >= 0)
     {
         const LevelRow& row  = state.rows[static_cast<std::size_t>(hoverRow)];
-        const std::string name = chemistry::subshellName(row.sub);
+        const std::string name = chemistry::subshellName(row.subshell.key);
+        const int boxCount = static_cast<int>(row.subshell.orbitals.size());
 
         if (clickable)
         {
-            const chemistry::Subshell& fromSub = state.rows[static_cast<std::size_t>(homoRow)].sub;
+            const chemistry::Subshell& fromSub =
+                state.rows[static_cast<std::size_t>(homoRow)].subshell.key;
             if (hoverNm > 0.0)
             {
                 const bool visible = chemistry::isVisibleWavelength(hoverNm);
@@ -511,9 +547,9 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
         }
         else
         {
-            ImGui::SetTooltip("%s   %d / %d electrons\n%d orbital(s)   %d paired   %d unpaired",
-                              name.c_str(), row.electrons, row.capacity,
-                              row.orbitals, row.paired, row.single);
+            ImGui::SetTooltip("%s   %d / %d electrons\n%d orbital(s)",
+                              name.c_str(), row.subshell.electrons,
+                              row.subshell.key.capacity(), boxCount);
         }
     }
 
@@ -524,9 +560,9 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
     if (exciting && fromRow >= 0 && toRow >= 0)
     {
         const std::string fromName =
-            chemistry::subshellName(state.rows[static_cast<std::size_t>(fromRow)].sub);
+            chemistry::subshellName(state.rows[static_cast<std::size_t>(fromRow)].subshell.key);
         const std::string toName =
-            chemistry::subshellName(state.rows[static_cast<std::size_t>(toRow)].sub);
+            chemistry::subshellName(state.rows[static_cast<std::size_t>(toRow)].subshell.key);
 
         ImGui::ColorButton("##photon", ImVec4(photonRgb[0], photonRgb[1], photonRgb[2], 1.0f),
                            ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop,
@@ -603,26 +639,29 @@ void printEnergyDiagramAscii(const chemistry::ElementDatabase& db,
     for (int i = static_cast<int>(state.rows.size()) - 1; i >= 0; --i)
     {
         const LevelRow& row  = state.rows[i];
-        const std::string name = chemistry::subshellName(row.sub);
+        const chemistry::SubshellResult& ss = row.subshell;
+        const std::string name = chemistry::subshellName(ss.key);
 
         std::printf("  %-3s    ", name.c_str());
 
+        // 第 39 天：方框里的箭头逐轨道读引擎 OrbitalState（spinUp / spinDown），
+        // 不再用 paired / single 自己推。
         int printed = 0;
-        for (int k = 0; k < row.orbitals; ++k)
+        const bool showElectrons = !row.placeholder && !row.virtualTarget;
+        for (const chemistry::OrbitalState& orbital : ss.orbitals)
         {
-            int e = 0;
-            if (!row.placeholder && !row.virtualTarget)
-            {
-                if (k < row.paired)                   e = 2;
-                else if (k < row.paired + row.single) e = 1;
-            }
-            std::printf("%s", e == 2 ? "[^v]" : (e == 1 ? "[^ ]" : "[  ]"));
+            if (showElectrons && orbital.spinUp && orbital.spinDown)
+                std::printf("[^v]");
+            else if (showElectrons && orbital.spinUp)
+                std::printf("[^ ]");
+            else
+                std::printf("[  ]");
             printed += 4;
         }
         // 补到最宽那一行（5 个框 = 20 字符），让右侧计数对齐
         for (; printed < kMaxBoxes * 4; ++printed) std::printf(" ");
 
-        std::printf("  %d/%d", row.electrons, row.capacity);
+        std::printf("  %d/%d", ss.electrons, ss.key.capacity());
         if (row.placeholder)        std::printf("   (next to fill)");
         else if (row.virtualTarget) std::printf("   (excitation target)");
         std::printf("\n");

@@ -2,6 +2,8 @@
 // 第 17 天：2D 能级图（Atomotheca 模块第 3 天）。
 // 第 26 天：能级方框可点击 —— 点最高占据层之上的空方框，电子被激发（吸收），
 //           500 ms 后回落（发射）。箭头方向区分吸收/发射，波长与颜色同一条记录。
+// 第 39 天：删除 UI 自己的电子配对 / 洪特分配（原 splitElectrons 与 paired / single），
+//           每行直接携带引擎的 SubshellResult，方框箭头逐轨道读 OrbitalState。
 //
 // 分层与 periodic_table.h 一致：
 //   只依赖 Dear ImGui 与元素数据层，【不】include <glad/glad.h>。
@@ -19,19 +21,14 @@ namespace ui
 
 // 能级图上的一行（一个亚层）。
 //
-// 电子分布只存两个数字，不存每轨道的占用表 —— 洪特规则下分布是唯一确定的：
-//   n 个电子铺进 k 个轨道 → 先每个轨道一个，剩下的才两两配对。
-// 所以 paired 和 single 就能完全还原画面，也省掉每帧一个 vector。
+// 第 39 天起：电子数、轨道数（2l+1）与每个轨道的自旋状态全部来自引擎的 SubshellResult
+// （key = n / l / rank，electrons，orbitals = ml 从 -l 到 +l 的 OrbitalState）。
+// 这里不再存 paired / single，也不再自己按洪特规则推箭头 —— 能级图只负责「怎么画」。
 struct LevelRow
 {
-    chemistry::Subshell sub;         // n / l / rank（化学层不存电子数）
-    int  electrons   = 0;            // 该亚层此刻的电子数
-    int  orbitals    = 1;            // 轨道数 = 2l + 1
-    int  capacity    = 2;            // 最多装 2(2l+1) 个电子
-    int  paired      = 0;            // 双占轨道数（画 ↑↓）
-    int  single      = 0;            // 单占轨道数（画 ↑）
-    bool placeholder = false;        // 数据里没有，只为显示「下一个填这里」而补的空层
-    bool virtualTarget = false;      // 第 26 天：HOMO 之上补的空层，点它能激发电子
+    chemistry::SubshellResult subshell;  // 引擎结果（占位 / 虚拟目标行填 0 电子的空轨道）
+    bool placeholder   = false;          // 数据里没有，只为显示「下一个填这里」而补的空层
+    bool virtualTarget = false;          // 第 26 天：HOMO 之上补的空层，点它能激发电子
 };
 
 // 能级图的跨帧状态。

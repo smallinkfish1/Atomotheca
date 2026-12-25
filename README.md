@@ -138,7 +138,7 @@
 - 右侧 `6/10` 是该亚层的电子数 / 容量
 - 只剩空位时（如 Ca 的 3d），上方会出现一个淡色空层并标注 `next to fill` —— 表示「下一个电子填这里」
 - 最高占据亚层之上还会按 Madelung 顺序补出前 3 个空亚层（标注 `excitation target`），它们可以点击用来激发电子
-- 鼠标悬停某一行，整行高亮并显示该亚层的轨道数与成对 / 单占数量
+- 鼠标悬停某一行，整行高亮并显示该亚层的电子数与轨道数（s / p / d / f 分别为 1 / 3 / 5 / 7 个框）
 
 **为什么 Fe²⁺ 是 3d⁶ 而不是 3d⁴4s²**：能级图上看得最清楚 —— 4s 是最外层，电离时先丢 4s 的电子。所以切到 `Fe2+` 时，4s 那一行变成 `0/2`，3d 仍是 `6/10`。
 
@@ -361,7 +361,8 @@
   不另存索引（`+` / `-` 键改到列表外的电荷时按钮一个都不亮）
 - 能级图的**纵向位置由 `AufbauOrder` 的 `rank` 决定**（不是按 n 排序），所以 4s 自然落在 3d 下方；
   空层分两类：紧邻 HOMO 的「下一个填充位」（`placeholder`）与高能端用于点击激发的 3 个虚拟空亚层（`virtualTarget`）
-- 洪特规则用两个整数表达：`paired = max(0, n-2l-1)`、`single = n - 2×paired`，不需要为每个轨道存占用表
+- 能级图每行直接携带引擎的 `SubshellResult`（`key` / `electrons` / `orbitals`），方框数 = `orbitals.size()`、箭头逐个读 `OrbitalState.spinUp / spinDown`；
+  第 39 天删掉了 UI 自己的 `paired` / `single` 与 `splitElectrons` 洪特分配，全仓库只有引擎一份洪特实现（吸收阶段的瞬时画面只改显示拷贝的自旋标记）
 - 自旋箭头用 `AddLine` + `AddTriangleFilled` 画，不能用 `↑` 字符（ImGui 默认字体没有这个字形）
 - 能级行按「元素 + 电荷」缓存，只有切换元素或离子时才重建，避免每帧复制 vector
 - 能级图的整块画布只用一个 `InvisibleButton`，鼠标落在哪一行靠「y ÷ 行高」反算，不生成几十个控件 ID
@@ -476,7 +477,7 @@ molecule-viewer/
     │   ├── control_panel.h/.cpp     # 主控制面板（显示 / 原子模型 / 晶体 / 光照 / 图例 / 快捷键）+ 3D 标签
     │   ├── periodic_table.h/.cpp    # 周期表（18 族 × 7 周期 + f 区两行、详情、离子切换）
     │   ├── periodic_table_layout.h  # 118 格纯布局：slot 映射、自适应格子宽度（无 ImGui 依赖）
-    │   ├── energy_diagram.h/.cpp    # 能级图（能量顺序、洪特规则、自旋箭头、电子跃迁）
+    │   ├── energy_diagram.h/.cpp    # 能级图（引擎 SubshellResult / OrbitalState 自旋箭头、能量顺序、电子跃迁）
     │   ├── atom_view_2d.h/.cpp      # 2D 玻尔视图（ImDrawList）
     │   ├── orbital_panel.h/.cpp     # 轨道形状控制项
     │   └── cloud_panel.h/.cpp       # 电子云控制项

@@ -133,3 +133,36 @@ ctest --test-dir build --output-on-failure
 - `ElectronConfigEngine` 内部固定 119 格缓存只存 `charge == 0` 的结果，指针稳定、不改变任何数值；
   `--dump-cache-stats` 用于自检命中与指针稳定（`hits 11682 / misses 118` 为固定预期）。
 - 缓存不落盘、不进 JSON，也不影响数据来源；若未来运行时热重载元素库需重建引擎。
+
+## 8. 阶段 D 展示层约定与不确定性（D39–D42）
+
+### 8.1 能级图（D39–D40，只改变「怎么画」）
+
+- 每行直接携带引擎 `SubshellResult`（`key` / `electrons` / `orbitals`）：方框数 = `orbitals.size()`
+  （s / p / d / f 分别为 1 / 3 / 5 / 7），箭头逐轨道读 `OrbitalState.spinUp / spinDown`；
+  UI 不再自己数电子或套洪特规则（D39 删掉的 `splitElectrons` / `paired` / `single` 只留在注释与图例文本里）。
+- 能量顺序完全由 `AufbauOrder` 的 `rank` 决定（不是按 `n` 排序）：补出来的「下一个填这里」占位行与
+  激发目标行在建完后统一按 `rank` 稳定排序；所以 4s 在 3d 下方、5f 在 6d 下方，
+  Pd 的 5s 占位也排在 4d 与 4p 之间。
+- 占位行 / 激发目标行没有引擎结果，按 `key.l` 造 `2l+1` 个 0 电子空轨道；
+  吸收阶段只改「显示用拷贝」的自旋标记，不重算排布。
+- 最多 19 行（Aufbau 共 19 个亚层），画布在 `BeginChild` 里纵向滚动；`--dump-levels` 的补齐宽度按
+  本图最宽亚层计算（不含 f 仍 20 字符，含 f 28 字符），这只是控制台排版，不改变化学数据。
+
+### 8.2 轨道面板的亚层列表与形状（D41，展示层约定）
+
+- 亚层下拉直接读当前元素 + 电荷的 `ElectronConfigResult::subshells`（`electrons > 0` 的项），
+  与能级图同一份数据；**不是 JSON 里的独立清单**。选中状态 `(n, l)` 只存在 `ui::OrbitalState`，不进 `AtomState`。
+- 默认「价层」是教学展示规则，不是唯一化学定义：最大占据主壳层 `n`（该层有 d/f 占据时只列该层 d/f，
+  否则列该层 s/p）+ 部分填充的 d/f（任意更低 `n`）+ 紧邻外层（`n = maxN - 1`）的 d/f（即使填满）。
+  因此 Cu / Zn / Au 默认包含 `3d10` / `5d10`，但 Hg 的 `4f14` 需勾选 `All subshells`；
+  阳离子被剥空的 0 电子亚层不列（能级图里仍保留）。
+- 切换元素 / 电荷或收起 `All subshells` 后，若选中亚层不在当前列表就回退到价层第一个可绘制亚层
+  （优先 `l <= 2`），避免落在尚不能画的 f 亚层。
+- 形状下拉按选中亚层的 `l` 过滤（s 1 种 / p 3 种 / d 5 种，共既有 9 种 `ShapeKind`）；
+  `l = 3`（f）可选中但只提示 `f shape not implemented yet`，3D 视图不绘制（f 形状网格不在本阶段）。
+
+### 8.3 阶段 D 不改动的数据与命令
+
+- `assets/data/elements.json`、`assets/data/transitions.json`、`assets/data/crystals/*` 均无字段增删；
+  `--dump*` 输出与阶段 C 结束时逐字节一致（`--dump-orbital` 仍只打 s / p / d 九种形状）。

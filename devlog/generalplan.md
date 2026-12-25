@@ -39,11 +39,11 @@ Web、晶体迭代、分子编辑器顺延到 D50+ 重新排期。
 
 ---
 
-## 2. 当前基线（第 41 天阶段 D 进行中，2026-12-25 实测）
+## 2. 当前基线（第 42 天阶段 D 完成，2026-12-25 实测）
 
 | 项 | 现状 |
 |---|---|
-| Git | `main` 最新为 D41 提交；tag 已发 **`v0.3.2`** / **`v0.4.0`**（`9e6a25f`）/ **`v0.5.0`**（`932c4bb`）；`CMakeLists.txt` `project(VERSION 0.5.0)` |
+| Git | `main` 最新为 D42 收口提交；tag 已发 **`v0.3.2`** / **`v0.4.0`**（`9e6a25f`）/ **`v0.5.0`**（`932c4bb`），`v0.6.0` 待用户打；`CMakeLists.txt` `project(VERSION 0.6.0)` |
 | 元素数据 | `assets/data/elements.json`：**schema v2，118 个元素 + 20 条例外补丁**（`exceptions`）；过渡文件 `elements.v2.json` 已删除 |
 | 化学引擎 | `src/chemistry/`：`orbital_state.h`（19 行）、`element_database.{h,cpp}`（120 / 713 行）、`aufbau_order.{h,cpp}`（43 / 148 行）、`electron_config.{h,cpp}`（124 / 384 行）、`transition.{h,cpp}`（84 / 356 行）；不依赖 glad / GLFW / ImGui / glm |
 | 旧元素模块 | 已删除（原 `src/orbital/element.h` 275 行 / `.cpp` 1107 行）；`src/orbital/` 只剩 `cloud.*`（电子云）与 `shape.*`（轨道形状）两个纯数学模块 |
@@ -414,20 +414,20 @@ ElectronConfigResult computeElectronConfig(const std::string& symbolOrZ, int cha
 2. 遍历 1..118：`valid && totalElectrons == Z && Σ shellElectrons == Z`。
 3. 每个 `OrbitalState` 不出现 `!spinUp && spinDown`（不许只填 down）；且 `orbitals.size() == 2l+1`。
 
-### 迁移与清理清单（D33、D42、D49 各查一次；D33 已过一遍）
+### 迁移与清理清单（D33、D42、D49 各查一次；D33、D42 已过一遍）
 
-| 检查项 | 通过标准 | D33 结果 |
-|---|---|---|
-| 旧模块 | `grep -rn "orbital/element" src tests` 为空（D33 后） | 通过 |
-| JSON 访问 | `grep -rnE "include.*nlohmann" src/` 只剩 `chemistry/element_database.cpp`、`chemistry/transition.cpp`、`data/crystal_loader.cpp` | 通过（`transition.cpp` 按 D9 迁入） |
-| UI 解析 | `grep -rn "json::" src/ui src/scene` 为空 | 通过 |
-| 第二份洪特实现 | 能级图 / 轨道面板里没有电子计数 / 配对循环（`splitElectrons` 删除） | 通过（D39：`splitElectrons` / `paired` / `single` 已删，箭头读 `OrbitalState`） |
-| 字符串拼接 | 排布式只在 `chemistry/electron_config.cpp` 生成 | 通过（`formatFillOrder` 复用） |
-| 旧字段 | `elements.json` 无 `subshells` / `electronConfiguration` / `ions` / `category` | 通过 |
-| 控制台 ASCII | 源码字符串字面量非 ASCII 扫描为 0（D26 规则） | 通过 |
-| 分层 | glad include 恰好 3 行；`chemistry/`、`data/`、`scene/`、`orbital/` 不 include glad / ImGui；`chemistry/` 不 include glm | 通过 |
-| 测试 | `ctest` 含 `chemistry_data`；`mv_data` 不链 glad / GLFW / ImGui | 通过（3/3） |
-| 遗留临时文件 | `assets/data/elements.v2.json`、`--dump-element` 在 D33 后不存在 | 通过（`--dump-aufbau` / `--dump-config` / `--validate-elements` 同步删除） |
+| 检查项 | 通过标准 | D33 结果 | D42 结果（2026-12-25） |
+|---|---|---|---|
+| 旧模块 | `grep -rn "orbital/element" src tests` 为空（D33 后） | 通过 | 通过（空） |
+| JSON 访问 | `grep -rnE "include.*nlohmann" src/` 只剩 `chemistry/element_database.cpp`、`chemistry/transition.cpp`、`data/crystal_loader.cpp` | 通过（`transition.cpp` 按 D9 迁入） | 通过（3 个文件） |
+| UI 解析 | `grep -rn "json::" src/ui src/scene` 为空 | 通过 | 通过（空） |
+| 第二份洪特实现 | 能级图 / 轨道面板里没有电子计数 / 配对循环（`splitElectrons` 删除） | 通过（D39：`splitElectrons` / `paired` / `single` 已删，箭头读 `OrbitalState`） | 通过（`splitElectrons` 仅头注释 2 处；`energy_diagram.cpp` 仅图例文本/注释） |
+| 字符串拼接 | 排布式只在 `chemistry/electron_config.cpp` 生成 | 通过（`formatFillOrder` 复用） | 通过（`configText = buildConfigText(...)` 只在 `electron_config.cpp`；其余只读） |
+| 旧字段 | `elements.json` 无 `subshells` / `electronConfiguration` / `ions` / `category` | 通过 | 通过（无匹配） |
+| 控制台 ASCII | 源码字符串字面量非 ASCII 扫描为 0（D26 规则） | 通过 | 通过（`TOTAL 0`） |
+| 分层 | glad include 恰好 3 行；`chemistry/`、`data/`、`scene/`、`orbital/` 不 include glad / ImGui；`chemistry/` 不 include glm | 通过 | 通过（3 行；低层仅注释提及；`chemistry/` 无 glm include） |
+| 测试 | `ctest` 含 `chemistry_data`；`mv_data` 不链 glad / GLFW / ImGui | 通过（3/3） | 通过（3/3：6457 + 48 + 28170；3 个测试均只链 `mv_data`） |
+| 遗留临时文件 | `assets/data/elements.v2.json`、`--dump-element` 在 D33 后不存在 | 通过（`--dump-aufbau` / `--dump-config` / `--validate-elements` 同步删除） | 通过（文件与命令均不存在） |
 
 ### 修 bug 的固定流程
 

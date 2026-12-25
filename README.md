@@ -25,7 +25,9 @@
   电子排布、壳层与常见离子由 `src/chemistry/` 规则引擎现算（Aufbau 顺序、20 个元素的例外补丁、泡利 / 洪特轨道展开），
   含电负性、共价半径、范德华半径、氧化态与 Shannon 六配位离子半径
 - **元素周期表面板**：18 族 × 7 周期主表 + 镧系 / 锕系两行（118 格），按元素分类着色；点击查看完整静态属性（英文名、电负性、共价 / 范德华半径、氧化态）与排布式，并用氧化态按钮切换离子
-- **2D 能级图**：按能量高低画出每个亚层的轨道方框与自旋箭头，4s 在 3d 下方，一眼看出填充顺序；可点击空亚层触发电子跃迁
+- **2D 能级图**：按能量高低画出每个亚层的轨道方框与自旋箭头，4s 在 3d 下方，一眼看出填充顺序；
+  覆盖全部 118 元素（s/p/d/f 分别 1/3/5/7 个框，f 区可纵向滚动并自动定位到最高占据亚层）；
+  可点击空亚层触发电子跃迁
 - **3D 轨道形状**：半透明的 s 球、p 哑铃，以及五个 d 轨道（四瓣梅花与 `d_z2` 的「两瓣 + 腰环」）；
   亚层列表来自引擎（当前原子的有电子亚层，默认价层，可展开全部亚层）；
   形状由球谐函数的角向部分 `r = |f(方向)|` 直接算出，边缘带 Fresnel 高光，可旋转观察
@@ -855,14 +857,14 @@ p_z   axis z   lobes 2
   [dailyplan.md](devlog/dailyplan.md)（D28–D49 每日计划）、[backlog.md](devlog/backlog.md)（顺延项）。
 - **[devlog 分支](https://github.com/smallinkfish1/Atomotheca/tree/devlog)**：每天的实现原理、界面截图与发布说明，
   目录约定为 `principles/dayNN-主题.md`、`screenshots/dayNN-描述.png`、`releasenotes/dayNN-主题.md`；
-  阶段总览见 `principles/day22-27-阶段A总览.md`、`principles/day28-33-化学引擎.md` 与 `principles/day34-38-周期表补全.md`，索引见该分支 `README.md`。
-  已归档 Day 15–Day 38（元素数据库 → 周期表 → 能级图 → 轨道 / 电子云 → 原子 / 晶体 / 跃迁 → 化学引擎与 118 元素 → 118 格周期表补全）。
+  阶段总览见 `principles/day22-27-阶段A总览.md`、`principles/day28-33-化学引擎.md`、`principles/day34-38-周期表补全.md` 与 `principles/day39-42-能级图与轨道接入.md`，索引见该分支 `README.md`。
+  已归档 Day 15–Day 42（元素数据库 → 周期表 → 能级图 → 轨道 / 电子云 → 原子 / 晶体 / 跃迁 → 化学引擎与 118 元素 → 118 格周期表补全 → 能级图与轨道面板接入）。
 
 `git log` 回答「改了哪些行」，devlog 分支回答「那天为什么这么改、怎么验证」。
 
 ## 版本与发布
 
-- 当前版本 `0.5.0`（阶段 C「周期表补全与元素详情 / 离子」收口），唯一来源是 `CMakeLists.txt` 的
+- 当前版本 `0.6.0`（阶段 D「能级图与轨道面板接入新引擎」收口），唯一来源是 `CMakeLists.txt` 的
   `project(VERSION x.y.z)`，`molecule_viewer --version` 打印的就是它；**tag 名必须与它一致**。
 - 发布由 CI 完成：push `v*` tag 会在 **Linux x86_64 + Windows MSVC** 两平台编译并自动创建 Release
   （Linux `.tar.gz`、Windows `.zip`），见 [Releases](../../releases) 与
@@ -871,7 +873,7 @@ p_z   axis z   lobes 2
   第三位 = 该阶段第几次发布（只增不减、不复用）；`1.0.0` 留给最终收口。
   阶段规划见 [devlog/milestone.md](devlog/milestone.md)，完整规则见 [devlog/generalplan.md](devlog/generalplan.md)。
 - Release 正文自动取自 **devlog 分支** `releasenotes/dayNN-主题.md` 中 `version` 与 tag 相同的文件，
-  按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成、`v0.5.0` 由 Day 34–38 五篇组成）；找不到才退回 GitHub 自动生成的 commit 清单。
+  按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成、`v0.5.0` 由 Day 34–38 五篇组成、`v0.6.0` 由 Day 39–42 四篇组成）；找不到才退回 GitHub 自动生成的 commit 清单。
   打 tag 前需先把 devlog 分支 push 到 origin。
 - push 到 `main` 只编译验证、不发版；WebAssembly 实验构建走独立的 `web.yml`（当前冻结，不进入日常 Release）。
 

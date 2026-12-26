@@ -29,7 +29,7 @@
 | D41 | D | 轨道选择列表由引擎生成 | 完成 |
 | D42 | D | 阶段 D 收口（`v0.6.0`） | 完成 |
 | D43 | E | 主题、Shell 骨架与底部两行 | 完成 |
-| D44 | E | 启动页与 Startup 模式 | 待开始 |
+| D44 | E | 启动页与 Startup 模式 | 完成 |
 | D45 | E | 模式状态机、命令解析与命令表（第一批） | 待开始 |
 | D46 | E | 参数补全、Output 浮层与 `:dump*` | 待开始 |
 | D47 | E | 面板注册表、`Esc` 选择器与现有面板套壳 | 待开始 |
@@ -349,7 +349,7 @@
 
 ## 阶段 E：Vim 式 Shell（D43–D49，收口 `1.0.0`）
 
-> **进度（2026-12-26）**：D43 完成（`ui/theme.*` + `ui/shell.*`，底部 32 px 状态栏 + 30 px 命令行，背景 `#0D1118`，`main.cpp` 230 行）；D43 后按用户决定打阶段 E 预览 tag **`v0.7.0-alpha1`**（`project VERSION 0.7.0` + `MV_VERSION_SUFFIX "-alpha1"`，`--version` → `v0.7.0-alpha1`，待用户打 tag）；阶段 E 收口日 D49 仍升 `1.0.0` 并清空后缀；下一开发日 **D44**（启动页与 Startup 模式）。
+> **进度（2026-12-26）**：D43–D44 完成。D43：`ui/theme.*` + `ui/shell.*`，底部 32 px 状态栏 + 30 px 命令行，背景 `#0D1118`，`main.cpp` 230 行（预览 tag `v0.7.0-alpha1` 已由用户打，`f5851d8`）。D44：启动页 `ui/startup.*` + `ui/molecules_panel.*` + `ShellMode`/`ShellState`（默认 Startup）+ 最小 Command 态（`;` 进 / `Esc` 回）+ 前景 DrawList，无参数进启动页、带文件进 Normal，`main.cpp` 239 行；`MV_VERSION_SUFFIX "-alpha2"`（`--version` → `v0.7.0-alpha2`，预览 tag 待用户打）。D43/D44 发布说明均填 `version: 0.7.0`，故 `v0.7.0-alpha2` Release 正文含 D43 + D44 两节。阶段 E 收口日 D49 仍升 `1.0.0` 并清空后缀；下一开发日 **D45**（模式状态机、命令解析与命令表第一批）。
 
 > 2026-12-25 按 [atomotheca-ui-plans/vim-ui/plan-vim-ui.md](atomotheca-ui-plans/vim-ui/plan-vim-ui.md) 替换原「App Shell（顶栏 + 侧栏）」方案；
 > 视觉稿见 [atomotheca-ui-plans/vim-ui/mockups/](atomotheca-ui-plans/vim-ui/mockups/)（`01-startup.png` ~ `07-output.png`，静态设计稿，不是程序截图）。
@@ -389,7 +389,7 @@
   - 鼠标拖拽旋转 / 滚轮缩放 / 点击拾取仍正常；构建 0 告警。
 - **预估**：1 天
 
-### D44：启动页与 Startup 模式
+### D44：启动页与 Startup 模式（完成）
 
 - **目标**：无文件参数启动时显示 `01-startup.png`；5 项菜单可用。
 - **涉及**：新增 `src/ui/startup.{h,cpp}`、`src/ui/molecules_panel.{h,cpp}`；改 `shell`、`main.cpp`（参数判断）。
@@ -402,6 +402,7 @@
   - 无参数启动显示启动页；`Enter` 第一项打开周期表并进入 Normal；`:startup` 能返回；带文件参数启动不显示启动页；640×480 不溢出。
   - Molecules 面板可加载示例；`New molecule` 提示阶段 G（不指向死链）。
 - **预估**：1 天
+- **完成记录（2026-12-26）**：完成启动页（`ui/startup.*`，32 / 290 行）、Molecules 浮层（`ui/molecules_panel.*`，24 / 131 行）、`ShellMode` + `ShellState{mode=Startup, startupIndex, commandReturn}` + `g_molecules`、前景 DrawList 底部两行、最小 Command 态（Normal `;` 进 / `Esc` 回，尚无输入框）、`cli` 默认路径清空与帮助文案、`main.cpp` 239 行。菜单动作：周期表 / Molecules / Ionic crystals 进 Normal 并打开对应内容；Settings / Help 以状态消息占位（`Settings panel is not available yet` / `Help panel is not available yet`；`:set` 未做）。**`:startup` / `:home` 与 `:` 命令解析不在本日实现（依赖 D45 命令表），故「`:startup` 能返回」验收项顺延到 D45**；启动页 `Esc` 无操作（由 `WantCaptureKeyboard` 挡住旧关窗逻辑）。`MV_VERSION_SUFFIX` 改 `"-alpha2"`（`--version` → `v0.7.0-alpha2`，预览 tag 待用户打）；周期表默认 `visible = false`。构建 0 warning、ctest 3/3、30 条 `--dump*` 逐字回归一致、`--dump-cache-stats` exit 0、glad 3 行、ASCII 0；GUI 预期见 devlog `principles/day44-启动页与Startup模式.md` §10。
 
 ### D45：模式状态机、命令解析与命令表（第一批）
 

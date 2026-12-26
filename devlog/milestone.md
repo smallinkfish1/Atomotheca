@@ -16,7 +16,7 @@
 
 ---
 
-## 当前位置（2026-12-25，阶段 D 完成并收口 `0.6.0`；后续计划按 UI 计划包 + 原子浏览增强同步）
+## 当前位置（2026-12-26，阶段 E 进行中：D43–D44 完成；后续计划按 UI 计划包 + 原子浏览增强同步）
 
 - 阶段 B 收口提交 `e4f45d6`（`feat(chemistry): 切换全部调用点到 chemistry 引擎并收口阶段 B（0.4.0）`），
   随后用户提交 README 更新并打 tag **`v0.4.0`**（`9e6a25f`，已推送）。
@@ -26,7 +26,7 @@
 - 阶段 C 进度：D34（118 格周期表布局）、D35（元素详情面板）、D36（离子的电子排布）、D37（配置缓存与性能）、D38（阶段 C 收口 `0.5.0`）全部完成。
 - 阶段 D 进度：D39（能级图读取 `OrbitalState`）、D40（能级图支持全部元素与能级交错）、D41（轨道选择列表由引擎生成）、D42（阶段 D 收口 `0.6.0`）全部完成；
   阶段 D 收口提交后 `CMakeLists.txt` 版本 **`0.6.0`**，D39–D42 四篇 `releasenotes` 已回填 `0.6.0` 并推送 devlog 分支，**用户已打 tag `v0.6.0`**（`d49983b`）。
-- 阶段 E 进度（2026-12-26）：**D43 完成**（统一主题 `ui/theme.*`、Vim 式 Shell 骨架 `ui/shell.*`：全屏 `NoInputs` 壳 + 底部 32 px 状态栏 / 30 px 命令行、`ShellState`、默认背景 `#0D1118`、`main.cpp` 230 行）；版本升 `0.7.0` + `MV_VERSION_SUFFIX "-alpha1"`（`--version` → `v0.7.0-alpha1`；预览 tag **`v0.7.0-alpha1` 待用户打**，阶段 E 收口 D49 仍升 `1.0.0` 并清空后缀）；下一个开发日 **D44**（启动页与 Startup 模式）。
+- 阶段 E 进度（2026-12-26）：**D43–D44 完成**。D43 统一主题 `ui/theme.*`、Vim 式 Shell 骨架 `ui/shell.*`（全屏 `NoInputs` 壳 + 底部 32 px 状态栏 / 30 px 命令行、`ShellState`、默认背景 `#0D1118`、`main.cpp` 230 行），预览 tag `v0.7.0-alpha1` 已由用户打（`f5851d8`）。D44 启动页与 Startup 模式：`ui/startup.*`（`~` 列 + 字距标题 + 5 项菜单 + 键位提示，`j/k`、`Enter`、`1–5`、`;`、鼠标，`WantCapture*` 挡旧输入）、`ui/molecules_panel.*`（示例列表 / Open / New 占位）、前景 DrawList 底部两行、`ShellMode` + `ShellState{mode=Startup, startupIndex, commandReturn}`、最小 Command 态（Normal `;` 进 / `Esc` 回）、`applyStartupAction` 过渡接线、`main.cpp` 239 行（无参数留在 Startup、带文件加载后设 Normal）；版本 `0.7.0` + `MV_VERSION_SUFFIX "-alpha2"`（`--version` → `v0.7.0-alpha2`，预览 tag **`v0.7.0-alpha2` 待用户打**，阶段 E 收口 D49 仍升 `1.0.0` 并清空后缀）；D43/D44 发布说明均为 `version: 0.7.0`。下一个开发日 **D45**（模式状态机、命令解析与命令表第一批）。
 - **2026-12-25 计划更新（第一次，未改代码）**：按用户提供的 [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 重排：
   - 阶段 E（D43–D49，`1.0.0`）由「App Shell（顶栏+侧栏）」改为 **Vim 式 Shell**（无顶栏/侧栏，底部状态栏 + 命令行，启动页、模式、`: ` 命令、`Esc` 选择器、面板浮层）；
   - 新增阶段 **P**（GT 周期表）：GT 双配色 / 16×16 矢量材料图标 / 多形态 / 全屏视图（GTNH 2.9.0 + GTM 1.20.1 合并数据）；
@@ -49,7 +49,7 @@
 | **B** | **D28–D33** | **化学规则引擎与 118 元素数据** | `0.4.x` | D33 | **完成**，已收口并打 tag `v0.4.0`（`9e6a25f`） |
 | **C** | **D34–D38** | **周期表补全与元素详情 / 离子** | `0.5.x` | D38 | **完成**，已收口并打 tag `v0.5.0`（`932c4bb`） |
 | **D** | **D39–D42** | **能级图与轨道面板接入新引擎** | `0.6.x` | D42 | **完成**，已收口并打 tag `v0.6.0`（`d49983b`） |
-| **E** | **D43–D49** | **Vim 式 Shell（启动页、模式、命令、面板浮层）** | `1.0.x` | D49 | **进行中**（D43 完成），收口 `1.0.0` |
+| **E** | **D43–D49** | **Vim 式 Shell（启动页、模式、命令、面板浮层）** | `1.0.x` | D49 | **进行中**（D43–D44 完成），收口 `1.0.0` |
 | **F** | **D50–D56** | **原子浏览增强（3D 电子运动、能层间距 / 聚焦、2D 课本式示意图）** | `1.1.x` | D56 | 待开始，收口 `1.1.0` |
 | **P** | **D57–D61** | **GT 周期表专项（双配色、矢量材料图标、多形态、全屏视图）** | `1.2.x` | D61 | 待开始，收口 `1.2.0` |
 | **G** | **D62–D68** | **Vim 式分子编辑器（Edit 模式）** | `1.3.x` | D68 | 待开始，收口 `1.3.0` |
@@ -211,7 +211,8 @@
 | `v0.4.0` | D33 收尾后（2026-12-19） | 阶段 B 化学规则引擎：v2 数据、Aufbau / ElectronConfig、118 元素、旧模块切换 | 已收口，已打 tag `v0.4.0`（`9e6a25f`） |
 | `v0.5.0` | D38 收尾后（2026-12-20） | 阶段 C 周期表补全：118 格 + 镧系/锕系、元素详情、离子排布、缓存 | 已收口，已打 tag `v0.5.0`（`932c4bb`） |
 | `v0.6.0` | D42 收尾后（2026-12-25） | 阶段 D 能级图与轨道面板接入新引擎：能级图全元素 / f 区 7 框 / 滚动定位 HOMO、轨道面板亚层列表读引擎 | 已收口，已打 tag `v0.6.0`（`d49983b`） |
-| `v0.7.0-alpha1` | D43 收尾后（2026-12-26） | 阶段 E 预览：主题与 Shell 骨架（底部 32 px 状态栏 / 30 px 命令行、`#0D1118` 背景；旧面板 D47 接回） | 预览，待用户打 tag |
+| `v0.7.0-alpha1` | D43 收尾后（2026-12-26） | 阶段 E 预览：主题与 Shell 骨架（底部 32 px 状态栏 / 30 px 命令行、`#0D1118` 背景；旧面板 D47 接回） | 预览，已打 tag `v0.7.0-alpha1`（`f5851d8`） |
+| `v0.7.0-alpha2` | D44 收尾后（2026-12-26） | 阶段 E 预览：启动页与 Startup 模式、Molecules 示例浮层、前景 DrawList 底部两行、最小 Command 态；Release 正文含 D43 + D44 | 预览，待用户打 tag |
 | `v1.0.0` | D49 收尾后 | 阶段 E Vim 式 Shell：启动页、模式、命令、选择器、面板套壳、响应式 | 计划 |
 | `v1.1.0` | D56 收尾后 | 阶段 F 原子浏览增强：3D 核外电子运动、能层间距缩放与聚焦、2D 课本式结构示意图、`--dump-schematic` | 计划 |
 | `v1.2.0` | D61 收尾后 | 阶段 P GT 周期表：Textbook/GregTech 双配色、矢量材料图标、多形态、全屏视图 | 计划 |
@@ -246,5 +247,6 @@
 | 2026-12-25 | 阶段 D 完成（D42，`0.6.0`） | `CMakeLists` 版本 `0.6.0`；`docs/data-sources.md` 第 8 节；清理清单全部通过；118 元素 `--dump` / `--dump-levels` 遍历 0 失败；30 条回归与 D40 逐字一致 + `--dump-cache-stats` exit 0；`ctest` 3/3（6457 + 48 + 28170）；`main.cpp` 246 行；glad 3 行；ASCII 0；devlog 阶段总览 `principles/day39-42-能级图与轨道接入.md` + D42 收尾 |
 | 2026-12-25 | 后续 UI 计划更新（第一次，未改代码） | 按 `devlog/atomotheca-ui-plans/` 同步四份计划：阶段 E（D43–D49，`1.0.0`）改为 Vim 式 Shell；新增阶段 P GT 周期表；F/G 顺延；Web 后移；`main` 代码基线仍为 D42 `0.6.0`，下一步 D43 |
 | 2026-12-25 / 12-26 | 原子浏览增强与 1.x 版本线（第二次；12-26 用户确认 UI 完成即 1.0.0） | 新增阶段 **F 原子浏览增强**（D50–D56，`1.1.0`）；版本线：E `1.0.0`（D49，UI 完成即 1.0）→ F `1.1.0` → P `1.2.0`（D57–D61）→ G `1.3.0`（D62–D68）→ H `1.4.0`（D69–D74）→ I Web（D75+，`web-v1.5.0`）→ 最终 `2.0.0`；Web 冻结延长到阶段 I；代码基线仍为 D42 `0.6.0` |
-| 2026-12-26 | 阶段 E 进行中（D43） | `ui/theme.{h,cpp}`（73 / 103 行：色板、方角细边框 `applyTheme`、`drawModeBlock`）；`ui/shell.{h,cpp}`（22 / 208 行：全屏 `NoInputs` 壳窗口 + `ImDrawList` 自绘 32 px 状态栏 / 30 px 命令行、文件名·原子数·键数、`3D/2D + 缩放% + 1,1`、窄屏截断）；`app_state.h` 新增 `ShellState g_shell`、默认 `bgColor` 改 `#0D1118`；`main.cpp` 246→230 行只调 `ui::drawShell()`；`CMakeLists` 加两源并升 `0.7.0` + `MV_VERSION_SUFFIX "-alpha1"`（`--version` → `v0.7.0-alpha1`，预览 tag `v0.7.0-alpha1` 待用户打）；0 warning、ctest 3/3、30 条 `--dump*` 逐字一致、glad 3 行、ASCII 0；devlog `principles/day43-主题与Shell骨架.md` + `releasenotes/day43-主题与Shell骨架.md`（`version: 0.7.0`，补记 §10 版本后缀） |
-| 计划中 | E（D43–D49，`1.0.0`）→ F（D50–D56，`1.1.0`）→ P（D57–D61，`1.2.0`）→ G（D62–D68，`1.3.0`）→ H（D69–D74，`1.4.0`）→ I（D75+，`web-v1.5.0`） | D43 完成；待用户确认待定项（字体 Q2、P-Q2 按钮文案、阶段 F 默认值等），下一开发日 D44 |
+| 2026-12-26 | 阶段 E 进行中（D43） | `ui/theme.{h,cpp}`（73 / 103 行：色板、方角细边框 `applyTheme`、`drawModeBlock`）；`ui/shell.{h,cpp}`（22 / 208 行：全屏 `NoInputs` 壳窗口 + `ImDrawList` 自绘 32 px 状态栏 / 30 px 命令行、文件名·原子数·键数、`3D/2D + 缩放% + 1,1`、窄屏截断）；`app_state.h` 新增 `ShellState g_shell`、默认 `bgColor` 改 `#0D1118`；`main.cpp` 246→230 行只调 `ui::drawShell()`；`CMakeLists` 加两源并升 `0.7.0` + `MV_VERSION_SUFFIX "-alpha1"`（`--version` → `v0.7.0-alpha1`，预览 tag `v0.7.0-alpha1` 用户已打 `f5851d8`）；0 warning、ctest 3/3、30 条 `--dump*` 逐字一致、glad 3 行、ASCII 0；devlog `principles/day43-主题与Shell骨架.md` + `releasenotes/day43-主题与Shell骨架.md`（`version: 0.7.0`，补记 §10 版本后缀） |
+| 2026-12-26 | 阶段 E 进行中（D44） | `ui/startup.{h,cpp}`（32 / 290 行：启动页，`j/k`、`Enter`、`1–5`、`;`、鼠标，`WantCapture*` 挡旧输入）；`ui/molecules_panel.{h,cpp}`（24 / 131 行：示例列表 / Open / New 占位）；`shell.{h,cpp}`（22 / 319 行：前景 DrawList、`ShellMode` / `ShellState` / `g_molecules`、最小 Command 态、`applyStartupAction` 过渡接线）；`theme.h` 加 `kWave`；`periodic_table.h` 默认 `visible=false`；`cli.h/.cpp` 默认路径清空与帮助文案；`main.cpp` 239 行（无参数 Startup、带文件 Normal）；`CMakeLists` 加两源、`MV_VERSION_SUFFIX "-alpha2"`（`--version` → `v0.7.0-alpha2`，预览 tag 待用户打）；0 warning、ctest 3/3、30 条 `--dump*` 逐字一致、glad 3 行、ASCII 0；devlog `principles/day44-启动页与Startup模式.md` + `releasenotes/day44-启动页与Startup模式.md`（`version: 0.7.0`） |
+| 计划中 | E（D43–D49，`1.0.0`）→ F（D50–D56，`1.1.0`）→ P（D57–D61，`1.2.0`）→ G（D62–D68，`1.3.0`）→ H（D69–D74，`1.4.0`）→ I（D75+，`web-v1.5.0`） | D43–D44 完成；待用户确认待定项（字体 Q2、P-Q2 按钮文案、阶段 F 默认值等），下一开发日 D45 |

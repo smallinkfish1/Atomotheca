@@ -20,7 +20,7 @@
 - 读取 `.mol`（V2000）与 `.pdb` 文件，无键表时按共价半径自动推断
 - 自动居中、按分子大小自动适配相机
 - Dear ImGui 控制面板：模型、半径、光照、背景实时调节
-- **Vim 式 Shell 骨架（阶段 E 进行中，D43；预览版 `0.7.0-alpha1`）**：3D 视口全屏、无顶栏 / 侧栏，底部固定两行——32 px 状态栏（`-- NORMAL --` 模式块、文件名 / 原子数 / 键数、右侧 `3D/2D` 与缩放百分比）与 30 px 命令行（Normal 提示）；统一深色主题 `#0D1118` 与方角细边框样式
+- **Vim 式 Shell（阶段 E 进行中，D43–D44；预览版 `0.7.0-alpha2`）**：3D 视口全屏、无顶栏 / 侧栏，底部固定两行——32 px 状态栏（`-- NORMAL --` / `-- STARTUP --` / `-- COMMAND --` 模式块、文件名 / 原子数 / 键数或启动页 `Atomotheca`、右侧 `3D/2D` 与缩放百分比）与 30 px 命令行（提示 / 状态消息 / 命令 `:`）；无文件参数启动进入启动页（`ATOMOTHECA` 标题、`~` 列、5 项菜单：Periodic table / Molecules / Ionic crystals / Settings / Help，支持 `j/k`、`Enter`、`1–5`、`:` 与鼠标），带文件参数直接进入 Normal；统一深色主题 `#0D1118` 与方角细边框样式；`Molecules` 浮层可浏览 `assets/` 示例（`.mol` / `.pdb`）并加载或打开文件
 - 点击原子高亮并显示标签，测量键长与键角
 - **元素数据库（Atomotheca）**：118 个元素（H–Og，1–7 周期）的静态数据由 `assets/data/elements.json`（schema v2）驱动，
   电子排布、壳层与常见离子由 `src/chemistry/` 规则引擎现算（Aufbau 顺序、20 个元素的例外补丁、泡利 / 洪特轨道展开），
@@ -47,7 +47,18 @@
 
 ## 操作
 
-> **阶段 E 进行中（D43）**：外壳已切到 Vim 式 Shell 骨架，控制面板 / 周期表 / 能级图 / 轨道 / 电子云 / 2D 视图等窗口将在 D47 面板套壳时接回；这之前旧快捷键仍会更新状态，但画面上暂时只显示 3D 视口与底部两行。
+> **阶段 E 进行中（D44）**：外壳已切到 Vim 式 Shell，无参数启动显示启动页、带文件参数直接进入 Normal；周期表与 Molecules 面板可由启动页菜单或 `P` 键打开，控制面板 / 能级图 / 轨道 / 电子云 / 2D 视图等窗口将在 D47 面板套壳时接回；这之前旧快捷键仍会更新状态，但画面上暂时只显示 3D 视口与底部两行。命令行目前只到最小 Command 态（Normal 下按 `;` 即 `:` 键进入，`Esc` 返回），输入框与命令解析在 D45–D46。
+
+### 启动页（不带文件参数启动时）
+
+- **`j` / `k`**：菜单光标下移 / 上移（循环）
+- **`Enter`**（含小键盘）：打开当前选中项
+- **`1`–`5`**：直接打开对应菜单项
+- **`;`**（即 `:` 键位）：进入 Command 态（`Esc` 返回启动页）
+- **鼠标移动**：光标跟随指针（仅在鼠标移动时改变）；**左键点击**菜单项打开
+- 启动页期间旧快捷键（`P` / `V` / `Esc` 等）与相机拖拽被屏蔽，不会误改状态或关窗口
+- 菜单动作：Periodic table 打开周期表、Molecules 打开示例浮层、Ionic crystals 切换 NaCl 晶体视图；
+  Settings / Help 暂以底部状态消息提示尚未上线
 
 - **鼠标左键拖拽**：旋转视角
 - **鼠标左键单击**：选中原子（高亮 + 标签）
@@ -70,8 +81,9 @@
 
 ### 打开分子文件
 
-三种方式任选：
+四种方式任选：
 
+- 在启动页打开 `Molecules` 菜单（`2` 或选中后 `Enter`），从列表选择 `assets/` 示例，或点 `Open .mol / .pdb ...`（桌面版）
 - 把 `.mol` / `.pdb` 文件**拖拽**到窗口中
 - 点击控制面板的 `Open .mol / .pdb ...`
 - 按 `Ctrl+O`
@@ -504,7 +516,9 @@ molecule-viewer/
     │   └── cloud.h/.cpp             # 氢样径向函数、实球谐、CDF 反演、球面拒绝、自检
     ├── ui/                # ImGui 面板（不直接调用 OpenGL）
     │   ├── theme.h/.cpp             # 阶段 E（D43）：统一色板、方角细边框 ImGui 样式与模式块绘制
-    │   ├── shell.h/.cpp             # 阶段 E（D43）：Vim 式 Shell 骨架（全屏 NoInputs 壳 + 底部 32 px 状态栏 / 30 px 命令行）
+    │   ├── shell.h/.cpp             # 阶段 E（D43–D44）：Vim 式 Shell（全屏 NoInputs 壳 + 前景 DrawList 底部 32 px 状态栏 / 30 px 命令行 + 模式接线）
+    │   ├── startup.h/.cpp           # 阶段 E（D44）：启动页（~ 列、字距标题、5 项菜单、j/k/Enter/1-5/鼠标输入）
+    │   ├── molecules_panel.h/.cpp   # 阶段 E（D44）：Molecules 浮层（示例列表、打开文件、New molecule 占位）
     │   ├── control_panel.h/.cpp     # 主控制面板（显示 / 原子模型 / 晶体 / 光照 / 图例 / 快捷键）+ 3D 标签
     │   ├── periodic_table.h/.cpp    # 周期表（18 族 × 7 周期 + f 区两行、详情、离子切换）
     │   ├── periodic_table_layout.h  # 118 格纯布局：slot 映射、自适应格子宽度（无 ImGui 依赖）
@@ -653,8 +667,8 @@ ctest --test-dir build --output-on-failure
 ## 命令行
 
 ```bash
-./build/molecule_viewer                         # 默认加载甲烷
-./build/molecule_viewer assets/benzene.mol      # 指定分子
+./build/molecule_viewer                         # 不带参数：进入启动页（不加载默认分子）
+./build/molecule_viewer assets/benzene.mol      # 指定分子，直接进入 Normal 视图
 ./build/molecule_viewer --help                  # 查看帮助
 ./build/molecule_viewer --version               # 查看版本
 ./build/molecule_viewer --dump O                # 打印氧的完整元素报告
@@ -864,15 +878,15 @@ p_z   axis z   lobes 2
 - **[devlog 分支](https://github.com/smallinkfish1/Atomotheca/tree/devlog)**：每天的实现原理、界面截图与发布说明，
   目录约定为 `principles/dayNN-主题.md`、`screenshots/dayNN-描述.png`、`releasenotes/dayNN-主题.md`；
   阶段总览见 `principles/day22-27-阶段A总览.md`、`principles/day28-33-化学引擎.md`、`principles/day34-38-周期表补全.md` 与 `principles/day39-42-能级图与轨道接入.md`，索引见该分支 `README.md`。
-  已归档 Day 15–Day 43（元素数据库 → 周期表 → 能级图 → 轨道 / 电子云 → 原子 / 晶体 / 跃迁 → 化学引擎与 118 元素 → 118 格周期表补全 → 能级图与轨道面板接入 → 主题与 Shell 骨架）。
+  已归档 Day 15–Day 44（元素数据库 → 周期表 → 能级图 → 轨道 / 电子云 → 原子 / 晶体 / 跃迁 → 化学引擎与 118 元素 → 118 格周期表补全 → 能级图与轨道面板接入 → 主题与 Shell 骨架 → 启动页与 Startup 模式）。
 
 `git log` 回答「改了哪些行」，devlog 分支回答「那天为什么这么改、怎么验证」。
 
 ## 版本与发布
 
-- 当前版本 `0.7.0-alpha1`（阶段 E「Vim 式 Shell」预览版，D43 主题与 Shell 骨架），来源是 `CMakeLists.txt`
-  的 `project(VERSION 0.7.0)` 加预发布后缀 `MV_VERSION_SUFFIX "-alpha1"`（正常发布留空），
-  `molecule_viewer --version` 打印 `v0.7.0-alpha1`；**tag 名必须与它一致**（预览 tag `v0.7.0-alpha1`）。
+- 当前版本 `0.7.0-alpha2`（阶段 E「Vim 式 Shell」预览版，D44 启动页与 Startup 模式），来源是 `CMakeLists.txt`
+  的 `project(VERSION 0.7.0)` 加预发布后缀 `MV_VERSION_SUFFIX "-alpha2"`（正常发布留空），
+  `molecule_viewer --version` 打印 `v0.7.0-alpha2`；**tag 名必须与它一致**（预览 tag `v0.7.0-alpha2`）。
   阶段 E 收口日 D49 仍升 `1.0.0` 并清空后缀。
 - 发布由 CI 完成：push `v*` tag 会在 **Linux x86_64 + Windows MSVC** 两平台编译并自动创建 Release
   （Linux `.tar.gz`、Windows `.zip`），见 [Releases](../../releases) 与
@@ -882,7 +896,7 @@ p_z   axis z   lobes 2
   第三位 = 该阶段第几次发布（只增不减、不复用）；`2.0.0` 留给最终收口。
   阶段规划见 [devlog/milestone.md](devlog/milestone.md)，完整规则见 [devlog/generalplan.md](devlog/generalplan.md)。
 - Release 正文自动取自 **devlog 分支** `releasenotes/dayNN-主题.md` 中 `version` 与 tag 相同的文件，
-  按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成、`v0.5.0` 由 Day 34–38 五篇组成、`v0.6.0` 由 Day 39–42 四篇组成；预发布 tag `v0.7.0-alpha1` 会截掉 `-alpha1` 后缀按 `0.7.0` 匹配）；找不到才退回 GitHub 自动生成的 commit 清单。
+  按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成、`v0.5.0` 由 Day 34–38 五篇组成、`v0.6.0` 由 Day 39–42 四篇组成；预发布 tag `v0.7.0-alpha1` / `v0.7.0-alpha2` 会截掉 `-alphaN` 后缀按 `0.7.0` 匹配，故 `v0.7.0-alpha2` 含 D43 + D44 两节）；找不到才退回 GitHub 自动生成的 commit 清单。
   打 tag 前需先把 devlog 分支 push 到 origin。
 - push 到 `main` 只编译验证、不发版；WebAssembly 实验构建走独立的 `web.yml`（当前冻结，不进入日常 Release）。
 

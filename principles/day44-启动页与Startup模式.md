@@ -19,9 +19,9 @@
 
 | 文件 | 改动 | 为什么 |
 |---|---|---|
-| `src/ui/startup.h`（新，30 行） | `enum class StartupAction { None, PeriodicTable, Molecules, IonicCrystal, Settings, Help, Command }`；`drawStartup(ImDrawList* dl, float W, float H, int& cursor)` | 启动页只负责「画 + 收集输入」，返回一个**动作枚举**，由 Shell 决定动作落到哪；D45 命令表可以复用同一套动作 |
+| `src/ui/startup.h`（新，32 行） | `enum class StartupAction { None, PeriodicTable, Molecules, IonicCrystal, Settings, Help, Command }`；`drawStartup(ImDrawList* dl, float W, float H, int& cursor)` | 启动页只负责「画 + 收集输入」，返回一个**动作枚举**，由 Shell 决定动作落到哪；D45 命令表可以复用同一套动作 |
 | `src/ui/startup.cpp`（新，290 行） | `computeLayout` / `drawStartupPage` / `drawStartup`；所有坐标由 `W / H` 推导；键盘 / 鼠标输入；设置 `WantCaptureKeyboard/Mouse` | 见 §2–§4 |
-| `src/ui/molecules_panel.h/.cpp`（新，22 / 131 行） | `MoleculesPanelState { visible, scanned, samples }` + `drawMoleculesPanel`：扫 `assets/` 下的 `.mol / .pdb`（Web 用固定 10 项清单），`Selectable` 列表点击调 `scene::loadMoleculeFile(path)`，另有 `Open .mol / .pdb ...`（复用 `filedialog::openMoleculeDialog`）与 `New molecule` 占位按钮 | 启动页的 `Molecules` 菜单需要一个落点；示例列表与 Ctrl+O / 拖拽共用同一个加载入口；新建属于阶段 G |
+| `src/ui/molecules_panel.h/.cpp`（新，24 / 131 行） | `MoleculesPanelState { visible, scanned, samples }` + `drawMoleculesPanel`：扫 `assets/` 下的 `.mol / .pdb`（Web 用固定 10 项清单），`Selectable` 列表点击调 `scene::loadMoleculeFile(path)`，另有 `Open .mol / .pdb ...`（复用 `filedialog::openMoleculeDialog`）与 `New molecule` 占位按钮 | 启动页的 `Molecules` 菜单需要一个落点；示例列表与 Ctrl+O / 拖拽共用同一个加载入口；新建属于阶段 G |
 | `src/ui/shell.cpp`（重写，208 → 319 行） | 改用 `ImGui::GetForegroundDrawList()`；`modeLabel` / `modeBlockColor` 接 `ShellMode`；`contextText` / `rightText` 在 Startup 或「从 Startup 进 Command」时显示 `Atomotheca` 与 `0,0 All`；命令行按模式显示提示 / 活跃状态消息（绿 / 红） / 琥珀色 `:`；`applyStartupAction` 过渡接线；非 Startup 时调用 `drawPeriodicTable` 与 `drawMoleculesPanel` | 见 §5–§7 |
 | `src/ui/theme.h`（73 → 74 行） | 新增 `kWave = rgba(51,65,84)`（`#334154`，启动页 `~` 列） | 新颜色只加在色板一处 |
 | `src/ui/periodic_table.h` | `PeriodicTableState::visible` 默认值 `true → false` | D44 起所有面板默认关闭；周期表由启动页菜单或 `P` 键打开 |

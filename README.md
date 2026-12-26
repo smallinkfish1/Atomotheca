@@ -15,7 +15,7 @@
 ├── README.md                      ← 本文，索引与约定
 ├── principles/                    实现原理（面向零基础）
 │   ├── day15-元素数据库.md
-│   ├── …（day15 – day42，每天一份）
+│   ├── …（day15 – day43，每天一份）
 │   ├── day22-27-阶段A总览.md      阶段总览 / 验收记录
 │   ├── day27-wasm编译实现原理.md  D27 补记：WebAssembly 构建原理
 │   ├── day28-33-化学引擎.md       阶段 B 总览 / 验收记录
@@ -25,7 +25,8 @@
 │   └── day24-负向验证-壳层写深度.png
 └── releasenotes/                  发布说明（CI 直接读它当 Release 正文）
     ├── day15-元素数据库.md
-    └── day42-阶段D收口.md
+    ├── day42-阶段D收口.md
+    └── day43-主题与Shell骨架.md
 ```
 
 规则：
@@ -79,6 +80,7 @@
 | 40 | 能级图支持全部元素与能级交错：行按 `rank` 稳定排序、f 区 7 框（`kWidestL = 3`）、`BeginChild` 滚动子窗口 + 切换元素两帧内 `SetScrollY` 居中 HOMO；`--dump-levels` 宽度按本图最宽亚层（s/p/d 不变、f 28 字符） | [principles/day40-能级图支持全部元素与能级交错.md](principles/day40-能级图支持全部元素与能级交错.md) | — | [releasenotes/day40-能级图支持全部元素与能级交错.md](releasenotes/day40-能级图支持全部元素与能级交错.md)（`version: 0.6.0`） |
 | 41 | 轨道选择列表由引擎生成：亚层下拉读 `subshells`（默认价层 / `All subshells`、`3d (6 e-)` 标签）、`ui::OrbitalState` 存 `selectedN / selectedL`、切换回退、形状按 l 过滤、选到 f 提示 `f shape not implemented yet` 且不绘制 | [principles/day41-轨道选择列表由引擎生成.md](principles/day41-轨道选择列表由引擎生成.md) | — | [releasenotes/day41-轨道选择列表由引擎生成.md](releasenotes/day41-轨道选择列表由引擎生成.md)（`version: 0.6.0`） |
 | 42 | 阶段 D 收口：`0.6.0`、`docs/data-sources.md` 第 8 节、118 元素遍历与 30 条回归、清理清单、阶段总览、四篇发布说明回填 `0.6.0` | [principles/day42-阶段D收口.md](principles/day42-阶段D收口.md) | — | [releasenotes/day42-阶段D收口.md](releasenotes/day42-阶段D收口.md)（`version: 0.6.0`） |
+| 43 | 主题与 Shell 骨架：`ui/theme.*`（色板、方角细边框 ImGui 样式）、`ui/shell.*`（全屏 `NoInputs` 壳窗口 + `ImDrawList` 自绘 32 px 状态栏与 30 px 命令行）、`ShellState`、背景 `#0D1118`、`main.cpp` 230 行（阶段 E 第 1 天） | [principles/day43-主题与Shell骨架.md](principles/day43-主题与Shell骨架.md) | — | [releasenotes/day43-主题与Shell骨架.md](releasenotes/day43-主题与Shell骨架.md)（`version: pending`） |
 
 阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（阶段 A）、[principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md)（阶段 B）、[principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md)（阶段 C）、[principles/day39-42-能级图与轨道接入.md](principles/day39-42-能级图与轨道接入.md)（阶段 D）；均含目标 / 每天验收记录 / 已知限制。
 
@@ -89,9 +91,10 @@
 | A | D22–D27 | [principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md) | 元素数据补全 → 2D 玻尔视图 → 3D 原子核与壳层 → 离子晶体 → 电子跃迁 → 收口与 CTest；`v0.3.1`（D24 提前）、`v0.3.2`（D27 收口） |
 | B | D28–D33 | [principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md) | 化学规则引擎与 118 元素数据 → 全调用点切换与收口；`v0.4.0`（D33 收口，已打 tag `9e6a25f`） |
 | C | D34–D38 | [principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md) | 118 格周期表 → 元素详情 → 离子排布并入引擎 → 配置缓存 → 收口；`v0.5.0`（已收口，已打 tag） |
-| D（完成） | D39–D42 | [principles/day39-42-能级图与轨道接入.md](principles/day39-42-能级图与轨道接入.md) | 能级图与轨道面板接入新引擎（D39 读 `OrbitalState`、D40 全元素 rank 排序与滚动定位 HOMO、D41 轨道面板亚层列表读 `subshells`）；已收口 `v0.6.0`（待用户打 tag） |
-| E（计划） | D43–D49 | `principles/day43-*.md`、`releasenotes/day43-*.md` | UI 重做（App Shell / 检查器 / 浮层 / 响应式）；收口 `v0.7.0` |
-| 顺延 | D50+ | 待排期 | Web / WebAssembly、晶体与晶胞迭代、分子编辑器、`1.0.0`（见 [backlog.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/backlog.md)） |
+| D（完成） | D39–D42 | [principles/day39-42-能级图与轨道接入.md](principles/day39-42-能级图与轨道接入.md) | 能级图与轨道面板接入新引擎（D39 读 `OrbitalState`、D40 全元素 rank 排序与滚动定位 HOMO、D41 轨道面板亚层列表读 `subshells`）；已收口 `v0.6.0`（已打 tag `v0.6.0`，`d49983b`） |
+| E（进行中） | D43–D49 | [principles/day43-主题与Shell骨架.md](principles/day43-主题与Shell骨架.md)（D43）等，收口后补阶段总览 `principles/day43-49-Vim式UI.md` | Vim 式 Shell（启动页、模式 / 命令、`Esc` 选择器、面板套壳、响应式）；D43 完成主题与 Shell 骨架；收口 `v1.0.0`（UI 完成即 1.0） |
+| 1.x 阶段 | D50–D74 | 见 `main` 的 [dailyplan.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/dailyplan.md) | F 原子浏览增强（D50–D56，`v1.1.0`）→ P GT 周期表（D57–D61，`v1.2.0`）→ G 分子编辑器（D62–D68，`v1.3.0`）→ H 晶体创建（D69–D74，`v1.4.0`） |
+| 顺延 | D75+ | 待排期 | 阶段 I Web / WebAssembly（`web-v1.5.0`，独立线）、最终 `2.0.0`（见 [backlog.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/backlog.md)） |
 
 ## 计划文档（留在 main 分支的 `devlog/`）
 
@@ -122,13 +125,15 @@
 
 **版本号怎么数**（规则全文见 [generalplan.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/generalplan.md)「版本号规则」；阶段表见 [milestone.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/milestone.md)）：
 
-- 第一位 `0`：整个 0.x 阶段都不动，直到**最终收口日**才进 `1.0.0`（原 D49 节点已随 plan3 顺延）；
-- 第二位 = **阶段（板块）**，由计划的阶段表定死：A = `0.3`、B = `0.4`、C = `0.5`、D = `0.6`、
-  E = `0.7`、Web = `1.1`（走 `web-v` 线）；D50+ 的顺延阶段号待重新排期时再定；
+- 第一位 `0`：阶段 A–D 用 `0.x`；**阶段 E 收口即 `1.0.0`**（2026-12-26 用户确认「UI 做完就是 1.0.0」），
+  之后延续 `1.x`，全部阶段与顺延项完成后的最终收口默认 `2.0.0`；
+- 第二位 = **阶段（板块）**：A = `0.3`、B = `0.4`、C = `0.5`、D = `0.6`；`1.x` 线：E = `1.0`（D49）、
+  F = `1.1`（D50–D56）、P = `1.2`（D57–D61）、G = `1.3`（D62–D68）、H = `1.4`（D69–D74）；
+  Web 走独立 `web-v` 线 = `web-v1.5.0`（阶段 I，D75+）；
 - 第三位 = **这个阶段的第几次发布**，从 `.0` 起只增不减、**不复用**。所以「中途提前发一次」
   会让收口号往后挪：阶段 A 在 D24 发了 `0.3.1`，收口就变成 `0.3.2`。
 
-发版**时机**是灵活的（你说够一次就发），但阶段边界不变、门槛不降；`1.0.0` 只出现在最终收口日。
+发版**时机**是灵活的（你说够一次就发），但阶段边界不变、门槛不降；`1.0.0` 出现在阶段 E（UI 完成）收口日，`2.0.0` 为最终收口。
 发版前用 `git tag --sort=-v:refname | head -5` 核对「下一个未用号」。
 
 发布流程由 [.github/workflows/build.yml](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/.github/workflows/build.yml) 负责：
@@ -173,10 +178,14 @@ title: 第 18 天 · 3D s / p 轨道形状   ← 在 Release 里作为这一段�
 | `v0.3.2` | Day 27 收尾后（**已发**） | 阶段 A 收口：离子化合物、电子跃迁、原子场景抽离 + CTest |
 | `v0.4.0` | Day 33 收尾后（已发，`9e6a25f`） | 阶段 B 化学规则引擎：v2 数据、Aufbau/ElectronConfig、118 元素、旧模块切换 |
 | `v0.5.0` | Day 38 收尾后（已发，`932c4bb`） | 阶段 C 周期表补全：118 格 + 镧系/锕系、元素详情、离子排布、缓存 |
-| `v0.6.0` | Day 42 收尾后（2026-12-25，待用户打 tag） | 阶段 D 能级图与轨道面板接入新引擎：全元素 / f 区 7 框 / 滚动定位 HOMO、轨道面板亚层列表读 `subshells` |
-| `v0.7.0` | Day 49 收尾后（计划） | 阶段 E UI 重做：App Shell、检查器、周期表/能级图浮层、响应式与 HiDPI |
-| `web-v1.1.0` | 顺延（D50+，待排期） | **Web / WebAssembly 网页版**（独立 workflow，不进桌面发布线）：等 UI 重做完成后再启动 |
-| `v1.0.0` | 顺延（待定） | 最终收口；原 D49 节点随新计划顺延 |
+| `v0.6.0` | Day 42 收尾后（2026-12-25，已打 tag `v0.6.0`，`d49983b`） | 阶段 D 能级图与轨道面板接入新引擎：全元素 / f 区 7 框 / 滚动定位 HOMO、轨道面板亚层列表读 `subshells` |
+| `v1.0.0` | Day 49 收尾后（计划） | 阶段 E Vim 式 Shell：启动页、模式 / 命令、`Esc` 选择器、面板套壳、响应式（**UI 完成即 1.0.0**） |
+| `v1.1.0` | Day 56 收尾后（计划） | 阶段 F 原子浏览增强：3D 核外电子运动、能层间距缩放与聚焦、2D 课本式结构示意图、`--dump-schematic` |
+| `v1.2.0` | Day 61 收尾后（计划） | 阶段 P GT 周期表：Textbook / GregTech 双配色、矢量材料图标、多形态、全屏视图 |
+| `v1.3.0` | Day 68 收尾后（计划） | 阶段 G Vim 式分子编辑器：Edit 模式、放置 / 建键 / 撤销 / `molfile_writer` 导出 |
+| `v1.4.0` | Day 74 收尾后（计划） | 阶段 H 晶体 / 晶胞与离子化合物创建：5 种内置晶体、多晶胞、创建 |
+| `web-v1.5.0` | 阶段 I（D75+，待排期） | **Web / WebAssembly 网页版**（独立 workflow，不进桌面发布线）：等阶段 H 收口后启动 |
+| `v2.0.0` | 顺延（待定） | 最终收口（原 `1.0.0` 已提前给阶段 E：UI 完成即 1.0） |
 
 > 上表从 `v0.3.1` 起按阶段收口发版，不再按「一天一个 tag」；`v0.4.0` 起按 [milestone.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/milestone.md) 与 [dailyplan.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/dailyplan.md) 排。
 > 阶段制的收口日才打 tag，中间的功能日**照写 `releasenotes/dayNN-主题.md` 但 `version` 填 `pending`**，

@@ -8,7 +8,7 @@ Atomotheca（原子典）是一个用 C++17 + OpenGL 3.3 手写的分子与原�
 
 - 学习导向的桌面工具，不是工业级产品。不追求渲染百万原子，不做量子化学计算、不做分子动力学。
 - 分子查看器已完成：`.mol`(V2000) / `.pdb` 加载、球棍与空间填充模型、轨道相机、Blinn-Phong 双光源、ImGui 面板、射线拾取、键长键角测量、拖拽与文件对话框、无键表时按共价半径推断化学键。
-- Atomotheca 模块：**阶段 A（D22–D27）随 `v0.3.2`、阶段 B（化学规则引擎与 118 元素，D28–D33）随 `v0.4.0` 发布；阶段 C（周期表补全，D34–D38）已随 `v0.5.0` 发布；阶段 D（能级图与轨道接入，D39–D42）已收口并随 `v0.6.0` 发布** —— `src/chemistry/` 规则引擎（schema v2 `ElementDatabase`、`AufbauOrder`、`ElectronConfigEngine` 轨道展开与排布式、`transition`）与完整 118 元素 + 20 条例外数据（`assets/data/elements.json`）；旧 `orbital/element.*` 已退场，全部调用点切到 `chemistry::`；周期表已为 118 格（主表 18×7 + 镧系/锕系两行）并带完整元素详情面板（静态属性、电负性 / 半径 / 氧化态按钮）；离子排布已并入 `ElectronConfigEngine::compute(..., charge)`（D36，`|charge| <= 8`）；`ElectronConfigEngine` 内置 119 格中性排布缓存（D37，`getCachedByZ` 指针稳定，`g_configEngine` 共享给面板）；能级图（D39）改为逐轨道读引擎 `OrbitalState`（删除 UI 侧 `splitElectrons` / `paired` / `single`；D40 起按 `rank` 排序、f 区 7 框、`BeginChild` 滚动并自动定位 HOMO）；轨道面板（D41）亚层下拉改读引擎 `subshells`（默认价层 + `All subshells`、元素/电荷切换回退、形状下拉按 l 过滤、选到 f 提示 `f shape not implemented yet`），另有 2D 玻尔视图、3D 原子核与壳层、NaCl 晶体、电子跃迁、3D 轨道形状、电子云。数据层单测挂 CTest 3 组（`tests/`）。**阶段 E 进行中（D43–D44 完成）**：统一主题 `ui/theme.*` + Vim 式 Shell `ui/shell.*`（全屏 `NoInputs` 壳 + 前景 DrawList 底部 32 px 状态栏 / 30 px 命令行 + 最小 Command 态）＋ 启动页 `ui/startup.*`（无文件参数进 Startup，`j/k`、`Enter`、`1–5`、`;`、鼠标）＋ `ui/molecules_panel.*`（示例列表 / 打开 / New 占位）；周期表与 Molecules 可由启动页菜单或 `P` 打开，其余旧面板 D47 接回；**下一个开发日 D45 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：阶段 E Vim 式 Shell（D43–D49，收口 `1.0.0`）→ **阶段 F 原子浏览增强（D50–D56，`1.1.0`）** → 阶段 P GT 周期表（D57–D61，`1.2.0`）→ 阶段 G Vim 式分子编辑器（D62–D68，`1.3.0`）→ 阶段 H 晶体 / 晶胞创建（D69–D74，`1.4.0`）→ 阶段 I Web（D75+，`web-v1.5.0`）→ 最终 `2.0.0`；计划与视觉稿见 `devlog/atomotheca-ui-plans/`（2026-12-25 起替换原 App Shell 方案），顺延项与 Web 参考见 [devlog/backlog.md](devlog/backlog.md)。f 轨道形状、点云跟随原子仍未排期。阶段与版本总览见 [devlog/milestone.md](devlog/milestone.md)，长期规则与契约见 [devlog/generalplan.md](devlog/generalplan.md)。
+- Atomotheca 模块：**阶段 A（D22–D27）随 `v0.3.2`、阶段 B（化学规则引擎与 118 元素，D28–D33）随 `v0.4.0` 发布；阶段 C（周期表补全，D34–D38）已随 `v0.5.0` 发布；阶段 D（能级图与轨道接入，D39–D42）已收口并随 `v0.6.0` 发布** —— `src/chemistry/` 规则引擎（schema v2 `ElementDatabase`、`AufbauOrder`、`ElectronConfigEngine` 轨道展开与排布式、`transition`）与完整 118 元素 + 20 条例外数据（`assets/data/elements.json`）；旧 `orbital/element.*` 已退场，全部调用点切到 `chemistry::`；周期表已为 118 格（主表 18×7 + 镧系/锕系两行）并带完整元素详情面板（静态属性、电负性 / 半径 / 氧化态按钮）；离子排布已并入 `ElectronConfigEngine::compute(..., charge)`（D36，`|charge| <= 8`）；`ElectronConfigEngine` 内置 119 格中性排布缓存（D37，`getCachedByZ` 指针稳定，`g_configEngine` 共享给面板）；能级图（D39）改为逐轨道读引擎 `OrbitalState`（删除 UI 侧 `splitElectrons` / `paired` / `single`；D40 起按 `rank` 排序、f 区 7 框、`BeginChild` 滚动并自动定位 HOMO）；轨道面板（D41）亚层下拉改读引擎 `subshells`（默认价层 + `All subshells`、元素/电荷切换回退、形状下拉按 l 过滤、选到 f 提示 `f shape not implemented yet`），另有 2D 玻尔视图、3D 原子核与壳层、NaCl 晶体、电子跃迁、3D 轨道形状、电子云。CTest 5 组（`tests/`：数据层 3 组 + `command` 675 / `mode` 18）。**阶段 E 进行中（D43–D45 完成）**：统一主题 `ui/theme.*` + Vim 式 Shell `ui/shell.*`（全屏 `NoInputs` 壳 + 前景 DrawList 底部 32 px 状态栏 / 30 px 命令行）+ 启动页 `ui/startup.*`（无文件参数进 Startup，`j/k`、`Enter`、`1–5`、`;`、鼠标）+ `ui/molecules_panel.*`（示例列表 / 打开 / New 占位）；D45 起命令行可输入并执行第一批 27 条命令（`app/mode.*` 模式与 Esc 优先级、`app/command.*` + `command_table.cpp` 单一命令表、`ui/command_line.*` 输入 / Tab 补全 / 历史、`ui/shell_actions.*` 动作落地与旧面板临时 `panelOrder`），启动页菜单复用命令表，控制面板 / 周期表 / 能级图 / 2D 视图 / Molecules 接回绘制（其余面板 D47 套壳），Normal 下 `Esc` 改为逐层关闭（不再退出，退出用 `:q`）；**下一个开发日 D46 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：阶段 E Vim 式 Shell（D43–D49，收口 `1.0.0`）→ **阶段 F 原子浏览增强（D50–D56，`1.1.0`）** → 阶段 P GT 周期表（D57–D61，`1.2.0`）→ 阶段 G Vim 式分子编辑器（D62–D68，`1.3.0`）→ 阶段 H 晶体 / 晶胞创建（D69–D74，`1.4.0`）→ 阶段 I Web（D75+，`web-v1.5.0`）→ 最终 `2.0.0`；计划与视觉稿见 `devlog/atomotheca-ui-plans/`（2026-12-25 起替换原 App Shell 方案），顺延项与 Web 参考见 [devlog/backlog.md](devlog/backlog.md)。f 轨道形状、点云跟随原子仍未排期。阶段与版本总览见 [devlog/milestone.md](devlog/milestone.md)，长期规则与契约见 [devlog/generalplan.md](devlog/generalplan.md)。
 - 化学数据一律放 `assets/data/*.json`，C++ 代码里禁止硬编码大段化学数据。
 - 第 21 天完成架构拆分：`main.cpp` 只做窗口与调度，`app/` `render/` `ui/` `orbital/` 四层，依赖单向向下。
 - **最终形态包含网页版**：同一份 C++ 用 Emscripten 编成 WebAssembly 跑在浏览器里（不是另写一套前端）。
@@ -82,14 +82,15 @@ cd build-web && python3 -m http.server 8765
 
 ## 测试与验证
 
-第 27 天起数据层有 CTest 单元测试（`tests/`），第 28–33 天扩展为 3 组：`element_data`、`crystal_data`、`chemistry_data`；
+第 27 天起有 CTest 单元测试（`tests/`），第 28–33 天数据层 3 组（`element_data`、`crystal_data`、`chemistry_data`），
+D45 新增 `command`（命令表 / 解析 / 补全，675 checks）与 `mode`（模式与 Esc 优先级，18 checks）共 5 组；
 `mv_data` 只链 `chemistry/{element_database,aufbau_order,electron_config,transition}.cpp` + `data/{crystal,crystal_loader}.cpp` + json，
-**不链 glad / GLFW / ImGui**，无窗口可跑；其余验证靠下面的命令，全部要真跑：
+`test_command` / `test_mode` 只链 `app/`、`orbital/` 纯逻辑 + `mv_data`，**都不链 glad / GLFW / ImGui**，无窗口可跑；其余验证靠下面的命令，全部要真跑：
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
-ctest --test-dir build --output-on-failure   # 期望 3/3 passed：element_data 6457、crystal_data 48、chemistry_data 28170 checks
+ctest --test-dir build --output-on-failure   # 期望 5/5 passed：element_data 6457、crystal_data 48、chemistry_data 28170、command 675、mode 18 checks
 
 ./build/molecule_viewer --help
 ./build/molecule_viewer --version
@@ -177,7 +178,7 @@ ctest --test-dir build --output-on-failure   # 期望 3/3 passed：element_data 
 **第二位 = 阶段**（A `0.3` / B `0.4` 化学引擎 / C `0.5` 周期表补全 / D `0.6` 能级图与轨道 / E `1.0` Vim 式 Shell（UI 完成即 1.0）；1.x 线：F `1.1` 原子浏览增强 / P `1.2` GT 周期表 / G `1.3` 分子编辑器 / H `1.4` 晶体创建 / Web `web-v1.5.0` 独立线，阶段 I D75+）；
 **第三位 = 该阶段第几次发布**（`.0` 起，只增不减、不复用）。
 中途提前发版消耗一个 patch 号，收口日取「下一个未用号」；`2.0.0` 只在最终收口日。
-**预发布**：`CMakeLists.txt` 的 `project(VERSION)` 只写数字 `x.y.z`，后缀放同文件 `MV_VERSION_SUFFIX`（当前 `"-alpha2"`，正常发布留空），`--version` 打印 `v0.7.0-alpha2`；CI 对预发布 tag 截掉 `-xxx` 后缀按 `0.7.0` 匹配 `releasenotes` 的 `version`；`build.yml` 只把 `-beta` / `-rc` 自动标 prerelease，`-alpha` 需在 GitHub Release 页手动勾选 Pre-release。
+**预发布**：`CMakeLists.txt` 的 `project(VERSION)` 只写数字 `x.y.z`，后缀放同文件 `MV_VERSION_SUFFIX`（当前 `"-alpha3"`，正常发布留空），`--version` 打印 `v0.7.0-alpha3`；CI 对预发布 tag 截掉 `-xxx` 后缀按 `0.7.0` 匹配 `releasenotes` 的 `version`；`build.yml` 只把 `-beta` / `-rc` 自动标 prerelease，`-alpha` 需在 GitHub Release 页手动勾选 Pre-release。
 发版前 `git tag --sort=-v:refname | head -5` 核对，**已发过的号不许回收**。
 
 **两条发布线不能混**（2026-12-12 定；见 [devlog/generalplan.md](devlog/generalplan.md)「两条发布线」）：
@@ -202,8 +203,8 @@ ctest --test-dir build --output-on-failure   # 期望 3/3 passed：element_data 
 ```
 src/
 ├── main.cpp           239   入口 / 窗口装配 / renderFrame 调度（含 updateExcitation）/ 清理（碰 GL）
-├── app/                     应用层：不碰 GL，不碰 ImGui（input.cpp 例外：读 ImGui 的 WantCapture）
-│   ├── app_state.h    267   全部全局状态与常量（inline 变量）+ `ShellMode` / `ShellState g_shell`（D44 Startup / Normal / Command / Edit）+ `g_molecules` + 晶体/原子模型互斥入口 + `g_transitions` / `g_excitation` / `g_configEngine`
+├── app/                     应用层：不碰 GL，不碰 ImGui（input.cpp 例外：读 ImGui 的 WantCapture；mode / command 为纯逻辑）
+│   ├── app_state.h    269   全部全局状态与常量（inline 变量）+ `using ShellMode = app::Mode` / `ShellState g_shell`（mode / startupIndex / commandReturn / commandLine / panelOrder）+ `g_molecules` + 晶体/原子模型互斥入口 + `g_transitions` / `g_excitation` / `g_configEngine`
 │   ├── atom_state.h    92   当前原子：z / charge / view + 3D 模型三个开关 + select/addCharge/registeredIon
 │   ├── ionic_state.h   34   离子晶体：visible / crystalIndex / repeat / radiusScale
 │   ├── view_mode.h     31   ViewMode { Atom2D, Atom3D }
@@ -214,7 +215,11 @@ src/
 │   ├── scene.h         74   分子、元素库、晶体库、跃迁表、几何工具的声明
 │   ├── scene.cpp      239   加载文件、元素库/晶体库/跃迁表、状态提示、原子半径、键模型、邻居与键角、分子隐藏判断、启动摘要打印
 │   ├── input.h         18   input::attach()
-│   ├── input.cpp      319   鼠标 / 滚轮 / 键盘（V / A / N / E / I / + / -）/ 拖拽回调 + 拾取
+│   ├── input.cpp      319   鼠标 / 滚轮 / 键盘（V / A / N / E / I / + / -）/ 拖拽回调 + 拾取（D45 起 Normal / Command / Startup 被 Shell 的 WantCapture 屏蔽）
+│   ├── mode.h          60 / .cpp 49   阶段 E（D45）：`Mode` 四态、`EscAction` / `EscContext`、`decideEsc` 7 级优先级、`modeName`
+│   ├── command.h      122  阶段 E（D45）：命令接口 —— `CommandSpec` / `CommandResult` / `CommandAction`、`CommandRegistry` 声明
+│   ├── command.cpp    352   阶段 E（D45）：`parseLine`（冒号 / 引号 / `!` / 缩写优先 / 歧义）、`complete` 命令名补全、`helpText`
+│   ├── command_table.cpp 445   阶段 E（D45）：唯一 27 条 `CommandSpec` 表 + 各命令纯处理器（只校验并返回动作）
 │   ├── cli.h           30   cli::Options / cli::parse()
 │   └── cli.cpp       1103   --help / --version / 十个 --dump（含 --dump-transition / --dump-cache-stats）；全部输出英文 ASCII
 ├── render/                  渲染层：唯一调用 OpenGL 的地方
@@ -222,7 +227,9 @@ src/
 │   └── renderer.cpp  1222   初始 GL 状态 + 着色器 + uniform 缓存 + 网格上传 + 三阶段绘制编排 + 原子/晶体实例批次 + 3D 壳层闪光 + 释放
 ├── ui/                      ImGui 层：不碰 GL
 │   ├── theme.h 74 / .cpp 103   阶段 E（D43）色板、方角细边框 `applyTheme()`、`drawModeBlock()`
-│   ├── shell.h 22 / .cpp 319   阶段 E（D43–D44）Vim 式 Shell：全屏 `NoInputs` 壳 + 前景 DrawList 自绘状态栏 / 命令行 + 模式接线（Startup / 最小 Command）
+│   ├── shell.h 24 / .cpp 508   阶段 E（D43–D45）Vim 式 Shell：全屏 `NoInputs` 壳 + 前景 DrawList 底部两行 + 模式路由 / `decideEsc` 执行 / Normal 快捷键接管 / 接回旧面板绘制（超 420 行预算，待整理）
+│   ├── command_line.h 51 / .cpp 326   阶段 E（D45）Command 输入：`CommandLineState`、字符队列、Tab 补全循环、Up/Down 历史、Ctrl+U/W、候选弹窗与输入行绘制
+│   ├── shell_actions.h 39 / .cpp 417   阶段 E（D45）命令动作落地：打开 / 重载文件、开面板、改电荷 / 元素 / 视图 / 轨道 / 云 / 晶体、`panelOrder` 栈与 `:close` / `:only`
 │   ├── startup.h 32 / .cpp 290   阶段 E（D44）启动页：`~` 列、字距标题、5 项菜单、键位提示、`j/k` / `Enter` / `1–5` / `;` / 鼠标
 │   ├── molecules_panel.h 24 / .cpp 131   阶段 E（D44）Molecules 浮层：示例列表（桌面扫描 / Web 固定 10 项）、打开文件、New 占位
 │   ├── control_panel.h 22   主面板与 3D 标签声明
@@ -359,6 +366,7 @@ grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/
 | Day 42 | 阶段 D 收口（`0.6.0`）：`CMakeLists` 版本升 `0.6.0`（`--version` → `Molecule Viewer v0.6.0`）；`docs/data-sources.md` 新增第 8 节（阶段 D 展示层约定：能级图数据来源 / rank / 滚动 / ASCII 宽度，轨道面板价层判据与 f 提示，数据与 `--dump*` 不变）；清理清单 grep（旧模块 / JSON 访问 / UI 解析 / 第二份洪特 / 字符串拼接 / 旧字段 / ASCII / 分层 / 测试 / 临时文件）全部通过；118 元素遍历 `--dump` 与 `--dump-levels` exit 0 且字段完整（0 失败）；30 条回归 + `--dump-cache-stats` 全过；devlog 新增阶段总览 `principles/day39-42-能级图与轨道接入.md`、D42 原理与发布说明，D39–D42 四篇 `releasenotes` 同填 `0.6.0` | 完成，收口 `0.6.0`，用户已打 tag `v0.6.0`（`d49983b`）；构建 0 warning、ctest 3/3（6457 + 48 + 28170）、`main.cpp` 246 行、glad 3 行、ASCII 0 |
 | Day 43 | 阶段 E 第 1 天：主题与 Shell 骨架（`ui/theme.{h,cpp}` 73 / 103 行：色板、方角细边框 `applyTheme`、`drawModeBlock`；`ui/shell.{h,cpp}` 22 / 208 行：唯一全屏 `NoInputs` 壳窗口 + `ImDrawList` 自绘 32 px 状态栏（模式块 / 文件·原子·键 / 右侧 `3D/2D 缩放% 1,1`）与 30 px 命令行（`W<700` 短提示）；`ShellState g_shell` 固定 Normal；默认 `bgColor` 改 `#0D1118`；`main.cpp` 246→230 行只调 `ui::drawShell()`，旧面板窗口 D47 接回；`CMakeLists` 加 `theme.cpp` / `shell.cpp`；随后按用户预览发版决定升 `project VERSION 0.7.0` + `MV_VERSION_SUFFIX "-alpha1"`（`--version` → `v0.7.0-alpha1`，预览 tag `v0.7.0-alpha1` 已由用户打 `f5851d8`）） | 完成；构建 0 warning、ctest 3/3（6457 + 48 + 28170）、30 条 `--dump*` 逐字回归一致、`--dump-cache-stats` exit 0、glad 3 行、ASCII 0、`main.cpp` 230 行；GUI 预期结果见 devlog `principles/day43-主题与Shell骨架.md` §7 |
 | Day 44 | 阶段 E 第 2 天：启动页与 Startup 模式（`ui/startup.{h,cpp}` 32 / 290 行：`~` 列 + 字距 `ATOMOTHECA` + 副标题 / 版本行 + 5 项菜单 + 键位提示，`j/k`、`Enter`、`1–5`、`;`（`:` 键位）、鼠标悬停（仅移动时改光标）/ 点击，`WantCaptureKeyboard/Mouse` 挡旧输入；`ui/molecules_panel.{h,cpp}` 24 / 131 行：扫 `assets/` 示例（Web 固定 10 项）+ `Open` 对话框 + `New molecule` 占位；`shell.cpp` 319 行改前景 DrawList、`ShellMode` 枚举 / `ShellState{mode=Startup, startupIndex, commandReturn}` / `g_molecules`、最小 Command 态（Normal `;` 进、`Esc` 回）、`applyStartupAction` 接线 Period / Molecules / Ionic crystals / Settings·Help 占位；`theme.h` 加 `kWave #334154`；`periodic_table.h` 默认 `visible=false`；`cli.h/.cpp` 默认路径清空与帮助文案；`main.cpp` 239 行无参数留在 Startup、带文件加载后设 Normal；`CMakeLists` 加 `startup.cpp` / `molecules_panel.cpp`、`MV_VERSION_SUFFIX "-alpha2"`（`--version` → `v0.7.0-alpha2`，预览 tag `v0.7.0-alpha2` 待用户打）） | 完成；构建 0 warning、ctest 3/3（6457 + 48 + 28170）、30 条 `--dump*` 逐字回归一致、`--dump-cache-stats` exit 0、glad 3 行、ASCII 0、`main.cpp` 239 行；GUI 预期结果见 devlog `principles/day44-启动页与Startup模式.md` §10 |
+| Day 45 | 阶段 E 第 3 天：模式状态机、命令解析与命令表第一批（`app/mode.{h,cpp}` 60 / 49 行：`Mode` 四态 + `decideEsc` 7 级 Esc 优先级（Normal Esc 不再退出，退出改用 `:q` / `:qa`）；`app/command.{h,cpp}` 122 / 352 行：冒号 / 引号 / `!` / 显式缩写优先 / 唯一前缀 / 歧义与未闭合引号错误、`complete` 命令名补全、`helpText` 自文档；`app/command_table.cpp` 445 行：唯一 27 条 `CommandSpec` 表 + 纯处理器；`ui/command_line.{h,cpp}` 51 / 326 行：自绘 `:` 输入框、`InputQueueCharacters`、Tab 补全循环与候选弹窗、Up/Down 历史（100 条）、Ctrl+U/W、Backspace 连删；`ui/shell_actions.{h,cpp}` 39 / 417 行：动作落地（开 / 重载文件、面板、电荷 / 元素 / 视图 / 模型 / 标签 / 旋转 / 轨道 / 云 / 晶体）与临时 `panelOrder`；`app/app_state.h` 269 行：`using ShellMode = app::Mode`、`ShellState` 加 `commandLine` / `panelOrder`；`shell.h/.cpp` 24 / 508 行：`WantCaptureKeyboard/Mouse` 接管、Normal 复刻旧快捷键、启动页菜单复用命令表、控制面板 / 周期表 / 能级图 / 2D 视图 / Molecules 接回绘制；`main.cpp` 239 行传 `render::cloudStats()`；`CMakeLists` 加 `mode / command / command_table / command_line / shell_actions` 五源、`MV_VERSION_SUFFIX "-alpha3"`（`--version` → `v0.7.0-alpha3`，预览 tag `v0.7.0-alpha3` 待用户打）；`tests/test_mode.cpp` 104 行 18 checks、`tests/test_command.cpp` 451 行 675 checks） | 完成；clean 构建 0 warning、ctest 5/5（6457 + 48 + 28170 + 675 + 18）、30 条 `--dump*` 逐字回归一致、`--dump-cache-stats` exit 0、glad 3 行、ASCII 0；GUI 预期结果见 devlog `principles/day45-模式状态机与命令表.md` §10；行数超预算（shell 508 > 420、command 352 > 300、command_table 445 > 260）记为技术债 |
 
 Day 21 只做重构、不加功能。所有 `--dump*` 输出必须与 v0.2.2 逐字相同 —— 这是重构的验收标准。
 Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子数、区块、离子半径、壳层），
@@ -366,7 +374,7 @@ Day 22 起 `--dump <符号>` 的输出格式**发生了变化**（多了中子�
 Day 23 起「现在看哪个原子」只有 `app::AtomState` 一处；新增面板要读它就传引用，
 **不要**再往 `PeriodicTableState` 或别的地方加一份 `z` / `charge`。
 
-**D45 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：D34–D74 共 41 天、七个阶段（阶段 C D34–D38 已完成并收口 `0.5.0`、阶段 D D39–D42 已完成并随 `v0.6.0` 发布、阶段 E D43–D44 已完成）
+**D46 起按 [devlog/dailyplan.md](devlog/dailyplan.md) 推进**：D34–D74 共 41 天、七个阶段（阶段 C D34–D38 已完成并收口 `0.5.0`、阶段 D D39–D42 已完成并随 `v0.6.0` 发布、阶段 E D43–D45 已完成）
 （C 周期表补全 D34–D38 / D 能级图与轨道接入 D39–D42 / E Vim 式 Shell D43–D49 / **F 原子浏览增强 D50–D56** / P GT 周期表 D57–D61 / G 分子编辑器 D62–D68 / H 晶体创建 D69–D74），
 阶段末的收口日才打 tag（`0.5.0` / `0.6.0` / `1.0.0` / **`1.1.0`** / `1.2.0` / `1.3.0` / `1.4.0`，Web 独立线 `web-v1.5.0`，最终 `2.0.0`）；阶段 B（D28–D33）已完成并收口 `0.4.0`。
 开工前读 [devlog/milestone.md](devlog/milestone.md)（当前位置、完成定义、收口门槛）、[devlog/generalplan.md](devlog/generalplan.md)（基线、D1–D12、UI 约定 U1–U8、原子浏览约定 F1–F6、模块边界、接口契约、schema v2）
@@ -383,6 +391,7 @@ Web（阶段 I，D75+）、f 轨道形状与 `2.0.0` 在 [devlog/backlog.md](dev
 | `AppState` 与 `UiState` 边界模糊 | `renderMode` 在 `UiState`、`molR` 在 `AppState`，目前按历史习惯分 | 判据应为「是不是用户直接拖出来的」；真要整理得一次性对齐所有字段 |
 | `ui::draw*` 全部读全局状态 | ImGui 立即模式天然适合「状态在外面」，所以不打算改成参数化 | 已写进文档，避免后来者误以为是遗漏 |
 | `picking.h` / `molecule.h` / `sphere.h` 仍在 `src/` 根 | 被所有层共用 | 真要整理建议建 `src/core/`，不急 |
+| D45 命令 / Shell 行数超预算 | `ui/shell.cpp` 508（预算 ≤ 420）、`app/command.cpp` 352（≤ 300）、`app/command_table.cpp` 445（≤ 260）；第一批 27 条命令 + 输入 / 历史 / 补全一次落地，注释占比较高 | 功能无碍；D46 接参数补全 / Output 时按分类拆 handler，D47 面板注册表上线后把 Shell 旧面板接线与 `panelOrder` 外移 |
 | 透明渲染只做了瓣级排序 | Day 18 已实现：先不透明、再按瓣心距离从远到近、关深度写入、每瓣分背面/正面两次画 | 轨道与原子相交时的排序仍是近似；要精确需要逐三角形排序或 OIT，超出本项目范围 |
 | 轨道固定在分子中心 | `drawOrbitals` 用单位网格 × `molR × 1.3` 缩放，不支持跟随某个原子 | 跟随原子需要「选原子 → 选轨道」的交互设计 |
 | 轨道形状只有一种颜色 | 相邻瓣的波函数符号相反（+ / −），Day 18–19 都没表达；Day 20 的点云已经按相位染色 | 形状要表达相位，得按「瓣」给两套配色，和 `lobeCenters` 天然对得上，可以低成本补 |

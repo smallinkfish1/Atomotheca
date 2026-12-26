@@ -20,7 +20,7 @@
 - 读取 `.mol`（V2000）与 `.pdb` 文件，无键表时按共价半径自动推断
 - 自动居中、按分子大小自动适配相机
 - Dear ImGui 控制面板：模型、半径、光照、背景实时调节
-- **Vim 式 Shell（阶段 E 进行中，D43–D44；预览版 `0.7.0-alpha2`）**：3D 视口全屏、无顶栏 / 侧栏，底部固定两行——32 px 状态栏（`-- NORMAL --` / `-- STARTUP --` / `-- COMMAND --` 模式块、文件名 / 原子数 / 键数或启动页 `Atomotheca`、右侧 `3D/2D` 与缩放百分比）与 30 px 命令行（提示 / 状态消息 / 命令 `:`）；无文件参数启动进入启动页（`ATOMOTHECA` 标题、`~` 列、5 项菜单：Periodic table / Molecules / Ionic crystals / Settings / Help，支持 `j/k`、`Enter`、`1–5`、`:` 与鼠标），带文件参数直接进入 Normal；统一深色主题 `#0D1118` 与方角细边框样式；`Molecules` 浮层可浏览 `assets/` 示例（`.mol` / `.pdb`）并加载或打开文件
+- **Vim 式 Shell（阶段 E 进行中，D43–D45；预览版 `0.7.0-alpha3`）**：3D 视口全屏、无顶栏 / 侧栏，底部固定两行——32 px 状态栏（`-- NORMAL --` / `-- STARTUP --` / `-- COMMAND --` 模式块、文件名 / 原子数 / 键数或启动页 `Atomotheca`、右侧 `3D/2D` 与缩放百分比）与 30 px 命令行（提示 / 状态消息 / 命令 `:` 输入框）；无文件参数启动进入启动页（`ATOMOTHECA` 标题、`~` 列、5 项菜单：Periodic table / Molecules / Ionic crystals / Settings / Help，支持 `j/k`、`Enter`、`1–5`、`:` 与鼠标），带文件参数直接进入 Normal；统一深色主题 `#0D1118` 与方角细边框样式；`Molecules` 浮层可浏览 `assets/` 示例（`.mol` / `.pdb`）并加载或打开文件；**Command 模式可输入并执行 27 条命令**（文件 / 面板 / 视图 / 电荷 / 元素 / 轨道 / 电子云 / 晶体等），支持 Tab 命令名补全弹窗、Up/Down 历史、`Ctrl+U` / `Ctrl+W`、`Esc` 逐层退出；`Esc` 优先级状态机（取消选中 → 关最上层普通面板 → Normal 打开选择器占位；不再退出程序，退出用 `:q`）
 - 点击原子高亮并显示标签，测量键长与键角
 - **元素数据库（Atomotheca）**：118 个元素（H–Og，1–7 周期）的静态数据由 `assets/data/elements.json`（schema v2）驱动，
   电子排布、壳层与常见离子由 `src/chemistry/` 规则引擎现算（Aufbau 顺序、20 个元素的例外补丁、泡利 / 洪特轨道展开），
@@ -41,24 +41,24 @@
 - **电子跃迁演示**：在能级图点最高占据亚层上方的空轨道激发单个电子，演示吸收 / 回落 500 ms 过程；
   类氢体系用 Rydberg 公式，其余查 `assets/data/transitions.json` 的示意谱线，光子颜色随波长变化
 - **命令行数据验证**：`--dump*` 在无显卡环境下输出元素报告、周期表、能级图、壳层、3D 原子模型、晶体、跃迁与轨道 / 电子云自检，
-  `--dump-cache-stats` 校验配置缓存命中与指针稳定；数据层另有 CTest 3 组单元测试
+  `--dump-cache-stats` 校验配置缓存命中与指针稳定；另有 CTest 5 组单元测试（数据层 3 组 + 命令表 / 模式状态机 2 组）
 
 <!-- 截图见 devlog 分支 screenshots/，例如 day24-3D原子模型-铁.png -->
 
 ## 操作
 
-> **阶段 E 进行中（D44）**：外壳已切到 Vim 式 Shell，无参数启动显示启动页、带文件参数直接进入 Normal；周期表与 Molecules 面板可由启动页菜单或 `P` 键打开，控制面板 / 能级图 / 轨道 / 电子云 / 2D 视图等窗口将在 D47 面板套壳时接回；这之前旧快捷键仍会更新状态，但画面上暂时只显示 3D 视口与底部两行。命令行目前只到最小 Command 态（Normal 下按 `;` 即 `:` 键进入，`Esc` 返回），输入框与命令解析在 D45–D46。
+> **阶段 E 进行中（D45）**：外壳已切到 Vim 式 Shell，无参数启动显示启动页、带文件参数直接进入 Normal；底部命令行已可输入并执行第一批 27 条命令（Normal / 启动页按 `;` 即 `:` 键进入 Command，`Esc` 逐层退出）；控制面板、周期表、能级图、2D 玻尔视图与 Molecules 已接回绘制，轨道 / 电子云控制项仍在 Control Panel 中，独立面板壳与 `Esc` 选择器在 D47；命令行参数补全与 Output 浮层在 D46，`hjkl` 旋转、Help 与 `:set` 在 D48。Normal 下 `Esc` 已不再退出程序：取消选中 → 关闭最上层普通面板 → 无面板时提示选择器将在第 47 天接入；退出请用 `:q` / `:qa`。
 
 ### 启动页（不带文件参数启动时）
 
 - **`j` / `k`**：菜单光标下移 / 上移（循环）
 - **`Enter`**（含小键盘）：打开当前选中项
 - **`1`–`5`**：直接打开对应菜单项
-- **`;`**（即 `:` 键位）：进入 Command 态（`Esc` 返回启动页）
+- **`;`**（即 `:` 键位）：进入 Command 态，可输入命令（`Esc` 返回启动页）
 - **鼠标移动**：光标跟随指针（仅在鼠标移动时改变）；**左键点击**菜单项打开
 - 启动页期间旧快捷键（`P` / `V` / `Esc` 等）与相机拖拽被屏蔽，不会误改状态或关窗口
-- 菜单动作：Periodic table 打开周期表、Molecules 打开示例浮层、Ionic crystals 切换 NaCl 晶体视图；
-  Settings / Help 暂以底部状态消息提示尚未上线
+- 菜单动作：Periodic table 打开周期表、Molecules 打开示例浮层、Ionic crystals 切换 NaCl 晶体视图（均进入 Normal）；
+  Settings / Help 暂在命令行显示 `E: settings panel is available from day 48` / `E: help panel is available from day 48`（仍在启动页）
 
 - **鼠标左键拖拽**：旋转视角
 - **鼠标左键单击**：选中原子（高亮 + 标签）
@@ -78,6 +78,38 @@
 - **I 键**：显示 / 隐藏离子晶体（与 3D 原子模型互斥）
 - **`+` / `-` 键**：当前原子电荷 +1 / −1（周期表元素选择、能级图、2D 玻尔视图、3D 原子模型同步）
 - **Esc 键**：取消选择（没有选中时退出）
+
+### 命令行（Command 模式）
+
+在 Normal 或启动页按 `;`（即 `:` 键位）进入 Command：模式块变 `-- COMMAND --`，命令行行显示琥珀色 `:` 与闪烁块光标，输入后按 `Enter` 执行；`Esc` 有补全弹窗时先关弹窗，否则取消输入并回到进入前的模式。执行成功在命令行显示绿色回显，失败显示红字 `E: ...` 并留在当前模式（继续打字即收起旧消息）。
+
+输入键位：ASCII 字符直接输入；`Backspace` 删除（可按住连删）；`Tab` / `Shift+Tab` 补全命令名并在候选间循环（唯一候选直接填入并补一个空格，多候选在命令行上方弹出最多 8 行）；`Up` / `Down` 翻阅最近 100 条历史（进程内保存，不写磁盘）；`Ctrl+U` 清空整行；`Ctrl+W` 删除前一个词。当前不支持左右移动光标 / 中间插入。
+
+第一批 27 条命令（支持省略前导 `:`、命令名大小写不敏感、参数用双引号包裹空格；末尾 `!` 先接受并忽略，`:e!` 等价 `:reload`；显式缩写优先于唯一前缀，前缀歧义报 `E: ambiguous command: pa (panel, panels)`）：
+
+| 分类 | 命令 |
+|---|---|
+| 文件 / 会话 | `:open`（`:o`，无参弹文件对话框，带路径直接加载）、`:reload`、`:startup`（`:home`，回启动页）、`:q` / `:qa`（`:qall`，退出；Web 忽略）、`:version`（`:ver`）、`:help`（`:h`，D48 占位） |
+| 面板 / 视图 / 原子 | `:panel`（`:p`，`control` / `periodic` / `levels` / `orbital` / `cloud` / `molecules`）、`:panels`（D47 占位）、`:close`（`:clo`）、`:only`、`:view <3d\|2d>`、`:model <ball\|space>`、`:labels <all\|selected\|off>`、`:rotate [on\|off]`、`:charge`（`:ch`，`<+n\|-n\|0>`，裸 `0` 归零、`±n` 为增量）、`:element`（`:el`，`<sym\|Z>`）、`:table`（`:t`）、`:levels`（`:lv`，`[sym]`）、`:orbital`（`:orb`，`<shape>`，如 `pz` / `dxy` / `dz2`）、`:cloud`（`:cl`，`[n orbital]`，如 `2p` / `3dz2`）、`:crystal`（`:cr`，`[name]`，默认当前 / `nacl`）、`:molecules`（`:mol`）、`:settings`（D48 占位） |
+| 设置 | `:set`（D48 占位） |
+| 编辑器（阶段 G） | `:edit`（`:e`）、`:write`（`:w`），返回 `E: editor / write is available in stage G` |
+
+示例：
+
+```text
+:charge +1                       # 回显 Fe  charge +1  (26 p, 25 e-)，电荷同步到周期表 / 能级图 / 2D / 3D
+:charge 0                        # Fe  neutral  (26 p, 26 e-)
+:open assets/water.mol           # 加载水分子并回到 Normal
+:table                           # 打开周期表（或 :molecules / :crystal nacl / :levels U）
+:orbital pz                      # 显示 p_z 轨道形状；:cloud 3dz2 显示 3d_z2 电子云
+:foo                             # E: unknown command: foo（红字，留在 Command）
+:pa                              # E: ambiguous command: pa (panel, panels)
+:edit                            # E: editor is available in stage G
+:startup                         # 回到启动页
+:q                               # 退出（Esc 在 Normal 无面板无选中时不再退出程序）
+```
+
+`Esc` 优先级（高 → 低，命中即停）：Command 补全弹窗 → 取消命令输入 → 关闭浮层（Output / 选择器，D46–D47）→ 关闭最上层普通面板 → 取消原子选中 → Edit 回 Normal（阶段 G）→ Normal 打开 Panels & Views 选择器（D47 接回，现在提示 `Panels & Views switcher is coming on day 47`）→ Startup 无操作。
 
 ### 打开分子文件
 
@@ -102,7 +134,7 @@
 
 ## 控制面板
 
-左上角面板可实时调节，改完立即生效，无需重新编译：
+按 `Tab` 打开（默认关闭）；可实时调节，改完立即生效，无需重新编译：
 
 - **MOLECULE**：文件名、原子数、键数、分子半径；打开 `.mol` / `.pdb` 文件
 - **SELECTION**：选中原子的元素、坐标、键长、键角
@@ -476,7 +508,7 @@ molecule-viewer/
 ├── docs/
 │   └── data-sources.md    # 元素数据字段来源、缺失值策略与 JSON 解析许可清单
 ├── devlog/                # 开发计划与规则：milestone / generalplan / dailyplan / backlog
-├── tests/                 # CTest 数据层单测（check.h / test_element / test_chemistry / test_crystal）
+├── tests/                 # CTest 单测（check.h / test_element / test_crystal / test_chemistry / test_command / test_mode）
 ├── external/
 │   ├── glad/              # 随仓库提供
 │   ├── json/              # nlohmann/json 单头文件，随仓库提供
@@ -491,6 +523,9 @@ molecule-viewer/
     │   ├── camera.h       # 球坐标 → 视点 / view / projection
     │   ├── scene.h/.cpp   # 分子加载、三个数据库加载、原子半径、键模型、邻居与键角
     │   ├── input.h/.cpp   # 鼠标 / 滚轮 / 键盘 / 拖拽回调 + 拾取
+    │   ├── mode.h/.cpp    # 阶段 E（D45）：Mode 四态、EscAction / EscContext、decideEsc 7 级优先级
+    │   ├── command.h/.cpp # 阶段 E（D45）：命令行解析、命令名补全、帮助文本（不碰 ImGui / GL）
+    │   ├── command_table.cpp  # 阶段 E（D45）：唯一 27 条 CommandSpec 表 + 纯处理器
     │   ├── window.h/.cpp  # GLFW 窗口与 ImGui 生命周期
     │   ├── excitation.h/.cpp  # 单电子跃迁状态机（吸收 / 回落各 500 ms）
     │   ├── ionic_state.h  # 离子晶体视图状态
@@ -516,7 +551,9 @@ molecule-viewer/
     │   └── cloud.h/.cpp             # 氢样径向函数、实球谐、CDF 反演、球面拒绝、自检
     ├── ui/                # ImGui 面板（不直接调用 OpenGL）
     │   ├── theme.h/.cpp             # 阶段 E（D43）：统一色板、方角细边框 ImGui 样式与模式块绘制
-    │   ├── shell.h/.cpp             # 阶段 E（D43–D44）：Vim 式 Shell（全屏 NoInputs 壳 + 前景 DrawList 底部 32 px 状态栏 / 30 px 命令行 + 模式接线）
+    │   ├── shell.h/.cpp             # 阶段 E（D43–D45）：Vim 式 Shell（全屏 NoInputs 壳 + 前景 DrawList 底部两行 + 模式路由 / Esc 优先级执行 / 旧快捷键接管）
+    │   ├── command_line.h/.cpp      # 阶段 E（D45）：Command 输入缓冲、历史、Tab 补全循环、候选弹窗与自绘输入行
+    │   ├── shell_actions.h/.cpp     # 阶段 E（D45）：CommandAction → 全局状态副作用、临时 panelOrder 栈（:close / Esc）
     │   ├── startup.h/.cpp           # 阶段 E（D44）：启动页（~ 列、字距标题、5 项菜单、j/k/Enter/1-5/鼠标输入）
     │   ├── molecules_panel.h/.cpp   # 阶段 E（D44）：Molecules 浮层（示例列表、打开文件、New molecule 占位）
     │   ├── control_panel.h/.cpp     # 主控制面板（显示 / 原子模型 / 晶体 / 光照 / 图例 / 快捷键）+ 3D 标签
@@ -660,8 +697,9 @@ cd build && ./molecule_viewer    # 在 build 目录
 ctest --test-dir build --output-on-failure
 ```
 
-期望 3/3 通过：`element_data`（元素数据与引擎）、`crystal_data`、`chemistry_data`。测试只链
-`chemistry/*.cpp`、`data/crystal*.cpp` 与 nlohmann/json，不链 glad / GLFW / ImGui，无窗口、无显卡也能跑。
+期望 5/5 通过：`element_data`（元素数据与引擎）、`crystal_data`、`chemistry_data`、
+`command`（命令表 / 解析 / 补全 675 断言）、`mode`（模式与 Esc 优先级 18 断言）。测试不链 glad / GLFW / ImGui，
+无窗口、无显卡也能跑；`command` / `mode` 只链 `app/`、`orbital/` 纯逻辑与数据层。
 命令行 `--dump*`（见下）同样不打开窗口、不依赖 GL 上下文。
 
 ## 命令行
@@ -878,15 +916,15 @@ p_z   axis z   lobes 2
 - **[devlog 分支](https://github.com/smallinkfish1/Atomotheca/tree/devlog)**：每天的实现原理、界面截图与发布说明，
   目录约定为 `principles/dayNN-主题.md`、`screenshots/dayNN-描述.png`、`releasenotes/dayNN-主题.md`；
   阶段总览见 `principles/day22-27-阶段A总览.md`、`principles/day28-33-化学引擎.md`、`principles/day34-38-周期表补全.md` 与 `principles/day39-42-能级图与轨道接入.md`，索引见该分支 `README.md`。
-  已归档 Day 15–Day 44（元素数据库 → 周期表 → 能级图 → 轨道 / 电子云 → 原子 / 晶体 / 跃迁 → 化学引擎与 118 元素 → 118 格周期表补全 → 能级图与轨道面板接入 → 主题与 Shell 骨架 → 启动页与 Startup 模式）。
+  已归档 Day 15–Day 45（元素数据库 → 周期表 → 能级图 → 轨道 / 电子云 → 原子 / 晶体 / 跃迁 → 化学引擎与 118 元素 → 118 格周期表补全 → 能级图与轨道面板接入 → 主题与 Shell 骨架 → 启动页与 Startup 模式 → 模式状态机与命令表）。
 
 `git log` 回答「改了哪些行」，devlog 分支回答「那天为什么这么改、怎么验证」。
 
 ## 版本与发布
 
-- 当前版本 `0.7.0-alpha2`（阶段 E「Vim 式 Shell」预览版，D44 启动页与 Startup 模式），来源是 `CMakeLists.txt`
-  的 `project(VERSION 0.7.0)` 加预发布后缀 `MV_VERSION_SUFFIX "-alpha2"`（正常发布留空），
-  `molecule_viewer --version` 打印 `v0.7.0-alpha2`；**tag 名必须与它一致**（预览 tag `v0.7.0-alpha2`）。
+- 当前版本 `0.7.0-alpha3`（阶段 E「Vim 式 Shell」预览版，D45 模式状态机、命令解析与命令表第一批），来源是 `CMakeLists.txt`
+  的 `project(VERSION 0.7.0)` 加预发布后缀 `MV_VERSION_SUFFIX "-alpha3"`（正常发布留空），
+  `molecule_viewer --version` 打印 `v0.7.0-alpha3`；**tag 名必须与它一致**（预览 tag `v0.7.0-alpha3`）。
   阶段 E 收口日 D49 仍升 `1.0.0` 并清空后缀。
 - 发布由 CI 完成：push `v*` tag 会在 **Linux x86_64 + Windows MSVC** 两平台编译并自动创建 Release
   （Linux `.tar.gz`、Windows `.zip`），见 [Releases](../../releases) 与
@@ -896,7 +934,7 @@ p_z   axis z   lobes 2
   第三位 = 该阶段第几次发布（只增不减、不复用）；`2.0.0` 留给最终收口。
   阶段规划见 [devlog/milestone.md](devlog/milestone.md)，完整规则见 [devlog/generalplan.md](devlog/generalplan.md)。
 - Release 正文自动取自 **devlog 分支** `releasenotes/dayNN-主题.md` 中 `version` 与 tag 相同的文件，
-  按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成、`v0.5.0` 由 Day 34–38 五篇组成、`v0.6.0` 由 Day 39–42 四篇组成；预发布 tag `v0.7.0-alpha1` / `v0.7.0-alpha2` 会截掉 `-alphaN` 后缀按 `0.7.0` 匹配，故 `v0.7.0-alpha2` 含 D43 + D44 两节）；找不到才退回 GitHub 自动生成的 commit 清单。
+  按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成、`v0.5.0` 由 Day 34–38 五篇组成、`v0.6.0` 由 Day 39–42 四篇组成；预发布 tag `v0.7.0-alpha1` / `v0.7.0-alpha2` / `v0.7.0-alpha3` 会截掉 `-alphaN` 后缀按 `0.7.0` 匹配，故 `v0.7.0-alpha3` 含 D43 + D44 + D45 三节）；找不到才退回 GitHub 自动生成的 commit 清单。
   打 tag 前需先把 devlog 分支 push 到 origin。
 - push 到 `main` 只编译验证、不发版；WebAssembly 实验构建走独立的 `web.yml`（当前冻结，不进入日常 Release）。
 

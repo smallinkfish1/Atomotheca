@@ -13,7 +13,7 @@
 > **2026-12-25 计划更新（第二次，按用户要求）**：在阶段 E 与 P 之间新增阶段 **F「原子浏览增强」**（D50–D56，收口 **`1.1.0`**）：
 > 3D 核外电子运动、能层间距缩放与聚焦、2D 课本式原子结构示意图；**UI 完成即 1.0.0**（2026-12-26 用户确认）：阶段 E 收口 `1.0.0`，之后继续 1.x 版本线：
 > F `1.1.0` → P `1.2.0`（D57–D61）→ G 分子编辑器 `1.3.0`（D62–D68）→ H 晶体创建 `1.4.0`（D69–D74）→ I Web（D75+，`web-v1.5.0`），最终收口改为 `2.0.0`。
-> 本轮只同步计划文档，**尚未改代码**；代码基线仍为 D42 `0.6.0`，待确认项见 §11。（2026-12-26 更新：阶段 E 已推进到 D44，代码基线见 §2。）
+> 本轮只同步计划文档，**尚未改代码**；代码基线仍为 D42 `0.6.0`，待确认项见 §11。（2026-12-26 更新：阶段 E 已推进到 D45，代码基线见 §2。）
 > **计划跟着代码走**：计划里出现的任何「某文件 N 行」「某能力已完成」都必须先用命令复核再写。
 > **分支约定（2026-12-19）**：代码与这四份计划文档留在 `main`（本文件的 `devlog/` 目录）；每日原理 `principles/`、截图 `screenshots/` 与发布说明 `releasenotes/` 在独立 `devlog` 分支（根目录只留这 3 个文件夹 + `README.md`；本地 worktree：`../molecule-viewer-devlog`；「使用说明」已取消）。
 
@@ -48,11 +48,11 @@ Web 工作树改动继续冻结到阶段 I；详细参考在 [atomotheca-ui-plan
 
 ---
 
-## 2. 当前基线（第 44 天阶段 E 第 2 天，2026-12-26 实测；其余数据基线沿用 D42）
+## 2. 当前基线（第 45 天阶段 E 第 3 天，2026-12-26 实测；其余数据基线沿用 D42）
 
 | 项 | 现状 |
 |---|---|
-| Git | `main` 最新为 D44（阶段 E 第 2 天）+ 预览版号提交；tag 已发 **`v0.3.2`** / **`v0.4.0`**（`9e6a25f`）/ **`v0.5.0`**（`932c4bb`）/ **`v0.6.0`**（`d49983b`），预览 tag **`v0.7.0-alpha1`**（`f5851d8`，已打）；下一预览 **`v0.7.0-alpha2` 待用户打**；`CMakeLists.txt` `project(VERSION 0.7.0)` + `MV_VERSION_SUFFIX "-alpha2"`（`--version` → `v0.7.0-alpha2`） |
+| Git | `main` 最新为 D45（阶段 E 第 3 天）+ 预览版号提交；tag 已发 **`v0.3.2`** / **`v0.4.0`**（`9e6a25f`）/ **`v0.5.0`**（`932c4bb`）/ **`v0.6.0`**（`d49983b`），预览 tag **`v0.7.0-alpha1`**（`f5851d8`，已打）/ **`v0.7.0-alpha2`**（`eca04c4`，已打）；下一预览 **`v0.7.0-alpha3` 待用户打**；`CMakeLists.txt` `project(VERSION 0.7.0)` + `MV_VERSION_SUFFIX "-alpha3"`（`--version` → `v0.7.0-alpha3`） |
 | 元素数据 | `assets/data/elements.json`：**schema v2，118 个元素 + 20 条例外补丁**（`exceptions`）；过渡文件 `elements.v2.json` 已删除 |
 | 化学引擎 | `src/chemistry/`：`orbital_state.h`（19 行）、`element_database.{h,cpp}`（120 / 713 行）、`aufbau_order.{h,cpp}`（43 / 148 行）、`electron_config.{h,cpp}`（124 / 384 行）、`transition.{h,cpp}`（84 / 356 行）；不依赖 glad / GLFW / ImGui / glm |
 | 旧元素模块 | 已删除（原 `src/orbital/element.h` 275 行 / `.cpp` 1107 行）；`src/orbital/` 只剩 `cloud.*`（电子云）与 `shape.*`（轨道形状）两个纯数学模块 |
@@ -60,16 +60,16 @@ Web 工作树改动继续冻结到阶段 I；详细参考在 [atomotheca-ui-plan
 | 周期表面板 | `src/ui/periodic_table.{h,cpp}`（45 / 548 行）+ `ui/periodic_table_layout.h`（148 行）：118 格（主表 18×7 + 镧系 / 锕系两行，占位格 57-71 / 89-103），分类着色、格子宽自适应；详情区显示完整静态属性（空值 `-`）+ 氧化态按钮（`common_oxidation_states`，选中态由 `atom.charge` 反查）+ 排布式 / 壳层 / 离子半径；中性结果取 `engine.getCachedByZ(z)` 缓存指针，离子才 `computeByZ(z, charge)` 现算；invalid 电荷红字提示 |
 | 能级图 | `src/ui/energy_diagram.{h,cpp}`（78 / 718 行）：`LevelRow` 持 `chemistry::SubshellResult`（`key` / `electrons` / `orbitals`），方框数 = `orbitals.size()`（s1 / p3 / d5 / f7）、箭头逐轨道读 `OrbitalState.spinUp / spinDown`（D39 删除 `splitElectrons` 与 `paired` / `single`；占位 / 虚拟目标行填 0 电子空轨道；吸收阶段只改显示拷贝）；D40 起 `refresh` 末尾按 `key.rank` 稳定排序（Pd 的 5s 占位排回 4d 之前）、`kWidestL = 3`（f 区 7 框）、画布在 `BeginChild` 滚动子窗口内（`viewH = min(rows*kRowH, clamp(屏高*45%, 160, 420))`）、重建后 `scrollToHomoFrames = 2` 用 `SetScrollY` 居中 HOMO；中性取 `getCachedByZ` 缓存指针、离子 `computeByZ` 现算；invalid 电荷清空行；D26 点击激发保留 |
 | 轨道 / 云面板 | `src/ui/orbital_panel.{h,cpp}`（65 / 284 行）：`OrbitalState` 增 `selectedN / selectedL / allSubshells` 与 `shapeSupported()`（D41）；亚层下拉读引擎 `ElectronConfigResult::subshells`（`electrons > 0`），默认价层 = 最大占据 n 壳层（该层有 d/f 占据时只列 d/f）+ 部分填充与邻外层 d/f，`All subshells` 列全部；标签 `3d (6 e-)`；选中项不在当前列表回退价层第一个（优先 `l <= 2`）；形状下拉按 l 过滤（s/p/d 共 9 种），选到 f 提示 `f shape not implemented yet` 且 scene / renderer 不画；`drawOrbitalControls(state, engine, z, charge)` 展开后才取结果（中性缓存指针、离子局部现算）。`src/ui/cloud_panel.*` 不变 |
-| 测试 | `tests/`（`check.h`、`test_element.cpp`、`test_crystal.cpp`、`test_chemistry.cpp`），CTest 3 组：`element_data` 6457、`crystal_data` 48、`chemistry_data` 28170 断言；`mv_data` 链 `chemistry/{element_database,aufbau_order,electron_config,transition}.cpp` + `data/{crystal,crystal_loader}.cpp` |
-| 代码规模 | `main.cpp` 239 行（D44；D27 基线 246，D49 目标 ≤ 220）、`renderer.cpp` 1222 行、`cli.cpp` 1103 行、`app/window.cpp` 158 行 |
+| 测试 | `tests/`（`check.h`、`test_element.cpp`、`test_crystal.cpp`、`test_chemistry.cpp`、`test_command.cpp`、`test_mode.cpp`），CTest 5 组：`element_data` 6457、`crystal_data` 48、`chemistry_data` 28170、`command` 675、`mode` 18 断言；`mv_data` 链 `chemistry/{element_database,aufbau_order,electron_config,transition}.cpp` + `data/{crystal,crystal_loader}.cpp`；`command` 额外链 `app/command.cpp`、`app/command_table.cpp`、`app/mode.cpp`、`orbital/{shape,cloud}.cpp`；`mode` 链 `app/mode.cpp` |
+| 代码规模 | `main.cpp` 239 行（D45；D27 基线 246，D49 目标 ≤ 220）、`renderer.cpp` 1222 行、`cli.cpp` 1103 行、`app/window.cpp` 158 行；D45 新增 `ui/shell.cpp` 508 行（超 420 预算）、`app/command.cpp` 352 行（超 300）、`app/command_table.cpp` 445 行（超 260），顺延 D46/D47 拆分 |
 | 工具链 | Linux GNU 14.2.0，桌面 `build/` 0 告警；Emscripten 3.1.69 可编译（沙箱经 `~/.cache/mv-scripts/with_em.sh`；D38 收口验证 wasm 时临时套用冻结的 `--preload-file=` / `-sMINIFY_HTML=0` 修正后 0 告警，随后还原未提交） |
 | CI | 桌面 **Linux + Windows MSVC 两平台**（`.github/workflows/build.yml`；`windows-mingw` job 已于 2026-12-19 移除）；Web 走独立 `web.yml`（冻结中） |
 | 未提交 | 仅 Web 相关改动（`web/`、`web.yml`、`input.cpp` 的 Web 段落）；**冻结，到阶段 I（D75+）再处理**（wasm 原理文档已收进 devlog 分支）。`README.md` 已改为每天同步维护并提交（2026-12-20） |
-| 阶段 E 进度 | D43–D44 完成（2026-12-26）：D43 `ui/theme.{h,cpp}`（73 / 103 行）、`ui/shell.{h,cpp}`（22 / 208 行）、`ShellState` 固定 Normal、`main.cpp` 230 行；D44 启动页 `ui/startup.{h,cpp}`（32 / 290 行）、`ui/molecules_panel.{h,cpp}`（24 / 131 行）、`shell.cpp` 319 行（前景 DrawList、`ShellMode` 枚举、`ShellState{mode=Startup, startupIndex, commandReturn}`、最小 Command 态、`applyStartupAction`）、`g_molecules`、`theme.h` 增 `kWave`、`periodic_table.h` 默认关闭、`cli` 默认路径清空、`main.cpp` 239 行（无参数 Startup / 带文件 Normal）、`MV_VERSION_SUFFIX "-alpha2"`（预览 tag `v0.7.0-alpha2` 待用户打；D49 收口仍升 `1.0.0`）；下一开发日 D45 |
+| 阶段 E 进度 | D43–D45 完成（2026-12-26）：D43 `ui/theme.{h,cpp}`（73 / 103 行）、`ui/shell.{h,cpp}`（22 / 208 行）、`ShellState` 固定 Normal、`main.cpp` 230 行；D44 启动页 `ui/startup.{h,cpp}`（32 / 290 行）、`ui/molecules_panel.{h,cpp}`（24 / 131 行）、`shell.cpp` 319 行（前景 DrawList、`ShellMode` 枚举、`ShellState{mode=Startup, startupIndex, commandReturn}`、最小 Command 态、`applyStartupAction`）、`g_molecules`、`theme.h` 增 `kWave`、`periodic_table.h` 默认关闭、`cli` 默认路径清空、`main.cpp` 239 行；D45 `app/mode.{h,cpp}`（60 / 49 行：`Mode{Startup,Normal,Command,Edit}`、`EscAction` 7 档、`decideEsc` 优先级）、`app/command.{h,cpp}`（122 / 352 行：`CommandRegistry` 解析 / 补全 / 帮助）、`app/command_table.cpp`（445 行，27 条命令）、`ui/command_line.{h,cpp}`（51 / 326 行：输入缓冲、Tab 补全、历史、Ctrl+U/W、块光标、候选弹窗）、`ui/shell_actions.{h,cpp}`（39 / 417 行：`panelOrder` + `applyCommandAction`）、`ui/shell.{h,cpp}`（24 / 508 行：`app::Mode` 驱动、`WantCaptureKeyboard/Mouse`、`:q` 退出、旧面板接回）、`app_state.h` 269 行、`main.cpp` 239 行、`tests/test_mode.cpp`（104 行，18 checks）、`tests/test_command.cpp`（451 行，675 checks）；`MV_VERSION_SUFFIX "-alpha3"`（预览 tag `v0.7.0-alpha3` 待用户打；D49 收口仍升 `1.0.0`）；下一开发日 **D46**（参数补全、Output 浮层与 `:dump*`） |
 
 > **2026-12-25 计划同步**：本文件与 [dailyplan.md](dailyplan.md) / [milestone.md](milestone.md) / [backlog.md](backlog.md) 已按
 > [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 更新后续 UI 计划，并新增阶段 F「原子浏览增强」、采用「UI 完成即 1.0.0」的 1.x 版本线；
-> **进度更新（2026-12-26）**：阶段 D 已收口并打 tag `v0.6.0`（`d49983b`）；阶段 E D43 完成（预览 tag `v0.7.0-alpha1` 用户已打 `f5851d8`）、D44 完成（启动页与 Startup 模式，代码版本 `0.7.0-alpha2`，预览 tag `v0.7.0-alpha2` 待用户打）；D45 起继续。
+> **进度更新（2026-12-26）**：阶段 D 已收口并打 tag `v0.6.0`（`d49983b`）；阶段 E D43 完成（预览 tag `v0.7.0-alpha1` 用户已打 `f5851d8`）、D44 完成（预览 tag `v0.7.0-alpha2` 用户已打 `eca04c4`）、D45 完成（模式状态机、命令解析与命令表 27 条，代码版本 `0.7.0-alpha3`，预览 tag `v0.7.0-alpha3` 待用户打）；D46 起继续。
 
 **必须保持不减的既有能力**（本轮迁移的回归底线）：
 2D 原子结构视图（阶段 F 起为课本式示意图，数据源与跃迁语义不变）/ 3D 原子核（需要 `neutronCount`、`cpkColor`）、NaCl 离子晶体与离子半径（`commonIons[].radiusPm`）、

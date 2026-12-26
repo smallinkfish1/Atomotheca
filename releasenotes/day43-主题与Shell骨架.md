@@ -1,5 +1,5 @@
 ---
-version: pending
+version: 0.7.0
 day: 43
 title: 第 43 天 · 主题与 Shell 骨架
 ---
@@ -38,4 +38,6 @@ title: 第 43 天 · 主题与 Shell 骨架
 - 模式块固定 `-- NORMAL --`；命令行尚不是输入框（D45 起才接受 `:` 输入）。
 - 背景渐变（`#0D1118 → #090C11`）未做，暂为纯色；字体仍为 ImGui 内置 ASCII 字体（计划 Q2 的
   JetBrains Mono 待确认，仓库暂无字体文件）。
-- 版本号仍为 `0.6.0`（阶段 E 收口 D49 才升 `1.0.0`）；本环境无显示服务器，GUI 预期结果见原理文档 §7。
+- 本 tag `v0.7.0-alpha1` 是阶段 E 的预览快照（`version` 填 `0.7.0`，CI 对 tag 去掉 `-alpha1` 后缀后匹配）；阶段 E 收口日 D49 仍升 `1.0.0`，届时 D43–D49 发布说明会统一回填 `1.0.0`。
+- 预发布标记：`build.yml` 只识别 `-beta` / `-rc`，`-alpha1` 的 Release 会以正式状态创建，需要在 GitHub Release 页面手动勾选 Pre-release。
+- 本环境无显示服务器，GUI 预期结果见原理文档 §7。

@@ -80,7 +80,7 @@
 | 40 | 能级图支持全部元素与能级交错：行按 `rank` 稳定排序、f 区 7 框（`kWidestL = 3`）、`BeginChild` 滚动子窗口 + 切换元素两帧内 `SetScrollY` 居中 HOMO；`--dump-levels` 宽度按本图最宽亚层（s/p/d 不变、f 28 字符） | [principles/day40-能级图支持全部元素与能级交错.md](principles/day40-能级图支持全部元素与能级交错.md) | — | [releasenotes/day40-能级图支持全部元素与能级交错.md](releasenotes/day40-能级图支持全部元素与能级交错.md)（`version: 0.6.0`） |
 | 41 | 轨道选择列表由引擎生成：亚层下拉读 `subshells`（默认价层 / `All subshells`、`3d (6 e-)` 标签）、`ui::OrbitalState` 存 `selectedN / selectedL`、切换回退、形状按 l 过滤、选到 f 提示 `f shape not implemented yet` 且不绘制 | [principles/day41-轨道选择列表由引擎生成.md](principles/day41-轨道选择列表由引擎生成.md) | — | [releasenotes/day41-轨道选择列表由引擎生成.md](releasenotes/day41-轨道选择列表由引擎生成.md)（`version: 0.6.0`） |
 | 42 | 阶段 D 收口：`0.6.0`、`docs/data-sources.md` 第 8 节、118 元素遍历与 30 条回归、清理清单、阶段总览、四篇发布说明回填 `0.6.0` | [principles/day42-阶段D收口.md](principles/day42-阶段D收口.md) | — | [releasenotes/day42-阶段D收口.md](releasenotes/day42-阶段D收口.md)（`version: 0.6.0`） |
-| 43 | 主题与 Shell 骨架：`ui/theme.*`（色板、方角细边框 ImGui 样式）、`ui/shell.*`（全屏 `NoInputs` 壳窗口 + `ImDrawList` 自绘 32 px 状态栏与 30 px 命令行）、`ShellState`、背景 `#0D1118`、`main.cpp` 230 行（阶段 E 第 1 天） | [principles/day43-主题与Shell骨架.md](principles/day43-主题与Shell骨架.md) | — | [releasenotes/day43-主题与Shell骨架.md](releasenotes/day43-主题与Shell骨架.md)（`version: pending`） |
+| 43 | 主题与 Shell 骨架：`ui/theme.*`（色板、方角细边框 ImGui 样式）、`ui/shell.*`（全屏 `NoInputs` 壳窗口 + `ImDrawList` 自绘 32 px 状态栏与 30 px 命令行）、`ShellState`、背景 `#0D1118`、`main.cpp` 230 行（阶段 E 第 1 天） | [principles/day43-主题与Shell骨架.md](principles/day43-主题与Shell骨架.md) | — | [releasenotes/day43-主题与Shell骨架.md](releasenotes/day43-主题与Shell骨架.md)（`version: 0.7.0`，预览 tag `v0.7.0-alpha1`） |
 
 阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（阶段 A）、[principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md)（阶段 B）、[principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md)（阶段 C）、[principles/day39-42-能级图与轨道接入.md](principles/day39-42-能级图与轨道接入.md)（阶段 D）；均含目标 / 每天验收记录 / 已知限制。
 
@@ -92,7 +92,7 @@
 | B | D28–D33 | [principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md) | 化学规则引擎与 118 元素数据 → 全调用点切换与收口；`v0.4.0`（D33 收口，已打 tag `9e6a25f`） |
 | C | D34–D38 | [principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md) | 118 格周期表 → 元素详情 → 离子排布并入引擎 → 配置缓存 → 收口；`v0.5.0`（已收口，已打 tag） |
 | D（完成） | D39–D42 | [principles/day39-42-能级图与轨道接入.md](principles/day39-42-能级图与轨道接入.md) | 能级图与轨道面板接入新引擎（D39 读 `OrbitalState`、D40 全元素 rank 排序与滚动定位 HOMO、D41 轨道面板亚层列表读 `subshells`）；已收口 `v0.6.0`（已打 tag `v0.6.0`，`d49983b`） |
-| E（进行中） | D43–D49 | [principles/day43-主题与Shell骨架.md](principles/day43-主题与Shell骨架.md)（D43）等，收口后补阶段总览 `principles/day43-49-Vim式UI.md` | Vim 式 Shell（启动页、模式 / 命令、`Esc` 选择器、面板套壳、响应式）；D43 完成主题与 Shell 骨架；收口 `v1.0.0`（UI 完成即 1.0） |
+| E（进行中） | D43–D49 | [principles/day43-主题与Shell骨架.md](principles/day43-主题与Shell骨架.md)（D43）等，收口后补阶段总览 `principles/day43-49-Vim式UI.md` | Vim 式 Shell（启动页、模式 / 命令、`Esc` 选择器、面板套壳、响应式）；D43 完成主题与 Shell 骨架，D43 后打预览 tag `v0.7.0-alpha1`（待用户打）；收口 `v1.0.0`（UI 完成即 1.0） |
 | 1.x 阶段 | D50–D74 | 见 `main` 的 [dailyplan.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/dailyplan.md) | F 原子浏览增强（D50–D56，`v1.1.0`）→ P GT 周期表（D57–D61，`v1.2.0`）→ G 分子编辑器（D62–D68，`v1.3.0`）→ H 晶体创建（D69–D74，`v1.4.0`） |
 | 顺延 | D75+ | 待排期 | 阶段 I Web / WebAssembly（`web-v1.5.0`，独立线）、最终 `2.0.0`（见 [backlog.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/backlog.md)） |
 
@@ -145,7 +145,7 @@
 **Release 正文现在直接取自本分支的 `releasenotes/dayNN-主题.md`**（CI 在打 tag 时额外检出 `devlog` 分支到 `devlog-src`，在 `devlog-src/releasenotes/` 下按文件名排序扫描）。打 tag 后 CI 会：
 
 1. 拿 tag 名去掉 `v` 得到版本号（`v0.2.0` → `0.2.0`）；
-2. 找出所有 `version:` 等于这个版本号的 `releasenotes/*.md`，**按 `dayNN` 文件名顺序**拼成一篇；
+2. 找出所有 `version:` 等于这个版本号的 `releasenotes/*.md`，**按 `dayNN` 文件名顺序**拼成一篇（预发布 tag 如 `v0.7.0-alpha1` 会先截掉 `-alpha1` 后缀，按 `0.7.0` 匹配）；
 3. 用它当 Release 正文；一个都没找到才退回 `generate_release_notes`（按 commit 标题生成）。
 
 所以 `releasenotes/*.md` 的 front matter 是硬要求：
@@ -179,6 +179,7 @@ title: 第 18 天 · 3D s / p 轨道形状   ← 在 Release 里作为这一段�
 | `v0.4.0` | Day 33 收尾后（已发，`9e6a25f`） | 阶段 B 化学规则引擎：v2 数据、Aufbau/ElectronConfig、118 元素、旧模块切换 |
 | `v0.5.0` | Day 38 收尾后（已发，`932c4bb`） | 阶段 C 周期表补全：118 格 + 镧系/锕系、元素详情、离子排布、缓存 |
 | `v0.6.0` | Day 42 收尾后（2026-12-25，已打 tag `v0.6.0`，`d49983b`） | 阶段 D 能级图与轨道面板接入新引擎：全元素 / f 区 7 框 / 滚动定位 HOMO、轨道面板亚层列表读 `subshells` |
+| `v0.7.0-alpha1` | Day 43 收尾后（2026-12-26，待用户打 tag） | 阶段 E 预览：主题与 Shell 骨架（底部 32 px 状态栏 / 30 px 命令行、`#0D1118` 背景；旧面板 D47 接回） |
 | `v1.0.0` | Day 49 收尾后（计划） | 阶段 E Vim 式 Shell：启动页、模式 / 命令、`Esc` 选择器、面板套壳、响应式（**UI 完成即 1.0.0**） |
 | `v1.1.0` | Day 56 收尾后（计划） | 阶段 F 原子浏览增强：3D 核外电子运动、能层间距缩放与聚焦、2D 课本式结构示意图、`--dump-schematic` |
 | `v1.2.0` | Day 61 收尾后（计划） | 阶段 P GT 周期表：Textbook / GregTech 双配色、矢量材料图标、多形态、全屏视图 |
@@ -196,8 +197,12 @@ title: 第 18 天 · 3D s / p 轨道形状   ← 在 Release 里作为这一段�
 **`releasenotes/dayNN-主题.md` 要在打 tag 之前提交并 `git push origin devlog`**，否则 tag 指向时 CI 读不到它，
 只能退回自动生成的说明。
 
-版本号的唯一来源是 `CMakeLists.txt` 里的 `project(... VERSION x.y.z)`，
-它经 `APP_VERSION` 编译进程序，`--version` 与窗口启动日志都会打印。
+版本号的唯一来源是 `CMakeLists.txt` 里的 `project(... VERSION x.y.z)`；预发布时另设同文件的
+`MV_VERSION_SUFFIX`（如 `-alpha1`，正常发布留空），两者拼成 `MV_VERSION_STRING` 经 `APP_VERSION` 编译进程序，
+`--version` 与窗口启动日志都会打印。
+
+> 预发布注意：`build.yml` 只把 tag 名含 `-beta` / `-rc` 的 Release 标为 prerelease；`-alpha` 不匹配，
+> 发布后需在 GitHub Release 页面手动勾选 "Set as a pre-release"。
 **tag 名必须和这个数字一致**，否则用户下载的包跑起来会自报另一个版本：
 
 - 之前 `project(VERSION 0.14.0)`（按天数写的）配 `v0.2.0` 的 tag，

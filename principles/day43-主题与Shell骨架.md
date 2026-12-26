@@ -20,7 +20,7 @@
 | `src/main.cpp`（246 → 230 行） | `renderFrame()` 里原来的控制面板 + 周期表 + 能级图 + 2D 视图四段绘制删掉，换成 `ui::drawShell();`；`main()` 在 `initImGui` 后加一行 `ui::theme::applyTheme();`；include 换成 `ui/shell.h` / `ui/theme.h`（`ui/control_panel.h` 仍保留，`scene` / 文件对话框仍要用它的入口） | 调度变薄；D43 起画面只有 3D 视口 + 底部两行 |
 | `CMakeLists.txt` | 源列表加 `src/ui/theme.cpp`、`src/ui/shell.cpp`（2 行） | 新文件入编译；未动 Web 段落 |
 
-**没有改**：`src/app/input.cpp`（冻结）、`web/`、`.github/workflows/web.yml`、任何 `chemistry/` / `data/` / `scene/` / `orbital/` 代码；`CMakeLists.txt` 的 `project(VERSION)` 仍为 `0.6.0`（阶段 E 收口日 D49 才升 `1.0.0`）。
+**没有改**：`src/app/input.cpp`（冻结）、`web/`、`.github/workflows/web.yml`、任何 `chemistry/` / `data/` / `scene/` / `orbital/` 代码；`CMakeLists.txt` 的 `project(VERSION)` 在 D43 收尾时为 `0.6.0`；随后按用户先打预览 tag 的决定改为 `0.7.0` + `MV_VERSION_SUFFIX "-alpha1"`（`--version` → `v0.7.0-alpha1`，见 §10 补记），阶段 E 收口日 D49 仍升 `1.0.0`（后缀清空）。
 
 ---
 
@@ -152,7 +152,7 @@ zoomPct = base / g_radius * 100
   `PanelSpec` 并由 Shell 统一套壳呼出；D44 启动页、D45 命令输入、D46 Output 浮层依次接上。
 - 因此按 `Tab / P / L / O / C / V / A / I` 等旧快捷键仍然会改状态，但**画面上暂时看不到对应面板**
   （按 `V` 切到 2D 也不会有 2D 图形，只有状态栏右侧变成 `2D`）。
-- `--version` 仍打印 `v0.6.0`；`CMakeLists` 的版本在 D49 收口日才升 `1.0.0`。
+- `--version` 打印 `v0.7.0-alpha1`（预览版后缀，见 §10）；阶段 E 收口日 D49 升 `1.0.0` 并清空后缀。
 - Shell 状态目前固定 Normal（`g_shell.mode = 1`），模式块只是占位；真正的模式机在 D45。
 
 ---
@@ -185,7 +185,7 @@ zoomPct = base / g_radius * 100
 - `python3 ~/.cache/mv-scripts/scan_zh.py`：`TOTAL 0`（源码字符串字面量无非 ASCII）。
 - `grep -rnE "^[[:space:]]*#[[:space:]]*include[[:space:]]*<glad" src/`：恰好 3 行（`shader.h`、`render/renderer.cpp`、`main.cpp`）。
 - `wc -l src/main.cpp`：230 行（D27 基线 246；D49 目标 ≤ 220）。
-- `./build/molecule_viewer --version`：`Molecule Viewer v0.6.0`（D49 收口才升 `1.0.0`）。
+- `./build/molecule_viewer --version`：`Molecule Viewer v0.7.0-alpha1`（预览版；D49 收口升 `1.0.0`）。
 - GUI 画面无法在无显示服务器环境核对，预期结果见 §7，由用户自查。
 
 ---
@@ -216,3 +216,23 @@ devlog 分支提交：
 ```
 docs(day43): theme and shell skeleton principles + pending release notes
 ```
+---
+
+## 10. 补记（2026-12-26）：预览 tag `v0.7.0-alpha1` 与版本后缀机制
+
+用户决定在阶段 E 第 1 天（D43）后先发一次预览 tag `v0.7.0-alpha1`（"试试水"），之后继续 D44–D49；阶段 E 收口日 D49 仍按既定版本线升 `1.0.0`。
+
+- **CMake 不接受带后缀的 `VERSION`**：`project(MoleculeViewer VERSION 0.7.0-alpha1 ...)` 直接报
+  `VERSION "0.7.0-alpha1" format invalid.`（`project(VERSION)` 只收点分整数）。因此 `project(VERSION)` 写
+  `0.7.0`，同文件新增 `set(MV_VERSION_SUFFIX "-alpha1")` 与
+  `set(MV_VERSION_STRING "${PROJECT_VERSION}${MV_VERSION_SUFFIX}")`；`APP_VERSION` 与 configure 摘要改用
+  `MV_VERSION_STRING`。正常发布把后缀留空，收口 `1.0.0` 时清掉 `-alpha1`。
+- **验证**：`./build/molecule_viewer --version` → `Molecule Viewer v0.7.0-alpha1`；重建 0 warning、ctest 3/3。
+- **Release 说明匹配**：`build.yml` 的 release job 先把 tag 去掉 `v`，再截掉第一个 `-` 及之后的后缀
+  （`TAG_VERSION="${TAG_VERSION%%-*}"`），所以 `v0.7.0-alpha1` 按 `version: 0.7.0` 找 `releasenotes/*.md`；
+  本篇因此填 `version: 0.7.0`（D49 收口统一回填 `1.0.0` 时再改）。一篇都没匹配到会退回自动生成的 commit 清单。
+- **预发布标记的限制**：`build.yml` 只把 tag 名含 `-beta` / `-rc` 的 Release 标为 prerelease；`-alpha1` 不匹配，
+  Release 会以正式（Latest）状态创建，需在 GitHub Release 页面手动勾选 "Set as a pre-release"（按约束不改 `build.yml`）。
+- **打 tag 顺序**：先 push `main`（含版本后缀提交）与 `origin/devlog`（含本篇），再由用户
+  `git tag v0.7.0-alpha1`（main HEAD）并 `git push origin v0.7.0-alpha1`。
+

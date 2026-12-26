@@ -1,21 +1,21 @@
 # Atomotheca 顺延与待排期事项（Backlog，D75+ 与最终收口）
 
 > D28–D74 的日程见 [dailyplan.md](dailyplan.md)。2026-12-25 按 [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 重排，
-> 并按用户要求新增阶段 F「原子浏览增强」（D50–D56，`1.0.0`）：
+> 并按用户要求新增阶段 F「原子浏览增强」（D50–D56，`1.1.0`）：
 > 阶段 E（D43–D49，Vim 式 Shell）、**F（D50–D56，原子浏览增强）**、P（D57–D61，GT 周期表）、G（D62–D68，分子编辑器）、
-> H（D69–D74，晶体创建）已排入日程；本文件保留 **阶段 I（D75+，Web / WebAssembly，`web-v1.4.0`）** 的设计参考、f 轨道形状与 `2.0.0` 最终收口。
+> H（D69–D74，晶体创建）已排入日程；本文件保留 **阶段 I（D75+，Web / WebAssembly，`web-v1.5.0`）** 的设计参考、f 轨道形状与 `2.0.0` 最终收口。
 > 原「晶体与晶胞迭代」「分子编辑器」草案已被阶段 H / G 新计划取代，旧文在 git 历史里可查。
 
 ## 顺延总表
 
 | 项 | 位置 | 现状与说明 |
 |---|---|---|
-| **Web / WebAssembly 网页版** | **阶段 I（D75+，`web-v1.4.0`）** | UI 稳定后（E/F/P/G/H 完成）再解冻；D27 已本地编过 + 无头 Chromium 实测 + `web.yml` / `shell.html`（工作树冻结）；按 Vim Shell 重写触控 / 小屏 / 文件导入导出，并覆盖阶段 F 的 3D 动画 / 层距 / 2D 示意图 |
+| **Web / WebAssembly 网页版** | **阶段 I（D75+，`web-v1.5.0`）** | UI 稳定后（E/F/P/G/H 完成）再解冻；D27 已本地编过 + 无头 Chromium 实测 + `web.yml` / `shell.html`（工作树冻结）；按 Vim Shell 重写触控 / 小屏 / 文件导入导出，并覆盖阶段 F 的 3D 动画 / 层距 / 2D 示意图 |
 | **f 轨道形状（7 个）** | 未排 | 阶段 A–H 只做 f 数据、能级图与轨道选择列表（`ShapeKind` 仍 s/p/d 共 9 种）；见下方说明 |
-| **`2.0.0` 最终收口** | 阶段 I 之后 | 等全部完成后再排，作为最终收口日（原 `1.0.0` 已提前给阶段 F） |
+| **`2.0.0` 最终收口** | 阶段 I 之后 | 等全部完成后再排，作为最终收口日（原 `1.0.0` 已提前给阶段 E：UI 完成即 1.0） |
 
-> 已从 backlog 提前为正式阶段：**原子浏览增强 → 阶段 F（D50–D56，`1.0.0`）**；**Vim 式分子编辑器 → 阶段 G（D62–D68，`1.2.0`）**；
-> **晶体 / 晶胞与离子化合物创建 → 阶段 H（D69–D74，`1.3.0`）**。新计划见 [dailyplan.md](dailyplan.md)「阶段 F / 阶段 G / 阶段 H」与
+> 已从 backlog 提前为正式阶段：**原子浏览增强 → 阶段 F（D50–D56，`1.1.0`）**；**Vim 式分子编辑器 → 阶段 G（D62–D68，`1.3.0`）**；
+> **晶体 / 晶胞与离子化合物创建 → 阶段 H（D69–D74，`1.4.0`）**。新计划见 [dailyplan.md](dailyplan.md)「阶段 F / 阶段 G / 阶段 H」与
 > `atomotheca-ui-plans/vim-ui/plan-vim-ui.md` §4.6、§10.1–10.2。用户 2026-12-19 方向：先往**原子 / 结构化学**推进，补全周期表，再重做 UI；
 > 2026-12-25 按 UI 计划包与用户新增要求把 F/P/G/H 排入，Web 后移为阶段 I，UI 后进入 1.x 版本线。
 
@@ -83,9 +83,9 @@
 - **I6 状态持久化、URL 与导出**：URL 参数 `?mol=water&element=Fe&charge=2&view=3d` 语义与桌面 CLI 一致
   （小写也认）；localStorage 存相机、选择与阶段 F 的视图选项（`schematic` / `shellgap` 等）；导出 `.mol` 用 Blob + `a[download]`（复用阶段 G 的 `molfile_writer`）；
   可选把常用命令映射到 URL（如 `:palette gregtech` ≈ `?palette=gregtech`）。
-- **I7 收口：部署 + 文档 + 发版（`web-v1.4.0`）**：静态托管（GitHub Pages 等，子目录要用相对路径）；
+- **I7 收口：部署 + 文档 + 发版（`web-v1.5.0`）**：静态托管（GitHub Pages 等，子目录要用相对路径）；
   README 加 demo 链接与限制表；devlog 分支 `principles/day75+-*.md` 与 `releasenotes/day75+-*.md`；`web.yml` 生成独立 Release；
-  验收 iOS Safari / Android Chrome 各完成一次导入 + 导出；`build.yml` 全程零改动；tag 用 `web-v1.4.0`（不是桌面 `v*`）。
+  验收 iOS Safari / Android Chrome 各完成一次导入 + 导出；`build.yml` 全程零改动；tag 用 `web-v1.5.0`（不是桌面 `v*`）。
 
 ### 1.5 Web 与桌面的差异清单（写跨平台代码时对照）
 
@@ -131,7 +131,7 @@ Web 化不改变非目标：不做移动端原生 App、不做 SSR、不做多�
 
 ---
 
-## 2. 晶体与晶胞迭代（已提前为阶段 H，D69–D74，`1.3.0`）
+## 2. 晶体与晶胞迭代（已提前为阶段 H，D69–D74，`1.4.0`）
 
 现状：`data/crystal.*`（分数坐标 / 周期近邻 / 复制）、`data/crystal_loader.*`（14 类校验）、
 `scene/ionic_scene.*`、`assets/data/crystals/{index,nacl}.json`、`I` 键与原子/离子模型互斥、`--dump-crystal`。
@@ -145,7 +145,7 @@ Web 化不改变非目标：不做移动端原生 App、不做 SSR、不做多�
 
 ---
 
-## 3. 分子编辑器（已提前为阶段 G，D62–D68，`1.2.0`）
+## 3. 分子编辑器（已提前为阶段 G，D62–D68，`1.3.0`）
 
 新计划（`atomotheca-ui-plans/vim-ui/plan-vim-ui.md` §4.6 / §10.1，dailyplan 阶段 G）：
 `editor/` 数据层 `MoleculeEditor`（原子 / 键 / 选中 / 撤销栈，纯逻辑不碰 ImGui/GL）→ Edit 模式骨架与 EDITOR 面板（`06-edit.png`）→
@@ -157,7 +157,7 @@ Web 化不改变非目标：不做移动端原生 App、不做 SSR、不做多�
 
 ---
 
-## 4. `2.0.0` 最终收口（原 plan2 阶段 E 草案；原 `1.0.0` 已提前给阶段 F）
+## 4. `2.0.0` 最终收口（原 plan2 阶段 E 草案；原 `1.0.0` 已提前给阶段 E：UI 完成即 1.0）
 
 等阶段 I 与顺延项完成后，按当时状态重排。原四项参考：
 

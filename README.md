@@ -20,6 +20,7 @@
 - 读取 `.mol`（V2000）与 `.pdb` 文件，无键表时按共价半径自动推断
 - 自动居中、按分子大小自动适配相机
 - Dear ImGui 控制面板：模型、半径、光照、背景实时调节
+- **Vim 式 Shell 骨架（阶段 E 进行中，D43）**：3D 视口全屏、无顶栏 / 侧栏，底部固定两行——32 px 状态栏（`-- NORMAL --` 模式块、文件名 / 原子数 / 键数、右侧 `3D/2D` 与缩放百分比）与 30 px 命令行（Normal 提示）；统一深色主题 `#0D1118` 与方角细边框样式
 - 点击原子高亮并显示标签，测量键长与键角
 - **元素数据库（Atomotheca）**：118 个元素（H–Og，1–7 周期）的静态数据由 `assets/data/elements.json`（schema v2）驱动，
   电子排布、壳层与常见离子由 `src/chemistry/` 规则引擎现算（Aufbau 顺序、20 个元素的例外补丁、泡利 / 洪特轨道展开），
@@ -45,6 +46,8 @@
 <!-- 截图见 devlog 分支 screenshots/，例如 day24-3D原子模型-铁.png -->
 
 ## 操作
+
+> **阶段 E 进行中（D43）**：外壳已切到 Vim 式 Shell 骨架，控制面板 / 周期表 / 能级图 / 轨道 / 电子云 / 2D 视图等窗口将在 D47 面板套壳时接回；这之前旧快捷键仍会更新状态，但画面上暂时只显示 3D 视口与底部两行。
 
 - **鼠标左键拖拽**：旋转视角
 - **鼠标左键单击**：选中原子（高亮 + 标签）
@@ -500,6 +503,8 @@ molecule-viewer/
     │   ├── shape.h/.cpp             # s / p / d 角向形状（9 个）、颜色、几何自检
     │   └── cloud.h/.cpp             # 氢样径向函数、实球谐、CDF 反演、球面拒绝、自检
     ├── ui/                # ImGui 面板（不直接调用 OpenGL）
+    │   ├── theme.h/.cpp             # 阶段 E（D43）：统一色板、方角细边框 ImGui 样式与模式块绘制
+    │   ├── shell.h/.cpp             # 阶段 E（D43）：Vim 式 Shell 骨架（全屏 NoInputs 壳 + 底部 32 px 状态栏 / 30 px 命令行）
     │   ├── control_panel.h/.cpp     # 主控制面板（显示 / 原子模型 / 晶体 / 光照 / 图例 / 快捷键）+ 3D 标签
     │   ├── periodic_table.h/.cpp    # 周期表（18 族 × 7 周期 + f 区两行、详情、离子切换）
     │   ├── periodic_table_layout.h  # 118 格纯布局：slot 映射、自适应格子宽度（无 ImGui 依赖）
@@ -859,7 +864,7 @@ p_z   axis z   lobes 2
 - **[devlog 分支](https://github.com/smallinkfish1/Atomotheca/tree/devlog)**：每天的实现原理、界面截图与发布说明，
   目录约定为 `principles/dayNN-主题.md`、`screenshots/dayNN-描述.png`、`releasenotes/dayNN-主题.md`；
   阶段总览见 `principles/day22-27-阶段A总览.md`、`principles/day28-33-化学引擎.md`、`principles/day34-38-周期表补全.md` 与 `principles/day39-42-能级图与轨道接入.md`，索引见该分支 `README.md`。
-  已归档 Day 15–Day 42（元素数据库 → 周期表 → 能级图 → 轨道 / 电子云 → 原子 / 晶体 / 跃迁 → 化学引擎与 118 元素 → 118 格周期表补全 → 能级图与轨道面板接入）。
+  已归档 Day 15–Day 43（元素数据库 → 周期表 → 能级图 → 轨道 / 电子云 → 原子 / 晶体 / 跃迁 → 化学引擎与 118 元素 → 118 格周期表补全 → 能级图与轨道面板接入 → 主题与 Shell 骨架）。
 
 `git log` 回答「改了哪些行」，devlog 分支回答「那天为什么这么改、怎么验证」。
 
@@ -867,11 +872,12 @@ p_z   axis z   lobes 2
 
 - 当前版本 `0.6.0`（阶段 D「能级图与轨道面板接入新引擎」收口），唯一来源是 `CMakeLists.txt` 的
   `project(VERSION x.y.z)`，`molecule_viewer --version` 打印的就是它；**tag 名必须与它一致**。
+  阶段 E（Vim 式 Shell，D43–D49）进行中（D43 主题与 Shell 骨架已完成），收口日 D49 升 `1.0.0`。
 - 发布由 CI 完成：push `v*` tag 会在 **Linux x86_64 + Windows MSVC** 两平台编译并自动创建 Release
   （Linux `.tar.gz`、Windows `.zip`），见 [Releases](../../releases) 与
   [.github/workflows/build.yml](.github/workflows/build.yml)。本地 MinGW 交叉编译仍可用，但不在 CI 发布包里。
-- 版本号规则：阶段 A–E 为 `0.x`（第一位 `0`），**阶段 E 收口 `0.7.0` 后进入 `1.x`**，最终收口为 `2.0.0`；
-  **第二位 = 开发计划的阶段**（A `0.3` / B `0.4` / C `0.5` / D `0.6` / E `0.7`；1.x 线：F `1.0` 原子浏览增强 / P `1.1` GT 周期表 / G `1.2` 分子编辑器 / H `1.3` 晶体创建 / Web `web-v1.4.0` 独立线），
+- 版本号规则：阶段 A–D 为 `0.x`（`0.3`–`0.6`），**UI 完成（阶段 E 收口）即 `1.0.0`**，之后延续 `1.x`，最终收口为 `2.0.0`；
+  **第二位 = 开发计划的阶段**（A `0.3` / B `0.4` / C `0.5` / D `0.6` / E `1.0` Vim 式 Shell；1.x 线：F `1.1` 原子浏览增强 / P `1.2` GT 周期表 / G `1.3` 分子编辑器 / H `1.4` 晶体创建 / Web `web-v1.5.0` 独立线），
   第三位 = 该阶段第几次发布（只增不减、不复用）；`2.0.0` 留给最终收口。
   阶段规划见 [devlog/milestone.md](devlog/milestone.md)，完整规则见 [devlog/generalplan.md](devlog/generalplan.md)。
 - Release 正文自动取自 **devlog 分支** `releasenotes/dayNN-主题.md` 中 `version` 与 tag 相同的文件，

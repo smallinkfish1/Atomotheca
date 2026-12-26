@@ -8,11 +8,11 @@
 > - [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) —— 2026-12-25 UI 计划包（Vim 式 Shell、GT 周期表、数据与视觉稿）
 >
 > 2026-12-19 整理：取代已弃用的 `plan1.md` / `plan2.md` / `plan3.md`（旧版本保存在 git 历史里）。
-> **2026-12-25 计划更新（第一次）**：阶段 E（D43–D49，`0.7.0`）改为 **Vim 式 Shell**；新增阶段 P GT 周期表；
+> **2026-12-25 计划更新（第一次）**：阶段 E（D43–D49，`1.0.0`）改为 **Vim 式 Shell**；新增阶段 P GT 周期表；
 > 原 F（分子编辑器）、G（晶体创建）顺延；Web 后移。
-> **2026-12-25 计划更新（第二次，按用户要求）**：在阶段 E 与 P 之间新增阶段 **F「原子浏览增强」**（D50–D56，收口 **`1.0.0`**）：
-> 3D 核外电子运动、能层间距缩放与聚焦、2D 课本式原子结构示意图；阶段 E 收口 `0.7.0` 后进入 **1.x 版本线**：
-> F `1.0.0` → P `1.1.0`（D57–D61）→ G 分子编辑器 `1.2.0`（D62–D68）→ H 晶体创建 `1.3.0`（D69–D74）→ I Web（D75+，`web-v1.4.0`），最终收口改为 `2.0.0`。
+> **2026-12-25 计划更新（第二次，按用户要求）**：在阶段 E 与 P 之间新增阶段 **F「原子浏览增强」**（D50–D56，收口 **`1.1.0`**）：
+> 3D 核外电子运动、能层间距缩放与聚焦、2D 课本式原子结构示意图；**UI 完成即 1.0.0**（2026-12-26 用户确认）：阶段 E 收口 `1.0.0`，之后继续 1.x 版本线：
+> F `1.1.0` → P `1.2.0`（D57–D61）→ G 分子编辑器 `1.3.0`（D62–D68）→ H 晶体创建 `1.4.0`（D69–D74）→ I Web（D75+，`web-v1.5.0`），最终收口改为 `2.0.0`。
 > 本轮只同步计划文档，**尚未改代码**；代码基线仍为 D42 `0.6.0`，待确认项见 §11。
 > **计划跟着代码走**：计划里出现的任何「某文件 N 行」「某能力已完成」都必须先用命令复核再写。
 > **分支约定（2026-12-19）**：代码与这四份计划文档留在 `main`（本文件的 `devlog/` 目录）；每日原理 `principles/`、截图 `screenshots/` 与发布说明 `releasenotes/` 在独立 `devlog` 分支（根目录只留这 3 个文件夹 + `README.md`；本地 worktree：`../molecule-viewer-devlog`；「使用说明」已取消）。
@@ -43,7 +43,7 @@ Atomotheca（原子典）：C++17 + OpenGL 3.3 手写的分子与原子结构 3D
 
 先往**原子 / 结构化学**推进：补全 118 元素周期表（化学规则引擎 + 周期表 UI 补全）→ 能级图/轨道接入新引擎 →
 **Vim 式 Shell（E，D43–D49）→ 原子浏览增强（F，D50–D56）→ GT 周期表专项（P，D57–D61）→ Vim 式分子编辑器（G，D62–D68）→ 晶体创建（H，D69–D74）→ Web / WebAssembly（I，D75+）**。
-阶段 E 收口 `0.7.0` 后进入 1.x 版本线（F `1.0.0` → P `1.1.0` → G `1.2.0` → H `1.3.0` → I `web-v1.4.0`，最终 `2.0.0`）；
+版本线：阶段 E 收口 `1.0.0`（UI 完成即 1.0），之后 F `1.1.0` → P `1.2.0` → G `1.3.0` → H `1.4.0` → I `web-v1.5.0`，最终 `2.0.0`；
 Web 工作树改动继续冻结到阶段 I；详细参考在 [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 与 [backlog.md](backlog.md)。
 
 ---
@@ -61,13 +61,14 @@ Web 工作树改动继续冻结到阶段 I；详细参考在 [atomotheca-ui-plan
 | 能级图 | `src/ui/energy_diagram.{h,cpp}`（78 / 718 行）：`LevelRow` 持 `chemistry::SubshellResult`（`key` / `electrons` / `orbitals`），方框数 = `orbitals.size()`（s1 / p3 / d5 / f7）、箭头逐轨道读 `OrbitalState.spinUp / spinDown`（D39 删除 `splitElectrons` 与 `paired` / `single`；占位 / 虚拟目标行填 0 电子空轨道；吸收阶段只改显示拷贝）；D40 起 `refresh` 末尾按 `key.rank` 稳定排序（Pd 的 5s 占位排回 4d 之前）、`kWidestL = 3`（f 区 7 框）、画布在 `BeginChild` 滚动子窗口内（`viewH = min(rows*kRowH, clamp(屏高*45%, 160, 420))`）、重建后 `scrollToHomoFrames = 2` 用 `SetScrollY` 居中 HOMO；中性取 `getCachedByZ` 缓存指针、离子 `computeByZ` 现算；invalid 电荷清空行；D26 点击激发保留 |
 | 轨道 / 云面板 | `src/ui/orbital_panel.{h,cpp}`（65 / 284 行）：`OrbitalState` 增 `selectedN / selectedL / allSubshells` 与 `shapeSupported()`（D41）；亚层下拉读引擎 `ElectronConfigResult::subshells`（`electrons > 0`），默认价层 = 最大占据 n 壳层（该层有 d/f 占据时只列 d/f）+ 部分填充与邻外层 d/f，`All subshells` 列全部；标签 `3d (6 e-)`；选中项不在当前列表回退价层第一个（优先 `l <= 2`）；形状下拉按 l 过滤（s/p/d 共 9 种），选到 f 提示 `f shape not implemented yet` 且 scene / renderer 不画；`drawOrbitalControls(state, engine, z, charge)` 展开后才取结果（中性缓存指针、离子局部现算）。`src/ui/cloud_panel.*` 不变 |
 | 测试 | `tests/`（`check.h`、`test_element.cpp`、`test_crystal.cpp`、`test_chemistry.cpp`），CTest 3 组：`element_data` 6457、`crystal_data` 48、`chemistry_data` 28170 断言；`mv_data` 链 `chemistry/{element_database,aufbau_order,electron_config,transition}.cpp` + `data/{crystal,crystal_loader}.cpp` |
-| 代码规模 | `main.cpp` 246 行、`renderer.cpp` 1222 行、`cli.cpp` 1103 行、`app/window.cpp` 158 行 |
+| 代码规模 | `main.cpp` 230 行（D43；D27 基线 246，D49 目标 ≤ 220）、`renderer.cpp` 1222 行、`cli.cpp` 1103 行、`app/window.cpp` 158 行 |
 | 工具链 | Linux GNU 14.2.0，桌面 `build/` 0 告警；Emscripten 3.1.69 可编译（沙箱经 `~/.cache/mv-scripts/with_em.sh`；D38 收口验证 wasm 时临时套用冻结的 `--preload-file=` / `-sMINIFY_HTML=0` 修正后 0 告警，随后还原未提交） |
 | CI | 桌面 **Linux + Windows MSVC 两平台**（`.github/workflows/build.yml`；`windows-mingw` job 已于 2026-12-19 移除）；Web 走独立 `web.yml`（冻结中） |
 | 未提交 | 仅 Web 相关改动（`web/`、`web.yml`、`input.cpp` 的 Web 段落）；**冻结，到阶段 I（D75+）再处理**（wasm 原理文档已收进 devlog 分支）。`README.md` 已改为每天同步维护并提交（2026-12-20） |
+| 阶段 E 进度 | D43 完成（2026-12-26）：`ui/theme.{h,cpp}`（73 / 103 行）、`ui/shell.{h,cpp}`（22 / 208 行）、`app_state.h` 增 `ShellState g_shell`、`main.cpp` 230 行只调 `ui::drawShell()`；默认背景 `#0D1118`；旧面板 D47 接回；版本仍 `0.6.0`，下一开发日 D44 |
 
 > **2026-12-25 计划同步**：本文件与 [dailyplan.md](dailyplan.md) / [milestone.md](milestone.md) / [backlog.md](backlog.md) 已按
-> [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 更新后续 UI 计划，并新增阶段 F「原子浏览增强」、改为 1.x 版本线；
+> [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 更新后续 UI 计划，并新增阶段 F「原子浏览增强」、采用「UI 完成即 1.0.0」的 1.x 版本线；
 > **代码基线仍是 D42（`0.6.0`，待打 `v0.6.0` tag）**，UI 与阶段 F 相关代码尚未开始。
 
 **必须保持不减的既有能力**（本轮迁移的回归底线）：
@@ -743,16 +744,16 @@ SchematicLayout computeSchematicLayout(float width, float height, int shellCount
 
 发版**时机**灵活（你说「今天这些够一次发布」就发），但**号段**有硬规矩：
 
-1. **第一位**：阶段 A–E 仍在 `0.x`；**从阶段 E 收口之后（用户 2026-12-25 要求）直接进入 `1.x`**：
-   阶段 F 收口即 `1.0.0`（不再留给最终收口日）；全部阶段与顺延项完成后的最终收口默认 `2.0.0`（原 `1.0.0` 最终收口改为此）。
+1. **第一位**：阶段 A–D 为 `0.x`（A `0.3` / B `0.4` / C `0.5` / D `0.6`）；**阶段 E 收口即 `1.0.0`**
+   （用户 2026-12-26 确认「UI 做完就是 1.0.0」）；阶段 F 起继续 `1.x`（`1.1.0` 起）；全部阶段与顺延项完成后的最终收口默认 `2.0.0`。
 2. **第二位**：
-   - `0.x` 阶段映射：A `0.3`、B `0.4`、C `0.5`、D `0.6`、E `0.7`；
-   - `1.x` 起按阶段顺序 minor +1：**F `1.0`、P `1.1`、G `1.2`、H `1.3`**；Web 走独立 `web-v1.4.0` 线（阶段 I，D75+）。
-   阶段一换，minor 立刻进位、patch 归零。阶段 P（GT 周期表专项）不再留在 `0.7.x`，改为在 F 之后独立 `1.1.x`：
-   阶段 F 收口 `1.0.0` → 阶段 P 收口 `1.1.0`（它是 Vim Shell 之上的专项扩展）。
+   - `0.x` 阶段映射：A `0.3`、B `0.4`、C `0.5`、D `0.6`；
+   - `1.x` 起按阶段顺序 minor +1：**E `1.0`、F `1.1`、P `1.2`、G `1.3`、H `1.4`**；Web 走独立 `web-v1.5.0` 线（阶段 I，D75+）。
+   阶段一换，minor 立刻进位、patch 归零。阶段 P（GT 周期表专项）不再留在 `0.7.x`，改为在 F 之后独立 `1.2.x`：
+   阶段 F 收口 `1.1.0` → 阶段 P 收口 `1.2.0`（它是 Vim Shell 之上的专项扩展）。
 3. **第三位 = 这个阶段的第几次发布**：从 `.0` 起，每次发版 +1，只增不减、**永不复用**。
    中途提前发版消耗一个 patch 号，收口日发「下一个未用号」（阶段 A：D24 发 `0.3.1` → 收口 `0.3.2`）。
-   节奏：阶段 E `0.7.0`（D49）→ 阶段 F `1.0.0`（D56）→ 阶段 P `1.1.0`（D61）→ 阶段 G `1.2.0`（D68）→ 阶段 H `1.3.0`（D74）→ 阶段 I `web-v1.4.0`（D75+）→ 最终 `2.0.0`。
+   节奏（UI 完成即 1.0）：阶段 E `1.0.0`（D49）→ 阶段 F `1.1.0`（D56）→ 阶段 P `1.2.0`（D61）→ 阶段 G `1.3.0`（D68）→ 阶段 H `1.4.0`（D74）→ 阶段 I `web-v1.5.0`（D75+）→ 最终 `2.0.0`。
 
 操作层硬要求：
 
@@ -823,8 +824,8 @@ SchematicLayout computeSchematicLayout(float width, float height, int shellCount
    若仍想要网页 dashboard 式顶栏 / 侧栏，请在 D43 前说。其余已按 Vim 计划默认采纳：Q1 英文 ASCII（不加中文字体）、Q3 `Esc` 语义、Q4 旧快捷键全保留、Q5 无文件参数才显示启动页、Q6 Vim 命令名 + 直白别名都注册。
 2. **字体（Vim Q2）**：默认 **JetBrains Mono Regular**（单文件约 300 KB，SIL OFL，放 `assets/fonts/` 并附许可证；大标题 / 状态栏最接近 Vim 稿）；
    备选 ImGui 内置 ProggyClean（0 字节，但大标题放大有锯齿）。D43 做 theme 时按确认结果定。
-3. **排期与版本（Vim Q7 / GT P-Q1 / 新增阶段 F）**：默认 E（D43–D49，`0.7.0`）→ **F 原子浏览增强（D50–D56，`1.0.0`）** → P（D57–D61，`1.1.0`）→ G（D62–D68，`1.2.0`）→ H（D69–D74，`1.3.0`）→ I Web（D75+，`web-v1.4.0`）→ 最终 `2.0.0`；
-   若想把阶段 E 收口也改为 `v1.0.0`（即 UI 完成即 1.0），或 Web / 最终收口想用别的号，只改版本表与 `CMakeLists` 目标即可。
+3. **排期与版本（Vim Q7 / GT P-Q1 / 新增阶段 F；已按用户 2026-12-26 确认）**：**E 收口即 `1.0.0`（D49，UI 完成即 1.0）** → F 原子浏览增强（D50–D56，`1.1.0`）→ P（D57–D61，`1.2.0`）→ G（D62–D68，`1.3.0`）→ H（D69–D74，`1.4.0`）→ I Web（D75+，`web-v1.5.0`）→ 最终 `2.0.0`；
+   若 Web / 最终收口想用别的号，只改版本表与 `CMakeLists` 目标即可。
 4. **GT 细节（GT 计划 P-Q2–P-Q6）**：按钮文案默认 `GregTech`（命令参数 `gregtech`，`gt` 为别名）；保留 `gt5` / `gtm` 子源切换；
    流体图标默认 `cell`（可 `:set fluidicon=droplet`）；全屏视图本期做（P5 `:table full`）；详情 / tooltip 只用 `name_en` 不显示中文名。
 5. **f 轨道形状**：7 个 f 形状仍不在阶段 A–H（`ShapeKind` s/p/d 共 9 种）；属于 backlog，需要时另排。

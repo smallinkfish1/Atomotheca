@@ -151,15 +151,20 @@ int main(int argc, char** argv)
 #endif
 
     // ---------- 资源路径 ----------
+    // 第 44 天：没有文件参数就进启动页（不加载默认甲烷）；带文件才直接进 Normal。
     // 三级回退：当前工作目录 → exe 目录 → exe 上级目录。
-    const std::string molPath = pathutil::resolveResource(opt.moleculePath);
-    if (molPath.empty())
+    std::string molPath;
+    if (!opt.moleculePath.empty())
     {
-        std::cerr << "[error] molecule file not found: " << opt.moleculePath << "\n";
+        molPath = pathutil::resolveResource(opt.moleculePath);
+        if (molPath.empty())
+        {
+            std::cerr << "[error] molecule file not found: " << opt.moleculePath << "\n";
 #ifndef __EMSCRIPTEN__
-        std::cerr << "       working directory: " << std::filesystem::current_path() << "\n";
+            std::cerr << "       working directory: " << std::filesystem::current_path() << "\n";
 #endif
-        return -1;
+            return -1;
+        }
     }
 
     // ---------- 窗口 + OpenGL 上下文 ----------
@@ -189,14 +194,18 @@ int main(int argc, char** argv)
     app::initImGui(window);
     ui::theme::applyTheme();
 
-    // ---------- 加载分子 ----------
-    if (!scene::loadMoleculeFile(molPath))
+    // ---------- 加载分子（无文件参数则留在启动页）----------
+    if (!molPath.empty())
     {
-        std::cerr << "[error] failed to load molecule file, exiting." << std::endl;
-        app::destroyWindow(window);
-        return -1;
+        if (!scene::loadMoleculeFile(molPath))
+        {
+            std::cerr << "[error] failed to load molecule file, exiting." << std::endl;
+            app::destroyWindow(window);
+            return -1;
+        }
+        scene::printMoleculeSummary();
+        g_shell.mode = ShellMode::Normal;
     }
-    scene::printMoleculeSummary();
 
     // ---------- 渲染资源（GL 初始状态 + 着色器 + 网格）----------
     std::string renderError;

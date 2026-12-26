@@ -54,7 +54,7 @@ void printHelp()
         << "                      [--dump-cloud [n+shape]]\n"
         << "                      [--dump-cache-stats]\n\n"
         << "  [molecule file]  .mol (V2000) or .pdb\n"
-        << "                   defaults to assets/methane.mol when omitted\n\n"
+        << "                   omitted opens the startup page (no molecule loaded)\n\n"
         << "  --dump <symbol>  print the full element report: static fields (including\n"
         << "                   electronegativity, covalent / vdw radii, oxidation states),\n"
         << "                   computed electron configuration, per-shell counts, subshell\n"

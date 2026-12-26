@@ -15,7 +15,8 @@ namespace cli {
 
 struct Options
 {
-    std::string moleculePath = "assets/methane.mol";
+    // 空 = 命令行没给文件：桌面版进入启动页（D44 起），不再默认加载甲烷。
+    std::string moleculePath;
 
     // --help / --version / --dump* 这类「打印完就退出」的分支已经执行完毕。
     // main 看到 true 直接 return exitCode，不要再去开窗口。

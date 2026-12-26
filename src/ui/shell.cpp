@@ -1,22 +1,33 @@
 // src/ui/shell.cpp
-// 阶段 E（D43）：Shell 骨架实现。
+// 阶段 E（D43）：Shell 骨架；D44：启动页与 Startup 模式接入。
 //
-// D43 只做「看得见的两行」：
-//   状态栏 32 px：模式块 | 文件名 · 原子数 · 键数 | 右侧 3D/2D · 缩放 · 1,1 占位
-//   命令行 30 px：Normal 下的灰色按键提示（还不是输入框；D45 起才接受 `:` 输入）
+// 画面固定三件套：
+//   启动页（Startup）：~ 列 + ATOMOTHECA 标题 + 5 项菜单 + 底部键位提示；
+//   3D 视口（Normal / Command / Edit）：占满窗口；
+//   底部两行：32 px 状态栏（模式块 | 上下文 | 3D/2D · 缩放% · 1,1）+
+//            30 px 命令行（Normal 提示 / Command `:` 提示 / 结果消息）。
 //
-// 为什么用 ImDrawList 自己画而不是 ImGui 按钮：
-//   状态栏 / 命令行是固定几何、不受 ImGui 布局流影响的「状态条」——
-//   自己算矩形，窄窗口时才好把次要信息截断，而不是挤成两行。
+// 为什么底部两行从 D44 起改用前景 DrawList：
+//   旧面板与 Molecules 现在是独立 ImGui 窗口（会脱离 Shell 自己浮动），
+//   状态栏 / 命令行必须永远压在所有窗口之上，不能被拖下来的面板盖住。
+//   前景 DrawList 天然最后渲染，又不用给每个面板改 Begin/End。
 //
-// 关键约束：D43 还没有「面板路由」，所以这个覆盖层必须【不吃输入】：
-//   窗口带 ImGuiWindowFlags_NoInputs，鼠标拖拽旋转 / 滚轮缩放 / 点击拾取照旧。
-//   等 D45 接入命令行输入时，只把输入框区域变成可交互，其余仍不拦截。
+// D44 的临时接线：
+//   - 启动页菜单可直接打开周期表（旧窗口，D47 统一套壳）与新的 Molecules 面板；
+//   - Ionic crystals 切 NaCl 视图；Settings / Help 先给状态提示（D48 完成）；
+//   - Command 只做到「进得去、Esc 回得来」；输入框 / 解析 / 补全 / 历史属 D45–D46。
 
 #include "ui/shell.h"
 
 #include "app/app_state.h"
+#include "app/scene.h"
+#include "ui/molecules_panel.h"
+#include "ui/periodic_table.h"
+#include "ui/startup.h"
 #include "ui/theme.h"
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
 
 #include <imgui.h>
 
@@ -30,33 +41,27 @@ namespace ui
 namespace
 {
 
-// 与 app_state.h 的 ShellState::mode 对应（D45 换成 app::Mode）。
-constexpr int kModeStartup = 0;
-constexpr int kModeNormal  = 1;
-constexpr int kModeCommand = 2;
-constexpr int kModeEdit    = 3;
-
-const char* modeLabel(int mode)
+const char* modeLabel(ShellMode mode)
 {
     switch (mode)
     {
-    case kModeStartup: return "STARTUP";
-    case kModeCommand: return "COMMAND";
-    case kModeEdit:    return "EDIT";
-    case kModeNormal:
-    default:           return "NORMAL";
+    case ShellMode::Startup: return "STARTUP";
+    case ShellMode::Command: return "COMMAND";
+    case ShellMode::Edit:    return "EDIT";
+    case ShellMode::Normal:
+    default:                 return "NORMAL";
     }
 }
 
-ImU32 modeBlockColor(int mode)
+ImU32 modeBlockColor(ShellMode mode)
 {
     switch (mode)
     {
-    case kModeStartup: return theme::kModeStartup;
-    case kModeCommand: return theme::kModeCommand;
-    case kModeEdit:    return theme::kModeEdit;
-    case kModeNormal:
-    default:           return theme::kModeNormal;
+    case ShellMode::Startup: return theme::kModeStartup;
+    case ShellMode::Command: return theme::kModeCommand;
+    case ShellMode::Edit:    return theme::kModeEdit;
+    case ShellMode::Normal:
+    default:                 return theme::kModeNormal;
     }
 }
 
@@ -119,7 +124,12 @@ std::string fitText(const std::string& text, float maxWidth)
     return out + suffix;
 }
 
-void drawStatusBar(ImDrawList* dl, float width, float height, float textH)
+bool statusActive()
+{
+    return !g_app.statusMsg.empty() && glfwGetTime() < g_app.statusTime;
+}
+
+void drawStatusBar(ImDrawList* dl, float width, float height, float textH, ShellMode mode)
 {
     const float y0 = height - theme::kStatusBarH - theme::kCommandLineH;
     const float y1 = height - theme::kCommandLineH;
@@ -130,19 +140,25 @@ void drawStatusBar(ImDrawList* dl, float width, float height, float textH)
     // 模式块：左端固定一块，宽度按窗口略缩（窄屏不挤占上下文）
     const float blockW = std::clamp(width * 0.18f, 96.0f, 124.0f);
     char label[32];
-    std::snprintf(label, sizeof(label), "-- %s --", modeLabel(g_shell.mode));
+    std::snprintf(label, sizeof(label), "-- %s --", modeLabel(mode));
     theme::drawModeBlock(dl, ImVec2(0.0f, y0), ImVec2(blockW, y1),
-                         modeBlockColor(g_shell.mode), label);
+                         modeBlockColor(mode), label);
+
+    // 启动页 / 从启动页进入 Command 时没有分子可报：显示 Atomotheca 与占位坐标
+    const bool startupLike = (mode == ShellMode::Startup) ||
+                             (mode == ShellMode::Command &&
+                              g_shell.commandReturn == ShellMode::Startup);
+    const std::string right = startupLike ? std::string("0,0 All") : rightText(width);
+    const std::string context = startupLike ? std::string("Atomotheca") : contextText();
 
     // 右侧信息先量宽度，上下文只能在剩余空间里截断
-    const std::string right = rightText(width);
     const float rightW = ImGui::CalcTextSize(right.c_str()).x;
     const float rightPad = 14.0f;
     const float rightX = std::max(blockW + 8.0f, width - rightPad - rightW);
 
     const float ctxX = blockW + 14.0f;
     const float ctxMaxW = rightX - ctxX - 12.0f;
-    const std::string ctx = fitText(contextText(), ctxMaxW);
+    const std::string ctx = fitText(context, ctxMaxW);
 
     const float ty = y0 + (theme::kStatusBarH - textH) * 0.5f;
     if (!ctx.empty())
@@ -150,20 +166,84 @@ void drawStatusBar(ImDrawList* dl, float width, float height, float textH)
     dl->AddText(ImVec2(rightX, ty), theme::kWeakText, right.c_str());
 }
 
-void drawCommandLine(ImDrawList* dl, float width, float height, float textH)
+void drawCommandLine(ImDrawList* dl, float width, float height, float textH, ShellMode mode)
 {
     const float y0 = height - theme::kCommandLineH;
 
     dl->AddRectFilled(ImVec2(0.0f, y0), ImVec2(width, height), theme::kCommandBg);
     dl->AddLine(ImVec2(0.0f, y0), ImVec2(width, y0), theme::kDivider, 1.0f);
 
+    const float ty = y0 + (theme::kCommandLineH - textH) * 0.5f;
+
+    // 短结果消息优先于提示（D44：场景加载 / 占位菜单的反馈；D46 再做定时恢复）
+    if (statusActive())
+    {
+        const std::string msg = fitText(g_app.statusMsg, width - 2.0f * theme::kPadX);
+        dl->AddText(ImVec2(theme::kPadX, ty),
+                    g_app.statusIsError ? theme::kErrorRed : theme::kSuccessGreen,
+                    msg.c_str());
+        return;
+    }
+
+    if (mode == ShellMode::Startup)
+    {
+        dl->AddText(ImVec2(theme::kPadX, ty), theme::kWeakText,
+                    ": Type a command and press Enter");
+        return;
+    }
+
+    if (mode == ShellMode::Command)
+    {
+        dl->AddText(ImVec2(theme::kPadX, ty), theme::kAccentAmber, ":");
+        return;
+    }
+
     // Normal 提示行：窄窗口（640 档）只留最短提示
     const char* hint = (width < 700.0f)
         ? ": commands  |  Esc panels"
         : ": for commands  |  Esc for panels  |  h j k l rotate  |  Space model";
-
-    const float ty = y0 + (theme::kCommandLineH - textH) * 0.5f;
     dl->AddText(ImVec2(theme::kPadX, ty), theme::kWeakText, hint);
+}
+
+// 启动页菜单动作的落点。D45 起命令表也会复用同类动作。
+void applyStartupAction(StartupAction action)
+{
+    switch (action)
+    {
+    case StartupAction::PeriodicTable:
+        g_periodic.visible = true;
+        g_shell.mode = ShellMode::Normal;
+        break;
+    case StartupAction::Molecules:
+        g_molecules.visible = true;
+        g_shell.mode = ShellMode::Normal;
+        break;
+    case StartupAction::IonicCrystal:
+        if (g_crystals.empty())
+        {
+            scene::setStatus("Crystal database is not loaded", true);
+        }
+        else
+        {
+            setIonicVisible(true);
+            scene::setStatus("Ionic crystal view enabled", false);
+            g_shell.mode = ShellMode::Normal;
+        }
+        break;
+    case StartupAction::Settings:
+        scene::setStatus("Settings panel is not available yet", false);
+        break;
+    case StartupAction::Help:
+        scene::setStatus("Help panel is not available yet", false);
+        break;
+    case StartupAction::Command:
+        g_shell.commandReturn = ShellMode::Startup;
+        g_shell.mode = ShellMode::Command;
+        break;
+    case StartupAction::None:
+    default:
+        break;
+    }
 }
 
 }   // namespace
@@ -177,7 +257,7 @@ void drawShell()
         return;
 
     // 唯一 Begin 的全屏无边框壳窗口：不吃输入（NoInputs），
-    // 3D 视口仍占满整窗，Shell 只在上层画底部两行。
+    // 3D 视口仍占满整窗；底部两行与启动页画在前景 DrawList 上，永远压住面板。
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(W, H), ImGuiCond_Always);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
@@ -193,12 +273,43 @@ void drawShell()
                  ImGuiWindowFlags_NoBringToFrontOnFocus |
                  ImGuiWindowFlags_NoInputs);
 
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    ImDrawList* dl = ImGui::GetForegroundDrawList();
     if (dl != nullptr)
     {
         const float textH = ImGui::GetTextLineHeight();
-        drawStatusBar(dl, W, H, textH);
-        drawCommandLine(dl, W, H, textH);
+
+        // D44 最小 Command 态：Esc 回原模式；Normal 下 `:` / Startup 下 `:` 都进 Command
+        if (g_shell.mode == ShellMode::Command)
+        {
+            ImGui::GetIO().WantCaptureKeyboard = true;
+            if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+                g_shell.mode = g_shell.commandReturn;
+        }
+        else if (g_shell.mode == ShellMode::Normal &&
+                 ImGui::IsKeyPressed(ImGuiKey_Semicolon, false))
+        {
+            g_shell.commandReturn = ShellMode::Normal;
+            g_shell.mode = ShellMode::Command;
+            ImGui::GetIO().WantCaptureKeyboard = true;
+        }
+
+        if (g_shell.mode == ShellMode::Startup)
+        {
+            const StartupAction action = drawStartup(dl, W, H, g_shell.startupIndex);
+            if (action != StartupAction::None)
+                applyStartupAction(action);
+        }
+
+        drawStatusBar(dl, W, H, textH, g_shell.mode);
+        drawCommandLine(dl, W, H, textH, g_shell.mode);
+
+        if (g_shell.mode != ShellMode::Startup)
+        {
+            // D44 过渡接线：启动页菜单 / 旧 P 键可呼出周期表与新 Molecules 面板；
+            // 其余旧面板（Control Panel / 能级图 / 轨道 / 电子云 / 2D）D47 统一注册表后接回。
+            ui::drawPeriodicTable(g_elements, g_configEngine, g_atom, g_periodic);
+            ui::drawMoleculesPanel(g_molecules);
+        }
     }
 
     ImGui::End();

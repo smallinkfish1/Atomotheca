@@ -24,6 +24,7 @@
 #include "orbital/shape.h"
 #include "ui/cloud_panel.h"
 #include "ui/energy_diagram.h"
+#include "ui/molecules_panel.h"
 #include "ui/orbital_panel.h"
 #include "ui/periodic_table.h"
 
@@ -66,11 +67,22 @@ struct UiState
 };
 
 // ==================== 阶段 E：Vim 式 Shell 状态 ====================
-// D43 先只有模式占位（固定 Normal）；D45 会换成 app::Mode 状态机。
-// 只放 Shell 自己的跨帧状态，不复制文件名 / 原子 / 视图（仍读 g_app / g_atom / g_ui）。
+// D43 先立骨架（固定 Normal）；D44 起启动页 / Startup 与最小 Command 态可用，
+// D45 会换成 app::Mode 纯函数状态机（含 Esc 优先级）。这里只放 Shell 自己的
+// 跨帧状态，不复制文件名 / 原子 / 视图（仍读 g_app / g_atom / g_ui）。
+enum class ShellMode : int
+{
+    Startup = 0,
+    Normal  = 1,
+    Command = 2,
+    Edit    = 3
+};
+
 struct ShellState
 {
-    int mode = 1;   // 0 Startup / 1 Normal / 2 Command / 3 Edit（D43 固定 Normal）
+    ShellMode mode          = ShellMode::Startup;   // 无文件参数启动默认 Startup
+    int       startupIndex  = 0;                    // 启动页菜单光标（0..4）
+    ShellMode commandReturn = ShellMode::Normal;    // D44 最小 Command 态的返回目标
 };
 
 // ==================== 应用状态（跨帧）====================
@@ -134,6 +146,7 @@ inline app::ExcitationState g_excitation;
 
 inline ui::PeriodicTableState g_periodic;
 inline ui::EnergyDiagramState g_energy;
+inline ui::MoleculesPanelState g_molecules;
 
 // ==================== 「一次只看一个物体」的互斥规则 ====================
 // 分子、3D 原子模型、离子晶体都摆在原点、尺寸同一量级。

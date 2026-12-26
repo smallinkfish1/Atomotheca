@@ -22,7 +22,7 @@ namespace ui
 // 2D 视图各自换算一遍 —— 「谁在算什么」散在三个文件里，正是技术债 T2。
 struct PeriodicTableState
 {
-    bool visible = true;   // 面板是否显示（P 键切换）
+    bool visible = false;  // 面板是否显示（D44 起默认关闭；P 键切换）
 };
 
 // 绘制周期表窗口（网格 + 选中元素详情）。

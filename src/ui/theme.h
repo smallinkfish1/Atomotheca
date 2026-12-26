@@ -39,6 +39,7 @@ inline constexpr ImU32 kText        = rgba(219, 229, 240);    // #DBE5F0
 inline constexpr ImU32 kSubText     = rgba(159, 176, 197);    // #9FB0C5
 inline constexpr ImU32 kWeakText    = rgba(107, 124, 145);    // #6B7C91
 inline constexpr ImU32 kHintText    = rgba(78, 95, 116);      // #4E5F74
+inline constexpr ImU32 kWave        = rgba(51, 65, 84);       // #334154 启动页 ~ 列
 
 inline constexpr ImU32 kAccentCyan  = rgba(95, 211, 192);     // #5FD3C0
 inline constexpr ImU32 kAccentAmber = rgba(242, 166, 90);     // #F2A65A

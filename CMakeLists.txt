@@ -24,7 +24,7 @@ project(MoleculeViewer VERSION 0.7.0 LANGUAGES C CXX)
 # 预发布后缀：正常发布留空字符串；预发布写如 "-alpha1"。
 # CMake 的 project(VERSION) 只接受纯数字 x.y.z，所以后缀单独放这里，
 # 由 MV_VERSION_STRING 拼给 APP_VERSION（--version 打印）与 configure 摘要。
-set(MV_VERSION_SUFFIX "-alpha1")
+set(MV_VERSION_SUFFIX "-alpha2")
 set(MV_VERSION_STRING "${PROJECT_VERSION}${MV_VERSION_SUFFIX}")
 
 set(CMAKE_CXX_STANDARD 17)
@@ -182,6 +182,8 @@ add_executable(molecule_viewer
     # ---- ui 层：只依赖 ImGui + 数据层 ----
     src/ui/theme.cpp             # D43：Vim 式 Shell 统一主题（色板 / ImGui 样式）
     src/ui/shell.cpp             # D43：Shell 骨架（底部状态栏 + 命令行）
+    src/ui/startup.cpp           # D44：启动页（~ 列 + 标题 + 5 项菜单）
+    src/ui/molecules_panel.cpp   # D44：Molecules 浮层（示例列表 + 打开 + 新建占位）
     src/ui/control_panel.cpp     # 第 21 天：主控制面板 + 3D 标签
     src/ui/periodic_table.cpp    # 第 16 天：周期表面板
     src/ui/energy_diagram.cpp    # 第 17 天：能级图

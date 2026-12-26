@@ -48,11 +48,11 @@ Web 工作树改动继续冻结到阶段 I；详细参考在 [atomotheca-ui-plan
 
 ---
 
-## 2. 当前基线（第 42 天阶段 D 完成，2026-12-25 实测）
+## 2. 当前基线（第 43 天阶段 E 第 1 天，2026-12-26 实测；其余数据基线沿用 D42）
 
 | 项 | 现状 |
 |---|---|
-| Git | `main` 最新为 D42 收口提交；tag 已发 **`v0.3.2`** / **`v0.4.0`**（`9e6a25f`）/ **`v0.5.0`**（`932c4bb`），`v0.6.0` 待用户打；`CMakeLists.txt` `project(VERSION 0.6.0)` |
+| Git | `main` 最新为 D43（阶段 E 第 1 天）+ 预览版号提交；tag 已发 **`v0.3.2`** / **`v0.4.0`**（`9e6a25f`）/ **`v0.5.0`**（`932c4bb`）/ **`v0.6.0`**（`d49983b`），预览 tag **`v0.7.0-alpha1` 待用户打**；`CMakeLists.txt` `project(VERSION 0.7.0)` + `MV_VERSION_SUFFIX "-alpha1"`（`--version` → `v0.7.0-alpha1`） |
 | 元素数据 | `assets/data/elements.json`：**schema v2，118 个元素 + 20 条例外补丁**（`exceptions`）；过渡文件 `elements.v2.json` 已删除 |
 | 化学引擎 | `src/chemistry/`：`orbital_state.h`（19 行）、`element_database.{h,cpp}`（120 / 713 行）、`aufbau_order.{h,cpp}`（43 / 148 行）、`electron_config.{h,cpp}`（124 / 384 行）、`transition.{h,cpp}`（84 / 356 行）；不依赖 glad / GLFW / ImGui / glm |
 | 旧元素模块 | 已删除（原 `src/orbital/element.h` 275 行 / `.cpp` 1107 行）；`src/orbital/` 只剩 `cloud.*`（电子云）与 `shape.*`（轨道形状）两个纯数学模块 |
@@ -65,11 +65,11 @@ Web 工作树改动继续冻结到阶段 I；详细参考在 [atomotheca-ui-plan
 | 工具链 | Linux GNU 14.2.0，桌面 `build/` 0 告警；Emscripten 3.1.69 可编译（沙箱经 `~/.cache/mv-scripts/with_em.sh`；D38 收口验证 wasm 时临时套用冻结的 `--preload-file=` / `-sMINIFY_HTML=0` 修正后 0 告警，随后还原未提交） |
 | CI | 桌面 **Linux + Windows MSVC 两平台**（`.github/workflows/build.yml`；`windows-mingw` job 已于 2026-12-19 移除）；Web 走独立 `web.yml`（冻结中） |
 | 未提交 | 仅 Web 相关改动（`web/`、`web.yml`、`input.cpp` 的 Web 段落）；**冻结，到阶段 I（D75+）再处理**（wasm 原理文档已收进 devlog 分支）。`README.md` 已改为每天同步维护并提交（2026-12-20） |
-| 阶段 E 进度 | D43 完成（2026-12-26）：`ui/theme.{h,cpp}`（73 / 103 行）、`ui/shell.{h,cpp}`（22 / 208 行）、`app_state.h` 增 `ShellState g_shell`、`main.cpp` 230 行只调 `ui::drawShell()`；默认背景 `#0D1118`；旧面板 D47 接回；版本仍 `0.6.0`，下一开发日 D44 |
+| 阶段 E 进度 | D43 完成（2026-12-26）：`ui/theme.{h,cpp}`（73 / 103 行）、`ui/shell.{h,cpp}`（22 / 208 行）、`app_state.h` 增 `ShellState g_shell`、`main.cpp` 230 行只调 `ui::drawShell()`；默认背景 `#0D1118`；旧面板 D47 接回；版本升 `0.7.0` + 后缀 `-alpha1`（预览 tag `v0.7.0-alpha1` 待用户打；D49 收口仍升 `1.0.0`），下一开发日 D44 |
 
 > **2026-12-25 计划同步**：本文件与 [dailyplan.md](dailyplan.md) / [milestone.md](milestone.md) / [backlog.md](backlog.md) 已按
 > [atomotheca-ui-plans/](atomotheca-ui-plans/README.md) 更新后续 UI 计划，并新增阶段 F「原子浏览增强」、采用「UI 完成即 1.0.0」的 1.x 版本线；
-> **代码基线仍是 D42（`0.6.0`，待打 `v0.6.0` tag）**，UI 与阶段 F 相关代码尚未开始。
+> **进度更新（2026-12-26）**：阶段 D 已收口并打 tag `v0.6.0`（`d49983b`）；阶段 E 第 1 天 D43 完成，代码版本 `0.7.0-alpha1`（阶段 E 预览 tag `v0.7.0-alpha1` 待用户打）；D44 起继续。
 
 **必须保持不减的既有能力**（本轮迁移的回归底线）：
 2D 原子结构视图（阶段 F 起为课本式示意图，数据源与跃迁语义不变）/ 3D 原子核（需要 `neutronCount`、`cpkColor`）、NaCl 离子晶体与离子半径（`commonIons[].radiusPm`）、
@@ -764,6 +764,7 @@ SchematicLayout computeSchematicLayout(float width, float height, int shellCount
 - 跨阶段的功能日（不打算发版的日子）仍填 `version: pending`，避免被下一个 tag 一次吸进去。
 - **版本号唯一来源是 `CMakeLists.txt` 的 `project(VERSION x.y.z)`**（经 `APP_VERSION` 打印），
   绝不拿天数当版本号（历史坑：`0.14.0` 配 `v0.2.0`）。
+- **预发布 tag**（如 `v0.7.0-alpha1`）：`project(VERSION)` 只收点分整数（写 `0.7.0`），后缀写在同文件 `MV_VERSION_SUFFIX`（如 `"-alpha1"`，正常发布留空），拼成 `MV_VERSION_STRING` 供 `APP_VERSION` 与 configure 摘要；`--version` 打印 `v0.7.0-alpha1`。CI 对 tag 截掉 `-xxx` 后缀后按 `0.7.0` 匹配 `releasenotes` 的 `version`；`build.yml` 只把含 `-beta` / `-rc` 的 tag 标为 GitHub prerelease，`-alpha` 需在 Release 页手动勾选；预览 tag 不占用收口号（阶段 E 收口仍 `1.0.0`）。
 - 门槛不降：CI 两平台绿、本地编译零告警、GUI 预期结果写清、文档与 `releasenotes/dayNN-主题.md` 已提交（且在打 tag 之前）。
 - **git 权限（2026-12-19 晚更新）**：阶段 B 起用户授权代执行 `git add`（只列当天文件，禁止 `-A`）/ `commit` /
   `push origin main|devlog`；**tag 仍由用户打**，不 force push、不改写已推送历史。`build.yml` 归用户维护，只有用户明确要求才改，

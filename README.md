@@ -20,7 +20,7 @@
 - 读取 `.mol`（V2000）与 `.pdb` 文件，无键表时按共价半径自动推断
 - 自动居中、按分子大小自动适配相机
 - Dear ImGui 控制面板：模型、半径、光照、背景实时调节
-- **Vim 式 Shell 骨架（阶段 E 进行中，D43）**：3D 视口全屏、无顶栏 / 侧栏，底部固定两行——32 px 状态栏（`-- NORMAL --` 模式块、文件名 / 原子数 / 键数、右侧 `3D/2D` 与缩放百分比）与 30 px 命令行（Normal 提示）；统一深色主题 `#0D1118` 与方角细边框样式
+- **Vim 式 Shell 骨架（阶段 E 进行中，D43；预览版 `0.7.0-alpha1`）**：3D 视口全屏、无顶栏 / 侧栏，底部固定两行——32 px 状态栏（`-- NORMAL --` 模式块、文件名 / 原子数 / 键数、右侧 `3D/2D` 与缩放百分比）与 30 px 命令行（Normal 提示）；统一深色主题 `#0D1118` 与方角细边框样式
 - 点击原子高亮并显示标签，测量键长与键角
 - **元素数据库（Atomotheca）**：118 个元素（H–Og，1–7 周期）的静态数据由 `assets/data/elements.json`（schema v2）驱动，
   电子排布、壳层与常见离子由 `src/chemistry/` 规则引擎现算（Aufbau 顺序、20 个元素的例外补丁、泡利 / 洪特轨道展开），
@@ -870,9 +870,10 @@ p_z   axis z   lobes 2
 
 ## 版本与发布
 
-- 当前版本 `0.6.0`（阶段 D「能级图与轨道面板接入新引擎」收口），唯一来源是 `CMakeLists.txt` 的
-  `project(VERSION x.y.z)`，`molecule_viewer --version` 打印的就是它；**tag 名必须与它一致**。
-  阶段 E（Vim 式 Shell，D43–D49）进行中（D43 主题与 Shell 骨架已完成），收口日 D49 升 `1.0.0`。
+- 当前版本 `0.7.0-alpha1`（阶段 E「Vim 式 Shell」预览版，D43 主题与 Shell 骨架），来源是 `CMakeLists.txt`
+  的 `project(VERSION 0.7.0)` 加预发布后缀 `MV_VERSION_SUFFIX "-alpha1"`（正常发布留空），
+  `molecule_viewer --version` 打印 `v0.7.0-alpha1`；**tag 名必须与它一致**（预览 tag `v0.7.0-alpha1`）。
+  阶段 E 收口日 D49 仍升 `1.0.0` 并清空后缀。
 - 发布由 CI 完成：push `v*` tag 会在 **Linux x86_64 + Windows MSVC** 两平台编译并自动创建 Release
   （Linux `.tar.gz`、Windows `.zip`），见 [Releases](../../releases) 与
   [.github/workflows/build.yml](.github/workflows/build.yml)。本地 MinGW 交叉编译仍可用，但不在 CI 发布包里。
@@ -881,7 +882,7 @@ p_z   axis z   lobes 2
   第三位 = 该阶段第几次发布（只增不减、不复用）；`2.0.0` 留给最终收口。
   阶段规划见 [devlog/milestone.md](devlog/milestone.md)，完整规则见 [devlog/generalplan.md](devlog/generalplan.md)。
 - Release 正文自动取自 **devlog 分支** `releasenotes/dayNN-主题.md` 中 `version` 与 tag 相同的文件，
-  按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成、`v0.5.0` 由 Day 34–38 五篇组成、`v0.6.0` 由 Day 39–42 四篇组成）；找不到才退回 GitHub 自动生成的 commit 清单。
+  按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成、`v0.5.0` 由 Day 34–38 五篇组成、`v0.6.0` 由 Day 39–42 四篇组成；预发布 tag `v0.7.0-alpha1` 会截掉 `-alpha1` 后缀按 `0.7.0` 匹配）；找不到才退回 GitHub 自动生成的 commit 清单。
   打 tag 前需先把 devlog 分支 push 到 origin。
 - push 到 `main` 只编译验证、不发版；WebAssembly 实验构建走独立的 `web.yml`（当前冻结，不进入日常 Release）。
 

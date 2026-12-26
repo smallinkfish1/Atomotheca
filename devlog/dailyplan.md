@@ -349,7 +349,7 @@
 
 ## 阶段 E：Vim 式 Shell（D43–D49，收口 `1.0.0`）
 
-> **进度（2026-12-26）**：D43 完成（`ui/theme.*` + `ui/shell.*`，底部 32 px 状态栏 + 30 px 命令行，背景 `#0D1118`，`main.cpp` 230 行；`--version` 仍 `0.6.0`）；下一开发日 **D44**（启动页与 Startup 模式）。
+> **进度（2026-12-26）**：D43 完成（`ui/theme.*` + `ui/shell.*`，底部 32 px 状态栏 + 30 px 命令行，背景 `#0D1118`，`main.cpp` 230 行）；D43 后按用户决定打阶段 E 预览 tag **`v0.7.0-alpha1`**（`project VERSION 0.7.0` + `MV_VERSION_SUFFIX "-alpha1"`，`--version` → `v0.7.0-alpha1`，待用户打 tag）；阶段 E 收口日 D49 仍升 `1.0.0` 并清空后缀；下一开发日 **D44**（启动页与 Startup 模式）。
 
 > 2026-12-25 按 [atomotheca-ui-plans/vim-ui/plan-vim-ui.md](atomotheca-ui-plans/vim-ui/plan-vim-ui.md) 替换原「App Shell（顶栏 + 侧栏）」方案；
 > 视觉稿见 [atomotheca-ui-plans/vim-ui/mockups/](atomotheca-ui-plans/vim-ui/mockups/)（`01-startup.png` ~ `07-output.png`，静态设计稿，不是程序截图）。

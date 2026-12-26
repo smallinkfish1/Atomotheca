@@ -15,7 +15,7 @@
 ├── README.md                      ← 本文，索引与约定
 ├── principles/                    实现原理（面向零基础）
 │   ├── day15-元素数据库.md
-│   ├── …（day15 – day44，每天一份）
+│   ├── …（day15 – day45，每天一份）
 │   ├── day22-27-阶段A总览.md      阶段总览 / 验收记录
 │   ├── day27-wasm编译实现原理.md  D27 补记：WebAssembly 构建原理
 │   ├── day28-33-化学引擎.md       阶段 B 总览 / 验收记录
@@ -27,7 +27,8 @@
     ├── day15-元素数据库.md
     ├── day42-阶段D收口.md
     ├── day43-主题与Shell骨架.md
-    └── day44-启动页与Startup模式.md
+    ├── day44-启动页与Startup模式.md
+    └── day45-模式状态机与命令表.md
 ```
 
 规则：
@@ -82,7 +83,8 @@
 | 41 | 轨道选择列表由引擎生成：亚层下拉读 `subshells`（默认价层 / `All subshells`、`3d (6 e-)` 标签）、`ui::OrbitalState` 存 `selectedN / selectedL`、切换回退、形状按 l 过滤、选到 f 提示 `f shape not implemented yet` 且不绘制 | [principles/day41-轨道选择列表由引擎生成.md](principles/day41-轨道选择列表由引擎生成.md) | — | [releasenotes/day41-轨道选择列表由引擎生成.md](releasenotes/day41-轨道选择列表由引擎生成.md)（`version: 0.6.0`） |
 | 42 | 阶段 D 收口：`0.6.0`、`docs/data-sources.md` 第 8 节、118 元素遍历与 30 条回归、清理清单、阶段总览、四篇发布说明回填 `0.6.0` | [principles/day42-阶段D收口.md](principles/day42-阶段D收口.md) | — | [releasenotes/day42-阶段D收口.md](releasenotes/day42-阶段D收口.md)（`version: 0.6.0`） |
 | 43 | 主题与 Shell 骨架：`ui/theme.*`（色板、方角细边框 ImGui 样式）、`ui/shell.*`（全屏 `NoInputs` 壳窗口 + `ImDrawList` 自绘 32 px 状态栏与 30 px 命令行）、`ShellState`、背景 `#0D1118`、`main.cpp` 230 行（阶段 E 第 1 天） | [principles/day43-主题与Shell骨架.md](principles/day43-主题与Shell骨架.md) | — | [releasenotes/day43-主题与Shell骨架.md](releasenotes/day43-主题与Shell骨架.md)（`version: 0.7.0`，预览 tag `v0.7.0-alpha1`） |
-| 44 | 启动页与 Startup 模式：`ui/startup.*`（`~` 列 + 字距标题 + 5 项菜单 + 键位提示；`j/k`、`Enter`、`1–5`、`;`、鼠标）、`ui/molecules_panel.*`（示例列表 + Open + New 占位）、前景 DrawList 自绘底部两行、最小 Command 态（`;` 进 / `Esc` 回）、无参数进 Startup / 带文件直接 Normal（`main.cpp` 239 行，阶段 E 第 2 天） | [principles/day44-启动页与Startup模式.md](principles/day44-启动页与Startup模式.md) | — | [releasenotes/day44-启动页与Startup模式.md](releasenotes/day44-启动页与Startup模式.md)（`version: 0.7.0`，预览 tag `v0.7.0-alpha2` 待用户打） |
+| 44 | 启动页与 Startup 模式：`ui/startup.*`（`~` 列 + 字距标题 + 5 项菜单 + 键位提示；`j/k`、`Enter`、`1–5`、`;`、鼠标）、`ui/molecules_panel.*`（示例列表 + Open + New 占位）、前景 DrawList 自绘底部两行、最小 Command 态（`;` 进 / `Esc` 回）、无参数进 Startup / 带文件直接 Normal（`main.cpp` 239 行，阶段 E 第 2 天） | [principles/day44-启动页与Startup模式.md](principles/day44-启动页与Startup模式.md) | — | [releasenotes/day44-启动页与Startup模式.md](releasenotes/day44-启动页与Startup模式.md)（`version: 0.7.0`，已打 tag `v0.7.0-alpha2`） |
+| 45 | 模式状态机与命令表：`app/mode.*`（`Mode` 四态 + `decideEsc` 7 级 Esc 优先级，Normal Esc 不再退出）、`app/command.*` + `command_table.cpp`（单一命令表 27 条：文件 / 面板 / 视图 / 电荷 / 元素 / 轨道 / 云 / 晶体 + D46–D48 / 阶段 G 占位）、`ui/command_line.*`（自绘输入框、Tab 补全循环、Up/Down 历史、Ctrl+U/W、候选弹窗）、`ui/shell_actions.*`（动作落地 + 临时 `panelOrder`）、启动页菜单复用命令表、`WantCaptureKeyboard` 接管 Normal 快捷键、接回旧面板绘制；CTest 新增 `command`（675）+ `mode`（18）；`main.cpp` 239 行（阶段 E 第 3 天） | [principles/day45-模式状态机与命令表.md](principles/day45-模式状态机与命令表.md) | — | [releasenotes/day45-模式状态机与命令表.md](releasenotes/day45-模式状态机与命令表.md)（`version: 0.7.0`，预览 tag `v0.7.0-alpha3` 待用户打） |
 
 阶段总览：[principles/day22-27-阶段A总览.md](principles/day22-27-阶段A总览.md)（阶段 A）、[principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md)（阶段 B）、[principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md)（阶段 C）、[principles/day39-42-能级图与轨道接入.md](principles/day39-42-能级图与轨道接入.md)（阶段 D）；均含目标 / 每天验收记录 / 已知限制。
 
@@ -94,7 +96,7 @@
 | B | D28–D33 | [principles/day28-33-化学引擎.md](principles/day28-33-化学引擎.md) | 化学规则引擎与 118 元素数据 → 全调用点切换与收口；`v0.4.0`（D33 收口，已打 tag `9e6a25f`） |
 | C | D34–D38 | [principles/day34-38-周期表补全.md](principles/day34-38-周期表补全.md) | 118 格周期表 → 元素详情 → 离子排布并入引擎 → 配置缓存 → 收口；`v0.5.0`（已收口，已打 tag） |
 | D（完成） | D39–D42 | [principles/day39-42-能级图与轨道接入.md](principles/day39-42-能级图与轨道接入.md) | 能级图与轨道面板接入新引擎（D39 读 `OrbitalState`、D40 全元素 rank 排序与滚动定位 HOMO、D41 轨道面板亚层列表读 `subshells`）；已收口 `v0.6.0`（已打 tag `v0.6.0`，`d49983b`） |
-| E（进行中） | D43–D49 | [principles/day43-主题与Shell骨架.md](principles/day43-主题与Shell骨架.md)（D43）、[principles/day44-启动页与Startup模式.md](principles/day44-启动页与Startup模式.md)（D44）等，收口后补阶段总览 `principles/day43-49-Vim式UI.md` | Vim 式 Shell（启动页、模式 / 命令、`Esc` 选择器、面板套壳、响应式）；D43 主题与 Shell 骨架（`v0.7.0-alpha1` 已打）、D44 启动页与 Startup 模式（`v0.7.0-alpha2` 待用户打）；收口 `v1.0.0`（UI 完成即 1.0） |
+| E（进行中） | D43–D49 | [principles/day43-主题与Shell骨架.md](principles/day43-主题与Shell骨架.md)（D43）、[principles/day44-启动页与Startup模式.md](principles/day44-启动页与Startup模式.md)（D44）、[principles/day45-模式状态机与命令表.md](principles/day45-模式状态机与命令表.md)（D45）等，收口后补阶段总览 `principles/day43-49-Vim式UI.md` | Vim 式 Shell（启动页、模式 / 命令、`Esc` 选择器、面板套壳、响应式）；D43 主题与 Shell 骨架（`v0.7.0-alpha1` 已打）、D44 启动页与 Startup 模式（`v0.7.0-alpha2` 已打）、D45 模式状态机与命令表（`v0.7.0-alpha3` 待用户打）；收口 `v1.0.0`（UI 完成即 1.0） |
 | 1.x 阶段 | D50–D74 | 见 `main` 的 [dailyplan.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/dailyplan.md) | F 原子浏览增强（D50–D56，`v1.1.0`）→ P GT 周期表（D57–D61，`v1.2.0`）→ G 分子编辑器（D62–D68，`v1.3.0`）→ H 晶体创建（D69–D74，`v1.4.0`） |
 | 顺延 | D75+ | 待排期 | 阶段 I Web / WebAssembly（`web-v1.5.0`，独立线）、最终 `2.0.0`（见 [backlog.md](https://github.com/smallinkfish1/Cpp-OpenGL-molecule-viewer/blob/main/devlog/backlog.md)） |
 
@@ -182,7 +184,8 @@ title: 第 18 天 · 3D s / p 轨道形状   ← 在 Release 里作为这一段�
 | `v0.5.0` | Day 38 收尾后（已发，`932c4bb`） | 阶段 C 周期表补全：118 格 + 镧系/锕系、元素详情、离子排布、缓存 |
 | `v0.6.0` | Day 42 收尾后（2026-12-25，已打 tag `v0.6.0`，`d49983b`） | 阶段 D 能级图与轨道面板接入新引擎：全元素 / f 区 7 框 / 滚动定位 HOMO、轨道面板亚层列表读 `subshells` |
 | `v0.7.0-alpha1` | Day 43 收尾后（2026-12-26，已打 tag `f5851d8`） | 阶段 E 预览：主题与 Shell 骨架（底部 32 px 状态栏 / 30 px 命令行、`#0D1118` 背景；旧面板 D47 接回） |
-| `v0.7.0-alpha2` | Day 44 收尾后（2026-12-26，待用户打 tag） | 阶段 E 预览：启动页 + Startup 模式、Molecules 示例浮层、前景 DrawList 底部两行、最小 Command 态（`;` / `Esc`） |
+| `v0.7.0-alpha2` | Day 44 收尾后（2026-12-26，已打 tag `eca04c4`） | 阶段 E 预览：启动页 + Startup 模式、Molecules 示例浮层、前景 DrawList 底部两行、最小 Command 态（`;` / `Esc`） |
+| `v0.7.0-alpha3` | Day 45 收尾后（2026-12-26，待用户打 tag） | 阶段 E 预览：模式状态机与 Esc 优先级、Command 输入框 / Tab 补全 / Up-Down 历史、单一命令表第一批 27 条、动作落地与旧面板接回；Release 正文含 D43 + D44 + D45 |
 | `v1.0.0` | Day 49 收尾后（计划） | 阶段 E Vim 式 Shell：启动页、模式 / 命令、`Esc` 选择器、面板套壳、响应式（**UI 完成即 1.0.0**） |
 | `v1.1.0` | Day 56 收尾后（计划） | 阶段 F 原子浏览增强：3D 核外电子运动、能层间距缩放与聚焦、2D 课本式结构示意图、`--dump-schematic` |
 | `v1.2.0` | Day 61 收尾后（计划） | 阶段 P GT 周期表：Textbook / GregTech 双配色、矢量材料图标、多形态、全屏视图 |

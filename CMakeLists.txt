@@ -24,7 +24,7 @@ project(MoleculeViewer VERSION 0.7.0 LANGUAGES C CXX)
 # 预发布后缀：正常发布留空字符串；预发布写如 "-alpha1"。
 # CMake 的 project(VERSION) 只接受纯数字 x.y.z，所以后缀单独放这里，
 # 由 MV_VERSION_STRING 拼给 APP_VERSION（--version 打印）与 configure 摘要。
-set(MV_VERSION_SUFFIX "-alpha2")
+set(MV_VERSION_SUFFIX "-alpha3")
 set(MV_VERSION_STRING "${PROJECT_VERSION}${MV_VERSION_SUFFIX}")
 
 set(CMAKE_CXX_STANDARD 17)
@@ -159,6 +159,9 @@ add_executable(molecule_viewer
     src/app/input.cpp            # 第 21 天：GLFW 回调 + 鼠标拾取
     src/app/excitation.cpp       # 第 26 天：电子跃迁演示状态机（吸收 → 回落）
     src/app/window.cpp           # 第 27 天：窗口 / ImGui 生命周期 + Web 预加载
+    src/app/mode.cpp             # D45：模式枚举与 Esc 优先级（纯函数）
+    src/app/command.cpp          # D45：命令解析 / 补全 / 帮助文本（纯逻辑）
+    src/app/command_table.cpp    # D45：唯一命令表 + 各命令纯处理器
 
     # ---- render 层：唯一调用 OpenGL 的地方 ----
     src/render/renderer.cpp      # 第 21 天：着色器、网格上传、三阶段绘制
@@ -181,7 +184,9 @@ add_executable(molecule_viewer
 
     # ---- ui 层：只依赖 ImGui + 数据层 ----
     src/ui/theme.cpp             # D43：Vim 式 Shell 统一主题（色板 / ImGui 样式）
-    src/ui/shell.cpp             # D43：Shell 骨架（底部状态栏 + 命令行）
+    src/ui/shell.cpp             # D43–D45：Shell 入口（状态栏 / 命令行 / 模式路由 / 面板绘制）
+    src/ui/shell_actions.cpp     # D45：命令动作 → 全局状态副作用
+    src/ui/command_line.cpp      # D45：Command 输入缓冲 / 历史 / 补全弹窗
     src/ui/startup.cpp           # D44：启动页（~ 列 + 标题 + 5 项菜单）
     src/ui/molecules_panel.cpp   # D44：Molecules 浮层（示例列表 + 打开 + 新建占位）
     src/ui/control_panel.cpp     # 第 21 天：主控制面板 + 3D 标签

@@ -15,6 +15,7 @@
 #include "app/atom_state.h"
 #include "app/excitation.h"
 #include "app/ionic_state.h"
+#include "app/mode.h"
 #include "chemistry/electron_config.h"
 #include "chemistry/element_database.h"
 #include "chemistry/transition.h"
@@ -23,6 +24,7 @@
 #include "orbital/cloud.h"
 #include "orbital/shape.h"
 #include "ui/cloud_panel.h"
+#include "ui/command_line.h"
 #include "ui/energy_diagram.h"
 #include "ui/molecules_panel.h"
 #include "ui/orbital_panel.h"
@@ -61,28 +63,28 @@ struct UiState
     // 渲染层仍清成纯色（渐变留给后续，不改 renderer）。
     float bgColor[3] = { 13.0f / 255.0f, 17.0f / 255.0f, 24.0f / 255.0f };
 
-    bool showPanel          = true;
+    // 第 44 天起默认关闭：启动页 / 启动后无面板是阶段 E 的默认画面（D47 统一注册表）。
+    bool showPanel          = false;
     bool showSelectedLabels = true;
     bool showAllLabels      = false;
 };
 
 // ==================== 阶段 E：Vim 式 Shell 状态 ====================
-// D43 先立骨架（固定 Normal）；D44 起启动页 / Startup 与最小 Command 态可用，
-// D45 会换成 app::Mode 纯函数状态机（含 Esc 优先级）。这里只放 Shell 自己的
-// 跨帧状态，不复制文件名 / 原子 / 视图（仍读 g_app / g_atom / g_ui）。
-enum class ShellMode : int
-{
-    Startup = 0,
-    Normal  = 1,
-    Command = 2,
-    Edit    = 3
-};
+// D43 先立骨架（固定 Normal）；D44 启动页与 Startup 模式；D45 改用 app::Mode
+// 纯函数状态机（app/mode.*，含 Esc 优先级）并接入命令行输入缓冲 / 历史 / 补全。
+// 这里只放 Shell 自己的跨帧状态，不复制文件名 / 原子 / 视图（仍读 g_app / g_atom / g_ui）。
+using ShellMode = app::Mode;
 
 struct ShellState
 {
     ShellMode mode          = ShellMode::Startup;   // 无文件参数启动默认 Startup
     int       startupIndex  = 0;                    // 启动页菜单光标（0..4）
-    ShellMode commandReturn = ShellMode::Normal;    // D44 最小 Command 态的返回目标
+    ShellMode commandReturn = ShellMode::Normal;    // Command 取消 / 执行成功后返回的模式
+    ui::CommandLineState commandLine;               // D45：Command 输入 / 历史 / 补全
+
+    // D45 临时：普通面板的打开顺序（只用于 :close / Esc 关最上层）。
+    // D47 面板注册表上线后换成 PanelId + zOrder 栈，这里整组删除。
+    std::vector<std::string> panelOrder;
 };
 
 // ==================== 应用状态（跨帧）====================

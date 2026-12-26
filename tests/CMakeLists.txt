@@ -39,6 +39,29 @@ add_executable(test_chemistry test_chemistry.cpp)
 target_link_libraries(test_chemistry PRIVATE mv_data)
 target_compile_definitions(test_chemistry PRIVATE MV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
+# D45：命令解析 / 命令表 / Esc 优先级（纯逻辑，不链 ImGui / GLFW / glad）
+add_executable(test_command
+    test_command.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/command.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/command_table.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/mode.cpp
+    ${CMAKE_SOURCE_DIR}/src/orbital/shape.cpp
+    ${CMAKE_SOURCE_DIR}/src/orbital/cloud.cpp
+)
+target_link_libraries(test_command PRIVATE mv_data)
+target_compile_definitions(test_command PRIVATE
+    MV_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+    APP_VERSION="${MV_VERSION_STRING}"
+)
+
+add_executable(test_mode
+    test_mode.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/mode.cpp
+)
+target_include_directories(test_mode PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
 add_test(NAME element_data COMMAND test_element)
 add_test(NAME crystal_data COMMAND test_crystal)
 add_test(NAME chemistry_data COMMAND test_chemistry)
+add_test(NAME command COMMAND test_command)
+add_test(NAME mode COMMAND test_mode)

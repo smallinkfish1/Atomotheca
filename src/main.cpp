@@ -92,9 +92,9 @@ static void renderFrame()
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
-    // 阶段 E（D43）：Vim 式 Shell 骨架 —— 底部状态栏 + 命令行；
-    // 旧面板浮层与 2D 视图在 D47 起由 Shell 统一套壳呼出。
-    ui::drawShell();
+    // 阶段 E（D43–D45）：Vim 式 Shell —— 启动页 / 底部两行 / Command 模式 / 旧面板；
+    // 点云统计由渲染层给（UI 层不反向依赖 render）。
+    ui::drawShell(render::cloudStats());
 
     // ---------- 场景同步：逐帧调用，参数没变就立刻返回 ----------
     // 点云（D20）、原子模型（D24）、离子晶体（D25）都是「内部比对标量，变了才重建」。

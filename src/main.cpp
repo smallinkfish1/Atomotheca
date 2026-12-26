@@ -33,10 +33,9 @@
 #include "app/window.h"
 #include "path_utils.h"
 #include "render/renderer.h"
-#include "ui/atom_view_2d.h"
 #include "ui/control_panel.h"
-#include "ui/energy_diagram.h"
-#include "ui/periodic_table.h"
+#include "ui/shell.h"
+#include "ui/theme.h"
 
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
@@ -93,25 +92,9 @@ static void renderFrame()
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
-    if (g_ui.showPanel)
-        ui::drawControlPanel(render::cloudStats());
-
-    // 第 16 天：周期表是独立窗口，跟控制面板的显隐互不影响
-    ui::drawPeriodicTable(g_elements, g_configEngine, g_atom, g_periodic);
-
-    // 第 17 天：能级图跟着周期表的选择走（同一个元素、同一个离子）。
-    // 第 23 天起「看什么」只有 g_atom 一处，三个面板都不会各说各话。
-    if (g_energy.visible && !g_elements.empty())
-    {
-        if (const chemistry::ElementMeta* current = g_elements.findByZ(g_atom.z))
-            ui::drawEnergyDiagram(g_elements, g_configEngine, current->Z,
-                                  g_atom.charge, g_energy);
-    }
-
-    // 第 23 天：2D 玻尔视图。
-    // 注意这一行是切 2D/3D 时唯一的动作 —— 没有 render:: 调用、没有网格重建。
-    if (g_atom.view == app::ViewMode::Atom2D)
-        ui::drawAtomView2D(g_elements, g_atom);
+    // 阶段 E（D43）：Vim 式 Shell 骨架 —— 底部状态栏 + 命令行；
+    // 旧面板浮层与 2D 视图在 D47 起由 Shell 统一套壳呼出。
+    ui::drawShell();
 
     // ---------- 场景同步：逐帧调用，参数没变就立刻返回 ----------
     // 点云（D20）、原子模型（D24）、离子晶体（D25）都是「内部比对标量，变了才重建」。
@@ -204,6 +187,7 @@ int main(int argc, char** argv)
 
     // ---------- ImGui ----------
     app::initImGui(window);
+    ui::theme::applyTheme();
 
     // ---------- 加载分子 ----------
     if (!scene::loadMoleculeFile(molPath))

@@ -56,11 +56,21 @@ struct UiState
     float shininess        = 64.0f;
     float fillStrength     = 1.0f;
 
-    float bgColor[3] = { 0.08f, 0.08f, 0.13f };
+    // 阶段 E（D43）：底色改为主题深色 #0D1118（Vim UI 计划 §3.1）；
+    // 渲染层仍清成纯色（渐变留给后续，不改 renderer）。
+    float bgColor[3] = { 13.0f / 255.0f, 17.0f / 255.0f, 24.0f / 255.0f };
 
     bool showPanel          = true;
     bool showSelectedLabels = true;
     bool showAllLabels      = false;
+};
+
+// ==================== 阶段 E：Vim 式 Shell 状态 ====================
+// D43 先只有模式占位（固定 Normal）；D45 会换成 app::Mode 状态机。
+// 只放 Shell 自己的跨帧状态，不复制文件名 / 原子 / 视图（仍读 g_app / g_atom / g_ui）。
+struct ShellState
+{
+    int mode = 1;   // 0 Startup / 1 Normal / 2 Command / 3 Edit（D43 固定 Normal）
 };
 
 // ==================== 应用状态（跨帧）====================
@@ -241,3 +251,4 @@ inline glm::vec3 g_cameraPos(0.0f, 0.0f, 5.0f);
 
 inline AppState g_app;
 inline UiState  g_ui;
+inline ShellState g_shell;

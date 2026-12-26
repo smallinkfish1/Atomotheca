@@ -174,6 +174,8 @@ add_executable(molecule_viewer
     src/scene/ionic_scene.cpp    # 第 25 天：离子晶体 → 球实例
 
     # ---- ui 层：只依赖 ImGui + 数据层 ----
+    src/ui/theme.cpp             # D43：Vim 式 Shell 统一主题（色板 / ImGui 样式）
+    src/ui/shell.cpp             # D43：Shell 骨架（底部状态栏 + 命令行）
     src/ui/control_panel.cpp     # 第 21 天：主控制面板 + 3D 标签
     src/ui/periodic_table.cpp    # 第 16 天：周期表面板
     src/ui/energy_diagram.cpp    # 第 17 天：能级图

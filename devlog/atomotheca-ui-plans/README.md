@@ -1,12 +1,12 @@
 # Atomotheca UI 开发计划与参考资料总包
 
-> 整理日期：2026-12-25；**2026-12-31 新增 Blender 式 UI 对照方案（草案，待确认）**
+> 整理日期：2026-12-25；**2026-12-31 新增 Blender 式 UI 对照方案（草案，待确认）；2027-01-01 按用户评审修订（方案 A 已确认；新增状态所有权/布局范围/W0 原型/工期重估/迁移优先）**
 > 内容：Vim 式 UI 开发计划（D43–D45 已执行）+ GT 系元素周期表 UI 开发计划 + **Blender 式 UI 对照方案（新）** + 视觉稿/数据参考
 > 状态：**计划与参考**。2026-12-31 用户提出把后续 UI 改成 Blender 式，已出 `blender-ui/plan-blender-ui.md` 对照方案待确认；确认前 `dailyplan.md` / `milestone.md` 等仍按原计划不动，`vim-ui` 仍是 D43–D45 的已执行历史。
 
 ## 1. 阅读顺序
 
-0. **`blender-ui/plan-blender-ui.md`** — 2026-12-31 新草案（待确认）：Blender 式 UI 对照方案（布局/视觉、交互、可拆分区域、工作区；推荐非 docking 自研 AreaLayout；阶段 E 重排与版本影响待用户确认）。
+0. **`blender-ui/plan-blender-ui.md`** — 2026-12-31 草案、**2027-01-01 修订**（待确认剩余 Q2–Q8）：Blender 式 UI 对照方案；**方案 A（自研 AreaLayout）已确认**；修订新增 §3.5 布局范围边界、§4.5 状态所有权与生命周期、§4.6 单视口策略与多视口预留、§8.0 W0 原型验证、§8.3 功能迁移优先、§10.2 方案自身风险。
 1. **`vim-ui/plan-vim-ui.md`** — Vim 式 Shell 计划（阶段 E D43–D45 已按其执行，D46 起待新方案确认后重排）。
 2. **`gt-periodic-table/plan-gt-periodic-table-ui.md`** — 再看这个：GT 周期表专项（阶段 P：D50–D54，0.7.1），是在 Vim Shell 之上的扩展。
 3. **`gt-periodic-table/references/data/gtnh-2.9.0-data-report.md`** — 最新元素配色/形态数据结论（GTNH 2.9.0 + GTM）。
@@ -18,7 +18,7 @@
 atomotheca-ui-plans/
 ├── README.md                              本索引
 ├── blender-ui/
-│   └── plan-blender-ui.md                 2026-12-31 Blender 式 UI 对照方案（草案，待确认）
+│   └── plan-blender-ui.md                 2026-12-31 草案 / 2027-01-01 修订（待确认 Q2–Q8）
 ├── vim-ui/
 │   ├── plan-vim-ui.md                     Vim 式 UI 开发计划（原文未改）
 │   └── mockups/                           7 张 Vim 视觉稿 + 总览
@@ -54,7 +54,7 @@ atomotheca-ui-plans/
 
 ## 4. 文档覆盖与注意
 
-- `blender-ui/plan-blender-ui.md`（2026-12-31，**待确认**）：拟以 Blender 式工作台取代 Vim 式 Shell 作为阶段 E 目标；确认前现行计划仍为 `vim-ui/plan-vim-ui.md`（D43–D45 已执行），确认后再更新覆盖关系与 `dailyplan.md` / `milestone.md` / `generalplan.md`。
+- `blender-ui/plan-blender-ui.md`（2026-12-31，2027-01-01 修订，**待确认剩余问题**）：拟以 Blender 式工作台取代 Vim 式 Shell 作为阶段 E 目标。方案 A（自研 AreaLayout）已由用户确认；先行步骤是 W0 原型验证（§8.0）。确认前现行计划仍为 `vim-ui/plan-vim-ui.md`（D43–D45 已执行），确认后再更新覆盖关系与 `dailyplan.md` / `milestone.md` / `generalplan.md`。
 - `gt-periodic-table/plan-gt-periodic-table-ui.md` **覆盖** `vim-ui/plan-vim-ui.md` 中 Periodic Table 的宽度（548 → `min(720, W−24)`），并**新增** `:palette`、`:form`、`:set fluidicon`、`:table [panel|full]`；其余 Shell / 命令 / 键位规则仍以 Vim 计划为准。
 - `gt-periodic-table/references/mockups/` 里的旧视觉稿（`01`–`06`、`periodic-mockup.html`）来自 **GTCEu 1.20.1** 阶段：配色、形态统计（39 锭 / 17 粉 / 11 气 / 2 液 / 49 色块）和部分中文元素名都**不是**最终值；它们只用于参考布局、交互位置和格子风格。
 - **最终数据以 `references/data/` 为准**：GT5（GTNH 2.9.0）76 个有材料、42 个缺失；合并后 118 个全覆盖。新配色总览见 `references/data/gtnh-2.9.0-palette-preview.png`（仅颜色，图标尚未画）。
@@ -62,7 +62,7 @@ atomotheca-ui-plans/
 
 ## 5. 计划里的待确认问题（开工前回答）
 
-- Blender 方案 §11 的 Q1–Q7（尤其 Q1 布局实现 A/B、Q2 Splash、Q3 命令行、Q4 字体、Q6 工作区、Q7 排期与版本）。
+- Blender 方案 §11 的 Q1–Q8（Q1 布局实现 A **已确认**；待定：Q2 Splash、Q3 命令行、Q4 字体、Q5 快捷键、Q6 工作区、Q7 排期与版本、Q8 重复打开同类编辑器与 join 范围）。
 - Vim 计划 §13 的 7 个问题（尤其 Q1 中文、Q3 Esc 语义、Q7 排期）。
 - GT 计划 §8 的 6 个问题（P-Q1 排期是否插在 E 后；P-Q2 按钮文案；P-Q3 是否保留 GT5/GTM 子源；P-Q4 流体默认画法；P-Q5 是否本期做全屏；P-Q6 英文详情）。
 

@@ -1,8 +1,8 @@
 # Atomotheca Blender 式 UI 对照方案（草案）
 
-> 日期：2026-12-31
-> 状态：**方案对照与影响分析，待确认**；本文件不改既有 `dailyplan.md` / `milestone.md` 排期，不改代码。
-> 基线：`main` `b426e20`（D45 完成，阶段 E 第 3 天；`0.7.0-alpha3` 待用户打 tag），CTest 5/5。
+> 日期：2026-12-31；**2027-01-01 按用户评审意见修订**（新增 §3.5 / §4.5 / §4.6 / §8.0 / §8.3 / §10.2 / §11 落点表；修订 §0.1、§1.2、§3.1、§4.1–4.2、§4.4、§5.6、§8.1、§9、§10、§11、§12）。
+> 状态：**方案对照与影响分析，待确认**；本文件**不改**既有 `dailyplan.md` / `milestone.md` / `generalplan.md` 排期与版本计划，**不改代码**。
+> 基线：`main` `1b2bae2`（D45 代码基线 `c86f5ac` + 本草案初版；`0.7.0-alpha3` 待用户打 tag），CTest 5/5。
 > 已确认的四个前提（2026-12-31 用户选择）：
 > 1. 「像 Blender」四个层面**全部要**：布局与视觉、交互方式、可拆分区域系统、工作区。
 > 2. D43–D45 的 Vim 式 Shell **保留为底层能力**：命令表 / 解析 / 动作系统作为 F3 搜索、菜单与可选命令行的后端；外壳重做。
@@ -18,11 +18,12 @@
 | 项 | 提案 | 说明 |
 |---|---|---|
 | 最终形态 | **Blender 式单窗口 3D 工作台** | 顶部菜单/工作区栏 + 可任意拆分/合并的区域树 + 中央 3D 视口（含头部菜单、左侧工具条、右侧 N 侧栏、导航 gizmo）+ 右侧 Outliner / Properties + 底部状态栏 + F3 搜索 + 鼠标驱动导航 |
-| 布局实现（推荐） | **方案 A：自研 `AreaLayout` 树，保持非 docking ImGui 1.90.9** | 更贴近 Blender 的「区域 = 一个编辑器类型，角落拆分/合并」语义；零依赖/CI 变更；纯逻辑可单测 |
+| 布局实现（**2027-01-01 已确认**） | **方案 A：自研 `AreaLayout` 树，保持非 docking ImGui 1.90.9** | 语义贴近 Blender；零依赖/CI 变更；纯逻辑可单测；范围严格限定在 §3.5 的封闭清单，**不是通用 GUI 框架** |
 | 备选 | **方案 B：Dear ImGui docking 分支** | 省去部分停靠代码，但更偏 IDE 式 tab 停靠；且会触碰 `build.yml` 中固定的 `IMGUI_VERSION: v1.90.9`（当前冻结项），需要额外授权 |
 | 复用 D43–D45 | 命令表 / 解析 / 补全 / 动作层 / 主题工具 / 内容面板保留 | `app/command.*`、`command_table.cpp`、`ui/shell_actions.*`、`ui/theme.*`、周期表 / 能级图 / 2D 视图等 |
+| 状态所有权 | **四层**：会话数据（现有 `g_*` 全局，本轮不新增、不全面重构）→ 工作区树 → 编辑器实例状态（按 `AreaId`）→ 瞬态交互状态 | 生命周期、拆分/合并/关闭/重复打开/工作区切换行为见 §4.5 |
 | 退场 / 降级 | Vim 启动页、底部常驻命令行、`hjkl` 与 Normal 模式块、旧 `panelOrder` | 启动页改成可选 Blender 式 Splash；`: ` 命令行降级为默认隐藏的快捷命令条 |
-| 粗估工作量 | **15–20 个开发日**（三波交付，见 §9） | 原 D46–D49 剩 4 天；阶段 E 需延长，后续 F/P/G/H 顺延 |
+| 粗估工作量 | **先 W0 原型验证（0.5–1 天，硬上限 1.5 天），再 W1–W3 约 13–19 天 + 缓冲，总计约 15–22 个开发日**（见 §8） | **W0 后重估，天数不是硬性承诺**；原 D46–D49 剩 4 天，阶段 E 需延长，后续 F/P/G/H 顺延 |
 | 版本 | 仍以「UI 完成即 `1.0.0`」为原则 | 预览线可继续 `0.7.0-alphaN` 或另起 `0.8.0-alphaN`，见 §8.2 |
 
 ### 0.2 改完以后的画面（文字示意）
@@ -95,7 +96,7 @@
 - 复刻 Blender 全部快捷键与全部视觉细节；不复刻 Blender 的 GPL 图标/主题素材/字体。
 - 中文界面：沿用项目硬约束「UI 文案一律英文 ASCII」；字体可换但字形集仍只保证 ASCII。
 - 正投影相机 / 透视-正交切换、真实材质着色（仍 Blinn-Phong 球棍/空间填充）。
-- 一次同时开多个独立的 3D 视口相机（v1 只支持一个 3D Viewport 区域；重复打开显示同一相机或提示，见 §5.6）。
+- v1 **策略上只允许一个 3D Viewport 区域**（编辑器类型下拉拒绝第二个），但布局模型与渲染接口不假设只有一个视口，未来放开不需要改树模型（见 §4.2 / §4.6）。
 
 ---
 
@@ -167,30 +168,37 @@
 
 ## 3. 布局系统：方案 A vs 方案 B
 
-### 3.1 共同设计：区域树数据模型（两方案都要）
+### 3.1 区域树数据模型（方案 A 采用；方案 B 对照保留）
 
-不管是自研树还是 docking 分支，都需要一份**纯逻辑**的布局模型（可无窗口单测）：
+自研树需要一份**纯逻辑**的布局模型（不碰 ImGui/GL，可无窗口单测），分两层：
 
 ```text
 EditorType { View3D, Outliner, Properties, Periodic, Energy, Schematic2D, Library, Output, Preferences, Edit, None }
-AreaNode:
-  leaf:  areaId, EditorType
-  split: axis (Horizontal | Vertical), ratio (0.15..0.85), first, second
-Workspace:
-  name, root AreaNode, activeAreaId
+
+第 1 层（app/layout，纯值语义，可单测）:
+  AreaNode:
+    leaf:  areaId (uint32，会话内单调递增、永不复用), EditorType
+    split: axis (Horizontal | Vertical), ratio (0.15..0.85), first, second
+  AreaTree: root, activeAreaId
+
+第 2 层（ui/workspace_model，运行态，归属 ui::WorkspaceState）:
+  Workspace:  key, name, AreaTree tree, instances: map<AreaId, EditorInstanceState>
+  WorkspaceState: workspaces[], activeWorkspaceIndex, nextAreaId, OutputLog(会话级), 瞬态字段
 ```
 
-操作：`splitArea(areaId, axis, newType)`、`joinArea(areaId, neighbor)`、`closeArea`、`setEditorType(areaId, type)`、`setRatio(splitId, ratio)`、`computeRects(root, size, gutter)`（纯数学，输出每个叶子的矩形与分隔条矩形）、`hitArea(point)`。
-渲染层只负责把矩形变成 ImGui 子区域/停靠窗口并画内容；测试直接测树与几何（clamp、最小尺寸、拆分/合并结果）。**建议放 `src/app/layout.{h,cpp}`（不 include ImGui/GL）**，`tests/test_layout.cpp` 作为新 CTest 组 `layout`。
+- 操作的**精确语义、边界条件与状态转移不变量**见 §4.5（状态所有权与生命周期）；**范围上限与不做清单**见 §3.5。
+- 操作集合（封闭）：`split(areaId, axis, newType)`、`join(areaId)`（v1 仅兄弟叶子）、`close(areaId)`、`setEditorType(areaId, type)`、`setRatio(splitId, ratio)`、`computeRects(tree, clientRect)`（纯数学，输出每个叶子矩形、分隔条矩形与每块可用尺寸）、`hitTest(tree, rects, point)`、`resetWorkspace(ws)`。
+- `EditorInstanceState` 是**纯数据**（不含 ImGui 类型），这样 `layout` 组的单测可以直接链 `ui/workspace_model` 的纯逻辑部分；各编辑器的 ImGui 瞬态（如文本输入缓冲、悬停）不进实例状态。
+- 渲染层只负责把矩形变成 ImGui 宿主窗口/子窗口并画内容；测试直接测树、几何与实例状态同步（clamp、最小尺寸、拆分/合并/关闭结果）。**放 `src/app/layout.{h,cpp}`（不 include ImGui/GL）**，`tests/test_layout.cpp` 作为新 CTest 组 `layout`。
 
-### 3.2 方案 A：自研 AreaLayout 树（非 docking ImGui 1.90.9）——推荐
+### 3.2 方案 A：自研 AreaLayout 树（非 docking ImGui 1.90.9）——已确认（2027-01-01）
 
 **做法**
 
 - 根窗口（全屏 `NoDecoration`）或若干顶层 `NoDecoration` 窗口按 `computeRects` 摆放：每个叶子一块内容区，顶端 24 px 头部（编辑器类型下拉按钮 + 编辑器自己的菜单/控件），四周 4 px 分隔条；顶栏 28 px、底状态栏 24 px 固定在根布局里。
 - 拆分/合并：
   - 区域头部右键菜单：`Split Horizontal`、`Split Vertical`、`Join with Neighbor`、`Close Area`、`Change Editor Type`；
-  - 区域角落热区拖动（Blender 手势）：可选做；即使不做手势，菜单也能覆盖全部能力。
+  - 区域角落热区拖动（Blender 手势）：**降级为 W3 可选/backlog**，成本 > 1 天即砍（§3.5）；菜单已覆盖全部能力。
 - 编辑器类型切换：点击头部左侧小图标+下拉，列出可用编辑器类型（与菜单同源）。
 - 工作区：顶栏标签；每个工作区存一棵默认树（预置布局）；切换只换树。
 - 3D 视口用 GL `glViewport` / `glScissor` 只画视口矩形（见 §4.2），其余编辑器是 ImGui 自绘。
@@ -205,9 +213,9 @@ Workspace:
 
 **缺点 / 成本**
 
-- 需要自己实现分隔条拖动、拆分/合并、角落命中、ID 与焦点管理（约 2–3 天基础设施）。
+- 需要自己实现分隔条拖动、拆分/合并、ID 与焦点管理（W0 先验证最小宿主原型，W1 完成；见 §8.0）。
 - 没有 ImGui docking 自带的拖动停靠、标签堆叠、浮动窗口（这些本来也不是 Blender 核心语义，列为非目标）。
-- 需要把旧的「独立窗口面板」全部改成「矩形内绘制」（工作量在 §9 已计入，与方案 B 基本相同）。
+- 需要把旧的「独立窗口面板」全部改成「矩形内绘制」（工作量在 §8 已计入，与方案 B 基本相同）。
 
 ### 3.3 方案 B：Dear ImGui docking 分支
 
@@ -235,15 +243,56 @@ Workspace:
 |---|---|---|
 | Blender 还原度 | **高**（单编辑器区域、角落拆分/合并） | 中（IDE 式 tab 停靠，需压制 tab 栏） |
 | 依赖 / 构建 / CI 变更 | **无**（继续 `v1.90.9`） | 需换 `external/imgui` 并改 `build.yml`（冻结项）+ 文档 |
-| 需自研布局代码 | ~2–3 天（树、分隔条、拆分/合并） | ~1 天（配置 DockBuilder，仍需区域类型/工作区封装） |
+| 需自研布局代码 | W0 验证 + W1（树、分隔条、拆分/合并；见 §8.0） | ~1 天（配置 DockBuilder，仍需区域类型/工作区封装） |
 | 焦点与输入可控性 | **高**（全部自管，纯逻辑可测） | 中（docking 内部状态多） |
 | 样式统一（Blender 风） | **高** | 中低（tab/拖放预览需覆盖） |
 | 拆分/合并手势 | 自己实现（菜单 + 可选角落拖动） | 原生拖放停靠/合并 |
 | 浮动窗口/多窗口 | 不支持（非目标） | 支持（非目标但白送） |
 | 风险 | 前期布局 bug（有单测 + 早原型兜底） | CI/构建依赖 + 冻结文件授权 + 样式割裂 |
-| 粗估工作量 | 15–20 天（基准） | 14–19 天（省布局基建、增集成/样式） |
+| 粗估工作量 | 见 §8（W0 后重估；总计约 15–22 天，非承诺） | 仅对照；W0 失败改选时重估 |
 
-**推荐：方案 A**。理由：本项目的核心诉求是 Blender 的「工作台感」而不是 IDE 停靠；方案 A 既更贴近语义，又不触碰冻结的 CI 与依赖；工作量差距不足 1–2 天，且其中大部分（主题、编辑器迁移、视口 chrome）两方案相同。
+**结论：选方案 A（2027-01-01 用户确认）**。理由：本项目的核心诉求是 Blender 的「工作台感」而不是 IDE 停靠；方案 A 既更贴近语义，又不触碰冻结的 CI 与依赖；两方案大部分工作（主题、编辑器迁移、视口 chrome）相同。
+
+---
+
+### 3.5 AreaLayout 的范围边界与复杂度控制（2027-01-01 修订，回应第 2 点）
+
+用户评审第 2 点要求：自研 AreaLayout 只做 Atomotheca 实际需要的功能，不能演变成通用 GUI 框架。为此把「做什么 / 不做什么 / 多大算失控」写成封闭清单。
+
+**v1 必须实现（封闭清单，超出即拒收）**
+
+| 操作 | 语义 | 说明 |
+|---|---|---|
+| `split(areaId, axis, newType)` | 把叶子按水平/垂直切成两块：原区域保留 `areaId` 与实例状态（占 0.5 一侧），新叶子获得新 `AreaId` + 默认实例状态 | `newType` 由调用方给；UI 的 Split 菜单默认「同类型，若源是 `View3D` 则退化为 `Properties`」（v1 单视口策略，见 §4.6；模型本身允许同类型） |
+| `join(areaId)` | 把当前区域与**同一父节点的兄弟叶子**合并：当前区域取代父节点（面积 = 两区 + 分隔条），兄弟叶子及其实例销毁 | **v1 只支持兄弟叶子**；兄弟是子树时菜单禁用（提示 `cannot join: neighbor is a group`）。跨层几何邻接查找留 backlog |
+| `close(areaId)` | 删除叶子，父节点折叠为兄弟子树；销毁该实例状态 | 工作区只剩一个区域时拒绝（树不变）；允许关掉最后一个 `View3D`（之后无 3D 视口，仍可把某区域切换回 3D） |
+| `setEditorType(areaId, type)` | 叶子换类型；销毁旧实例状态、建新默认实例 | 同类型为 no-op；违反 v1 策略（如第二个 `View3D`）由 host 拒绝，模型不禁止 |
+| `setRatio(splitId, ratio)` | 记录比例并 clamp 到 `[0.15, 0.85]` | 像素最小尺寸在 `computeRects` 时叠加处理 |
+| `computeRects(tree, clientRect)` | 纯函数：输出叶子矩形、分隔条矩形、每块可用尺寸 | 最小编辑器 160×120；容器不足时「先保最小、再按比例分配余量」确定性压缩；永不重叠、永不出界 |
+| `hitTest(tree, rects, point)` | 返回命中的 `AreaId` / `SplitId` / 空 | 分隔条命中宽度 4 px（两侧各 2 px 容差） |
+| `resetWorkspace(ws)` | 按预置重建树（旧 `AreaId` 全部作废，重新分配） | 顶栏 View 菜单/区域 Tab 右键可用 |
+
+- 上限：**每个工作区最多 8 个区域、树深最多 6**；达到上限时 Split 菜单禁用（避免病态布局与测试爆炸）。
+- 数据结构只用值语义容器（`std::vector` / `std::unique_ptr` 或索引数组），不存 ImGui 窗口指针、不存 GL 句柄。
+
+**明确不做（v1 非目标，写进文档防止顺手实现）**
+
+- 任意拖拽停靠、tab 堆叠、浮动窗口/拖出为独立窗口、多 OS 窗口。
+- 区域拖动手势切换编辑器类型、拖放停靠预览、拆分动画。
+- 布局持久化到磁盘、自定义工作区保存、布局 undo/redo（v1 只有「重置当前工作区」）。
+- 自动均衡/吸附/网格对齐/按内容自动建议拆分方向。
+- 通用停靠框架抽象（`DockNode`、`TabBar`、`DropTarget`、编辑器插件注册 API）；编辑器类型是固定枚举 + `ui/editor_registry` 静态表（§2.1 的 10 种），新增编辑器必须改代码，不做运行时插件。
+- 角落拖动拆分/合并（Blender 手势）：菜单已覆盖全部能力，该手势降级为 W3 可选/backlog；若实现成本 > 1 天直接放弃。
+
+**复杂度预算与熔断信号**
+
+- `app/layout.{h,cpp}` 预算 **≤ 300 行（含注释）**，大致 10 个自由函数 + 2 个值类型；无模板元编程、无动态多态、无 RTTI。
+- 熔断信号（出现任一即停下来砍需求、回归简单实现，而不是加抽象）：
+  1. `layout.cpp` 超过约 350 行；
+  2. `computeRects` 需要迭代/多次回退才能满足最小尺寸，或单测需要枚举几十种窗口尺寸才能稳定；
+  3. 开始出现「为将来可能的多窗口/停靠」服务的通用 API；
+  4. `workspace_host` 里出现与布局无关的业务逻辑（应进编辑器或 `actions`）。
+- `workspace_host` 只做四件事：把 `computeRects` 的结果摆成 ImGui 窗口/子窗口、画区域头/分隔条并处理拖动与区域菜单、把输入分派给活动编辑器、调用 `editor_registry` 画当前编辑器；业务逻辑不写在这里（按职责拆成 `top_bar` / `status_bar` / `area_host` / `editors/*`，每文件目标 ≤ 300 行）。
 
 ---
 
@@ -255,9 +304,11 @@ Workspace:
 
 | 状态 | 文件 | 职责 |
 |---|---|---|
-| 新增 | `src/app/layout.{h,cpp}` | `EditorType`、`AreaNode`、`WorkspaceLayout`、拆分/合并/比例/clamp/`computeRects`；不碰 ImGui |
+| 新增 | `src/app/layout.{h,cpp}` | `EditorType`、`AreaNode`、`AreaTree`、`EditorInstanceState`（纯数据）、§3.5 封闭操作（split/join/close/setEditorType/setRatio/computeRects/hitTest/reset）+ 状态同步不变量；不碰 ImGui/GL |
 | 新增 | `src/app/camera` 扩展（`camera.h` 或新 `app/camera_control.*`） | 相机环绕/平移/缩放的纯函数（中文注释；不含 GL） |
-| 新增 | `src/ui/workspace_model.{h,cpp}` | 工作区预置布局（Atom / Periodic / Energy / Crystal / Edit）与 `WorkspaceState` |
+| 新增 | `src/ui/workspace_model.{h,cpp}` | 工作区预置布局（Atom / Periodic / Energy / Crystal / Edit）与 `WorkspaceState`（拥有 4 个 `Workspace`：树、`activeAreaId`、`instances` 映射、`nextAreaId`、会话级 `OutputLog`；替换 `g_shell`，见 §4.5） |
+| 新增 | `src/ui/editor_registry.{h,cpp}` | `EditorType` 静态元数据表（显示名/图标/绘制函数/允许条件）；固定 10 种，不做插件注册 |
+| 新增 | `src/ui/viewport_rect.h` | 逻辑 UI 矩形 → GL 帧缓冲像素矩形的纯函数换算（Y 翻转 + HiDPI scale），单测覆盖（§4.2） |
 | 新增 | `src/ui/workspace_host.{h,cpp}` | 绘制顶栏、区域树、分隔条、底状态栏；命中/拖动/拆分/合并/编辑器切换；调用各编辑器绘制函数 |
 | 新增 | `src/ui/editors_*` 或 `src/ui/properties_editor.*`、`outliner.*`、`output_editor.*`、`viewport_ui.*`、`top_bar.*`、`status_bar.*`、`tool_shelf.*`、`viewport_gizmo.*`、`search_popup.*`、`context_menu.*` | Blender 式各 UI 部件 |
 | 新增 | `src/ui/icons.{h,cpp}` | 16×16 `ImDrawList` 矢量图标（编辑器类型、工具、菜单、Gizmo）；不引入外部图片 |
@@ -269,20 +320,32 @@ Workspace:
 | 改造 | `ui/periodic_table.*`、`ui/energy_diagram.*`、`ui/atom_view_2d.*`、`ui/molecules_panel.*` | 从独立窗口改为「在给定 rect 内绘制」的编辑器；逻辑与数据不变 |
 | 改造 | `ui/startup.*` | 改成可选 Splash 或退役（待确认） |
 | 改造 | `ui/shell.*` | 拆除/并入 `workspace_host.*`；`main.cpp` 只调 `ui::drawWorkspace()`（仍保持 ≤ 220 行目标） |
-| 改造 | `src/app/app_state.h` | `ShellState` → `WorkspaceState`（当前工作区、布局树、活动区域、F3/命令条状态、Splash 标志）；`UiState` 增视口矩形/标签等运行参数；`g_pan` 等相机字段 |
+| 改造 | `src/app/app_state.h` | 删除 `ShellState` / `g_shell`，换成单个 `g_workspace`（`ui::WorkspaceState`）；**不再新增其他 `g_*` 全局**；`UiState` 增相机 pan 目标等会话字段；视口矩形是每帧局部结果（不落全局） |
 | 改造 | `src/render/renderer.cpp`、`src/app/camera.h`、`src/app/scene.*`、`src/picking.h` 使用点 | 视口矩形渲染（`glViewport`/`glScissor`）+ 相机 aspect/拾取坐标按矩形 |
 | 新增 | `src/app/selection.{h,cpp}`（或复刻 `doPick` 到纯逻辑） | 供 UI 点击选择调用；**不改冻结的 `src/app/input.cpp`** |
 | 保留 | `src/app/command.*`、`command_table.cpp`、`src/app/mode.*` | 命令表/解析/补全/Help 文本；Mode 保留给 Edit / 模态操作（见 §7） |
 
+
+> 状态所有权总原则（见 §4.5）：会话数据沿用现有 `g_*` 全局但**禁止新增**；工作区树与实例状态归 `WorkspaceState`；瞬态交互状态归 `workspace_host` 成员；`app/layout` 只含纯数据与纯函数。
+
 ### 4.2 3D 视口从「整窗背景」改为「区域渲染」
 
-现状：`renderer.cpp` 整帧占满窗口，UI 用前景 DrawList 盖在上面；`camera::projection()` 用 `g_winW/g_winH`；`picking` 用整窗尺寸。Blender 式布局下 3D 场景只应出现在 3D Viewport 区域：
+现状：`renderer.cpp` 整帧占满窗口（`render::init()` 用 `glfwGetFramebufferSize` 设 viewport，`drawScene()` 里 `glClearColor + glClear`），UI 用前景 DrawList 盖在上面；`camera::projection()` 直接读 `g_winW/g_winH`；`picking::makeRay()` 与 `worldToScreen()` 用整窗尺寸；冻结的 `input.cpp` 直接改相机并做拾取。Blender 式布局下 3D 场景只能出现在 `View3D` 区域里：
 
-- 布局在渲染前确定：每帧先由 `workspace_host` 计算布局（或 `main` 调纯逻辑取 `viewRect`），把 3D 视口矩形（UI 坐标 → GL 坐标，含 HiDPI 逻辑/物理像素换算）传给渲染层。
-- `renderer.cpp`：清整窗为 UI 窗口底色（或让 ImGui 覆盖）→ `glEnable(GL_SCISSOR_TEST)` + `glViewport/glScissor` 限定到视口矩形 → 清背景色 + 渲染场景 → 恢复视口与 scissor。
-- 相机投影宽高比用 `rect.w / rect.h`；拾取射线、原子屏幕标签都用**视口局部坐标**；点击仅当鼠标在视口矩形内才触发。
-- 多个 3D 视口：v1 约束为至多一个 `View3D` 区域（拆分/切换编辑器时若已有 3D 视口，新区域默认不给 3D 或提示「only one 3D Viewport」）；后续若要双视口再扩展每区域相机。
-- 2D Schematic、周期表、能级图都是 ImGui 绘制，天然限制在各自区域子窗口内。
+- **每帧顺序**（保持现有「UI 先跑、场景后画」的时序不变）：
+  1. `ImGui::NewFrame()` → `ui::drawWorkspace(...)`：这一遍同时完成（a）按 `g_winW/g_winH` 计算当前工作区布局，（b）画顶栏/状态栏/各区域内容，（c）把当前所有 `View3D` 区域的逻辑矩形（0..N 个）写入本帧渲染请求列表。
+  2. `main` 对每个视口矩形：逻辑矩形 → 帧缓冲像素矩形（见下），用该区域的相机姿态算 view / projection（`aspect = rect.w / rect.h`）。
+  3. `render::drawView(viewportPx, view, projection)`（新增，内部沿用 `drawScene` 的三阶段顺序）：`glViewport` + `glScissor` 限定到矩形 → 清该矩形（背景色 + 深度）→ 不透明 → 点云 → 半透明 → 恢复整窗 viewport/scissor。
+  4. 若本帧没有 `View3D` 区域：跳过场景绘制，整窗清成 UI 底色（`#1D1D1D`）避免残影/黑屏。
+  5. `ImGui_ImplOpenGL3_RenderDrawData()` 最后执行（它自身会按 display size 设置 viewport；W0 需验证我们恢复的状态不会影响它）。
+- **坐标换算（纯函数、可单测）**：UI 矩形是逻辑像素（左上原点），GL viewport/scissor 是帧缓冲像素（左下原点）：`fbX = x * sx`，`fbY = fbH - (y + h) * sy`，`fbW = w * sx`，`fbH_ = h * sy`，其中 `(sx, sy)` 来自 `glfwGetFramebufferSize / glfwGetWindowSize`（或 `io.DisplayFramebufferScale`）。写成 `ui/viewport_rect.h` 的纯函数，单测覆盖 scale=1 与 scale=2。
+- **相机**：`camera::projection()` 增加 `aspect` 参数（旧无参版本可过渡期保留并标注「整窗用」），不再直接读 `g_winW/g_winH`。
+- **拾取与标签**：`picking::makeRay()` 的 `screenX/Y` 改为**视口局部坐标**、`screenW/H` 改为**视口逻辑尺寸**；`worldToScreen` 返回视口局部位移，标签绘制时加回视口原点，并用 `PushClipRect(视口矩形)` 防止标签溢出到 Properties/Outliner（当前 `drawAtomLabels` 用前景 DrawList 整窗绘制、按 60 px 余量粗判，必须改）。新增 `app/selection.*` 承担「视口内点击 → 拾取 → 改选中集」，纯逻辑，供 UI 与单测共用；冻结的 `input.cpp` 不动。
+- **未来多视口（回应第 3 点）**：模型与渲染接口从第一天就按「0..N 个 `View3D` 区域」设计：
+  - `app/layout` **允许**出现多个 `View3D` 叶子（单测显式覆盖「同一工作区两片 View3D、各自 rect、关闭其一」）；
+  - `render::drawView(rect, view, projection)` 接受矩形参数，`main` 只是循环调用列表；本帧渲染请求不是单个全局矩形；
+  - `View3DInstanceState` 在实例状态里预留位置：v1 相机仍用会话级 `g_yaw/g_pitch/g_radius`，未来多视口时把相机字段放进实例结构并让 `main` 按实例取相机，不改布局模型与 `drawView` 签名（只需 host 放开限制 + 遍历）；
+  - v1 的「只有一个 3D 视口」是 **UI 策略**，只在 `workspace_host` 的编辑器类型下拉/Split 默认类型里检查，**不写进 `app/layout` 的通用规则**（详见 §4.6）。
 
 ### 4.3 输入路由（不碰冻结的 `src/app/input.cpp`）
 
@@ -295,9 +358,72 @@ Workspace:
 
 ### 4.4 新 CTest 组与纯逻辑边界
 
-- `layout`（`tests/test_layout.cpp`，链 `app/layout.cpp`）：树拆分/合并/关闭、比例 clamp、最小尺寸、`computeRects` 覆盖全区域且不重叠（随机窗口尺寸）、`hitArea`、工作区预置树合法性（无重复 areaId、至少一个叶子）。
+- `layout`（`tests/test_layout.cpp`，链 `app/layout.cpp` + `ui/workspace_model.cpp` 纯逻辑部分，不碰 ImGui）：树拆分/合并（v1 仅兄弟叶子）/关闭、比例 clamp、最小尺寸、`computeRects` 覆盖全区域且不重叠（随机窗口尺寸）、`hitTest`、工作区预置树合法性（无重复 areaId、至少一个叶子）、§4.5 的实例状态同步不变量（split/close/join/setEditorType 后 `instances` 的 key 集合 == 叶子集合；切工作区往返状态不变；模型允许两个 `View3D` 叶子且 rect 正确），以及两块纯数学：逻辑矩形→帧缓冲像素换算（scale=1/2，Y 翻转）、`worldToScreen` ↔ `makeRay` 往返误差 < 1 px（§4.2）。
 - 现有 `command`（675）/ `mode`（18）随动作扩展同步更新（如命令动作从 `OpenPanel` 改为 `OpenEditor`/`SetWorkspace` 时改断言，保持覆盖）。
 - 数据层 3 组与 30 条 `--dump*` 逐字回归作为红线不动。
+
+---
+
+### 4.5 状态所有权与生命周期（2027-01-01 修订，回应第 1 点）
+
+旧架构的现状：`app_state.h` 有 30+ 个 `inline` 全局（`g_atom` / `g_ui` / `g_orbital` / `g_cloud` / `g_selected` / `g_yaw` ...），模块之间直接读写。Blender 式 UI 会引入「工作区、区域、编辑器实例」这批有明确生命周期的对象，**不能继续把它们塞进同一堆全局**。本轮定四条边界：
+
+| 层 | 内容 | 拥有者（唯一写入口） | 生命周期 | 切换工作区 / 拆分 / 关闭时 |
+|---|---|---|---|---|
+| **会话数据（Session）** | 元素库、当前分子、`g_atom`（当前元素/电荷）、`g_ui`（显示/光照/背景）、`g_ionic`、`g_orbital`、`g_cloud`、`g_selected`、相机 `g_yaw/g_pitch/g_radius`、`g_winW/g_winH` 等现有全局 | 现有 `app_state.h` 全局**保持不动**（本轮不做全面重构）；只能经 `actions` / 编辑器控件修改 | 进程 | **不变**（跨工作区共享） |
+| **工作区状态（Workspace）** | 每个工作区的 `AreaTree`、`activeAreaId`、`instances` 映射；以及会话级 `OutputLog`（命令回显/`E:`/`:dump*` 的环形缓冲） | `ui::WorkspaceState`（`app_state.h` 里唯一的 `g_workspace`，替换 `g_shell`） | 进程（会话内记忆，不落盘） | 切换时不销毁、不重建；每个工作区各自保留布局修改与 `activeAreaId` |
+| **编辑器实例状态（Instance）** | 某区域内编辑器自己的本地状态：Properties 当前页、Outliner 折叠、Output 滚动位置、Library 列表滚动等 | `Workspace::instances[AreaId]`，按 `AreaId` 索引；纯数据结构，不含 ImGui 类型 | 与对应区域共存亡 | 见下表 |
+| **瞬态交互状态（Transient）** | 分隔条拖动中、区域菜单/F3/右键弹窗是否打开、悬停目标等 | `workspace_host` 成员变量（不进 `WorkspaceState` 持久结构） | 帧 / 操作 | 切换工作区、`Esc`、鼠标松开、窗口失焦时**清零** |
+
+**关键规则（比表格更重要）**
+
+1. **禁止新增全局**：新状态要么放 `WorkspaceState`（工作区/会话级），要么放 `instances[AreaId]`（实例级），要么作为 `workspace_host` 成员（瞬态）；**不再往 `app_state.h` 加 `g_*`**。`g_shell` / `ShellState` 随旧 Shell 退役被 `g_workspace` 替换（加一删一，全局总数不增）。
+2. **领域状态共享、视图状态隔离**：同类编辑器的两个实例共享会话数据（选中的元素、标签开关、电荷……），但滚动位置、当前页签、折叠状态各自独立；一边改会话数据，另一边下一次绘制自然看到新值。
+3. **`AreaId` 是唯一身份**：`WorkspaceState::nextAreaId` 单调递增、**永不复用**；关闭/合并后的 id 作废。ImGui ID 用 `PushID(workspaceIndex, areaId)`，不与已销毁状态残留混叠，也为将来布局持久化留稳定键。
+4. **编辑器绘制函数无持久静态状态**：`editor_registry` 的绘制函数签名统一为 `draw(rect, EditorInstanceState&, ...)`；需要状态一律走实例参数或会话数据，不写 `static` 局部缓存。
+5. **不持有外部资源**：布局与实例状态只存值/字符串/容器，不存 `ImGuiWindow*`、GL 句柄、`GLFWwindow*`；退出时随值析构，没有手动销毁顺序问题。
+
+**操作 → 状态转移表（实现与单测共同遵守）**
+
+| 操作 | `AreaId` | 实例状态 | `activeAreaId` | 说明 |
+|---|---|---|---|---|
+| `split(areaId, axis, newType)` | 原 id 保留；新叶新 id | 原实例保留；新叶建默认实例 | 不变（焦点留原区域） | 两区各占 0.5/0.5；源为 `View3D` 时 UI 传入的 `newType` 退化为 `Properties`（v1 策略，见 §4.6；模型本身允许同类型） |
+| `join(areaId)`（与兄弟叶） | 当前保留；兄弟 id 销毁 | 当前实例保留；兄弟实例销毁 | 若指向被销毁兄弟 → 改为当前区域 | 当前区域取代父节点；兄弟是子树时拒绝（树不变） |
+| `close(areaId)` | 移除该 id；父节点折叠为兄弟子树 | 销毁 | 若指向被关闭区域 → 取阅读顺序的前一个叶，否则后一个 | 最后一个区域拒绝关闭；允许关掉最后一个 `View3D`（之后跳过场景渲染） |
+| `setEditorType(areaId, type)` | 不变 | 旧实例销毁，建新默认实例 | 不变 | 同类型为 no-op；违反单 `View3D` 策略由 host 拒绝 |
+| `setRatio(splitId, r)` | 不变 | 不变 | 不变 | 只改比例数字（clamp） |
+| 切换工作区 | 全工作区不变 | 不变 | 各工作区保留自己的 | 取消进行中的拖动/关闭弹窗；**不**清空选中/相机/会话数据 |
+| `resetWorkspace` | 全部作废、重新分配 | 全部销毁重建 | 预置默认 | 仅当前工作区 |
+| 退出 | — | 值析构 | — | 无显式清理 |
+
+**拆分 / 关闭 / 重复打开 / 切换工作区的具体行为（直接回答评审问题）**
+
+- **拆分**：原区域面积变小但身份与实例状态不变（滚动位置、属性页、输出文本都还在）；新区域是干净的新实例，不复制原区域状态（避免「两份输出」或「两个 Properties 抢同一页签状态」）。
+- **关闭**：只销毁自己的实例状态，不影响其他区域；重新打开同类编辑器得到默认实例状态（Output 仍能看到历史，因为历史在会话级 `OutputLog`，滚动位置才是实例状态）。
+- **重复打开同类编辑器**：除 `View3D`（v1 限 1 个，host 策略拒绝）外**允许**；各自独立实例状态、共享会话数据；Properties 的默认页签由会话里的「当前关注对象」决定，不同实例可翻到不同页签互不影响。
+- **工作区切换**：O(1) 换活动索引；不销毁树、不触发编辑器重初始化；返回后布局修改与实例状态原样保留；每个工作区首次创建时用 §5.1 预置树。
+- **窗口缩放**：不改树与实例状态，只重算 rect（`computeRects` + clamp）。
+
+**可单测的不变量（`tests/test_layout.cpp`）**
+
+1. 每个工作区叶子 `AreaId` 唯一；`instances` 的 key 集合与叶子集合始终一致（split/join/close/setEditorType 后断言）。
+2. `activeAreaId` 始终指向存在的叶子。
+3. 关闭最后一个区域被拒绝且树与实例不变；关闭非最后一个区域后，兄弟子树提升且叶子数 -1。
+4. 同一工作区往返切换（改布局 → 切走 → 切回）后，树、`activeAreaId`、实例状态完全一致。
+5. 布局模型允许同一工作区存在两个 `View3D` 叶子且 rect 不重叠；「只允许一个」由 host 策略函数测试。
+
+### 4.6 单 3D 视口限制的位置与未来多视口（2027-01-01 修订，回应第 3 点）
+
+- **v1 约束**：同一时刻只开放一个 `View3D` 区域。实现位置只在 `workspace_host`：
+  - 编辑器类型下拉：若当前工作区已有 `View3D`，`3D Viewport` 选项灰显并附提示 `only one 3D Viewport`；
+  - Split 菜单默认类型：源为 `View3D` 时新区域默认 `Properties`（命令 `:split` 同理）；
+  - 现有 `View3D` 被关闭后限制自然解除。
+- **模型 / 接口不为单视口让步（验收标准）**：
+  1. `app/layout` 不含「最多一个 View3D」规则，单测显式构造两个 `View3D` 叶子并验证 rect/关闭/合并正确；
+  2. `render::drawView(rectPx, view, projection)` 按矩形参数渲染，`main` 对列表循环调用（v1 列表长度为 0 或 1）；
+  3. 每帧渲染请求是 `std::vector<ViewportRequest>`（rect + view/projection 或相机参数），不是单个全局矩形；
+  4. `View3DInstanceState` 在实例状态里预留，未来多视口只加相机字段并让 host 放开限制 + 遍历，不改布局模型与渲染函数签名。
+- **明确不承诺**：多视口性能（当前每视口 = 一次完整场景重绘）、多视口同步导航、跨视口拖动选择，留 backlog。
 
 ---
 
@@ -364,7 +490,8 @@ Workspace:
 - **Output**：环形缓冲保留最近若干条消息（命令回显、错误 `E:`、`:dump*` 文本）；`Output` 编辑器等宽文本、可滚动、可清空（右键或按钮）；`:dump*` 成功后自动切到/打开 Output（若当前工作区没有 Output，则在底部拆分或切工作区，行为见 §11 可确认）。
 - **Preferences**：先用弹窗或编辑器承载 `:set` 的键值（如 `theme`、`show tips`、`auto rotate` 不必须重复）；v1 只做最基本的设置（主题/UI 缩放或字体开关若引入字体），具体项随 D48 保留。
 - **Help**：Help 菜单可打开只读帮助面板/弹窗，列命令表（`CommandRegistry::helpText()`）与键位；不再有独立 Help 面板占位报错 `available from day 48`。
-- **单一 3D 视口限制**：拆分出多个区域时，编辑器类型下拉里若当前工作区/布局已有一个 `View3D`，则 `3D Viewport` 选项灰显或选择后提示并拒绝（保持结构简单，后续要支持多视口再扩展每区域相机）。
+- **单一 3D 视口限制（v1 策略）**：见 §4.6 —— 编辑器类型下拉灰显 + Split 默认类型退化，仅存在于 `workspace_host`，不写进布局模型；重复打开其他编辑器类型的行为见 §4.5。
+- **Output 历史与实例状态**：命令回显 / `E:` / `:dump*` 文本进会话级 `OutputLog`（`WorkspaceState` 持有，环形缓冲上限约 500 行）；Output 编辑器的滚动位置是实例状态。重新打开 Output 仍可见历史。
 
 ### 5.7 鼠标 / 键盘总表（默认 Blender 风格）
 
@@ -448,18 +575,54 @@ Workspace:
 
 ---
 
-## 8. 工作量与排期影响（粗估，待确认后细化）
+## 8. 工作量与排期影响（粗估，**W0 后重估；不是硬性承诺**）
 
-### 8.1 三波交付（建议）
+> 2027-01-01 修订：按用户第 4、5、6 点，排期改为「W0 原型验证 → 决策门 → W1–W3」，并把「功能迁移优先于视觉打磨」写成硬顺序（§8.3）。下面的天数是**估算区间**，完成与否以验收清单为准，不按天数倒推牺牲质量。
 
-| 波次 | 内容 | 粗估 | 可验收成果 |
+### 8.0 W0 原型验证（开工前决策门，2027-01-01 增补）
+
+用户第 4 点要求先做最小原型，验证风险最高的技术点。W0 **不是可交付 UI**：不进 Release 说明，不迁旧面板，不做主题/图标/字体；目标是拿到「方案 A + 区域渲染 + 输入路由」可行与否的证据。
+
+**时间盒**：**0.5–1 个开发日；硬上限 1.5 天**。到硬上限仍未打通就停手，带着结论回来调整方案（候选：改用 per-area 顶层无装饰窗口宿主、砍掉拆分只保留固定工作区、或重新评估方案 B），由用户决定，不硬撑。
+
+**W0 范围（最小）**
+
+1. `app/layout.{h,cpp}` 最小组：叶子/切分树 + `split` / `close` / `setRatio` / `computeRects` / `hitTest`（`join` 留 W1）+ 3–5 条单测（新 CTest 组 `layout`）。
+2. 最小 `workspace_host`：全屏宿主 + 28 px 顶栏 + 左 3D 视口矩形（约 60% 宽）+ 右占位区域（粗嵌旧控制面板或纯文本）+ 可拖分隔条 + 区域头右键 `Split Horizontal/Vertical`、`Close Area`。
+3. 非全屏 3D 视口：`render::drawView(rectPx, view, projection)` 雏形（scissor + viewport + 现有三阶段）；矩形外清 UI 底色；`camera::projection(aspect)` 按矩形宽高比。
+4. 视口输入：矩形内 MMB 拖动环绕、滚轮缩放、LMB 点选（局部坐标 `picking`）；矩形外这些操作不生效。
+5. 焦点/输入：右侧放一个临时 `InputText`，聚焦输入时按键不触发全局快捷键；`Esc` 先退焦点/关弹窗、不退出。
+
+**W0 验收单（6 个必须回答的问题）**
+
+| # | 验证点 | 通过标准 | 记录 |
 |---|---|---|---|
-| **W1 工作台骨架** | `app/layout.*` + `layout` 单测；顶栏 / 状态栏 / 区域树 host（分隔条、拆分/合并/切换编辑器、工作区切换）；Blender 风主题 + 基础图标；3D 视口矩形渲染（scissor/viewport）+ 相机 aspect/拾取坐标改造；旧面板先粗嵌入 → 新编辑器逐一迁移；冻结 `input.cpp` 无改动 | 6–8 天 | 可启动并看到 Atom / Periodic / Energy / Crystal 四工作区；区域可拆分/调比例/切换编辑器；3D 场景只在视口区域渲染；现有功能全部可达 |
-| **W2 视口交互与编辑器完善** | 3D 视口头部/工具条/N 侧栏/导航 gizmo；MMB 环绕 / Shift+MMB 平移 / 滚轮 / LMB 拾取 / RMB 菜单；相机 pan 与视角预设/Frame All/Selected；Properties 各页（View/Atom/Orbital/Cloud/Crystal/Molecule）完整迁移；Outliner 树与眼睛开关；Library / 2D / Output 编辑器；F3 搜索 + 可选 `:` 命令条；D46 参数补全 / `:dump*` / Output；Help / Preferences | 5–7 天 | Blender 式鼠标操作完整；F3 可搜全部命令并执行；`:dump*` 输出进 Output；所有旧功能在新界面可完成 |
-| **W3 工作区/拆分打磨与收尾** | 角落拖动拆分/合并手势、区域头部菜单完善、编辑器切换约束（单 3D 视口）、响应式（1280×720 / 1600×900 / 1920×1080 与小窗）、主题细节、图标补齐、快捷键表、状态栏提示、Help 文案、测试补齐、`30/30 --dump*` 回归、文档与原理/release notes | 4–6 天 | 全部验收项通过、0 warning、ctest（含 `layout`）全绿、视觉/交互清单验收、文档同步 |
-| **合计** | | **15–21 天** | 相对原 D46–D49 的 4 天，阶段 E 净增约 11–17 天 |
+| 1 | ImGui 宿主方式 | 先试「单全屏 `NoDecoration` 主窗口 + 绝对定位 `BeginChild` 区域」，不行再试「每区域一个 `NoDeco` 顶层窗口」；选定一种并记录：区域裁剪正确、右键菜单/F3 弹窗在最上层、活动区域可明确判定 | 结论写入本文件附录或 `principles` |
+| 2 | 裁剪与重绘 | 3D 只画在视口矩形内（缩窗到 500×350、拖动分隔条均不溢出、无残影）；ImGui 区域内容不越界；标签（若显示）被 `PushClipRect` 限制在视口内 | 目视 + 逻辑检查 |
+| 3 | 输入路由 | 视口内 MMB/滚轮/LMB 生效、视口外无效；拖分隔条不触发拾取；`WantCaptureKeyboard` 与 **`WantCaptureMouse`** 能可靠压住冻结的 `input.cpp` 旧回调（键盘 D45 已验证，鼠标必须 W0 实测）；文本输入时快捷键不触发 | 若 `WantCaptureMouse` 压不住旧鼠标回调：记录并停下讨论（只能 UI 侧绕过或申请解冻 `input.cpp`，不擅自改） |
+| 4 | GL 状态与 HiDPI | 逻辑矩形→帧缓冲像素换算（Y 翻转 + scale）纯函数单测（scale=1 / 2）；`drawView` 结束恢复整窗 viewport/scissor 后 ImGui 绘制不错位；resize、最小化恢复正确 | 单测 + 运行 |
+| 5 | 相机比例 | 视口 500×350 与 300×700 时球保持正圆、不拉伸 | 目视（用户）+ 投影矩阵可单测 |
+| 6 | 拾取坐标 | 视口四角/中心点击同一原子均命中；resize/改分隔条后仍正确；数学探针：`worldToScreen(原子中心)`（视口局部）→ `makeRay` 反算 → 命中/距离误差 < 1 px | 单测（纯逻辑）+ 目视 |
 
-> 估算前提：沿用当前「一天一个可验收增量」的节奏，AI 独立实现与验证，不含用户临时新增的非 UI 功能；若 W1 布局原型遇到 ImGui 子窗口焦点/裁剪的意外问题，可能 +1–2 天。方案 B 估计总差不超 ±1–2 天，不把它当工期理由。
+**W0 产出与决策门**
+
+- 产出：最小原型代码（尽量直接落在 `app/layout.*` 与 `ui/workspace_host.*` 雏形上，不写一次性丢弃代码；允许 W1 重写）、6 项结论记录、已知问题清单。
+- **通过** → 重估 W1–W3 并写入正式计划，进 W1；**不通过** → 带具体阻塞向用户报告并选替代方案，不擅自开新路。
+- 验证边界：本环境无显示服务器，W0 的裁剪/鼠标/视觉效果 AI 不能自测；纯逻辑与数学单测由 AI 跑，W0 结束后请用户跑一次原型逐项确认（给清单）。
+
+### 8.1 分阶段交付（基准估算，W0 后重估）
+
+| 阶段 | 内容（按「功能迁移优先」排序） | 粗估 | 完成标准（验收为主） |
+|---|---|---|---|
+| **W0 原型** | 见 §8.0 | 0.5–1 天（硬上限 1.5） | 6 项验收单有结论；决策门通过 |
+| **W1 工作台骨架 + 旧功能保底接入** | `app/layout.*`（含 join）+ `layout` 单测；`ui/workspace_model.*`（4 工作区 + `WorkspaceState` + 实例状态）；`workspace_host`（顶栏/状态栏/区域树/分隔条/拆分合并/切换编辑器）；`editor_registry`；3D 视口区域渲染（`drawView` + 相机 aspect + 局部拾取/标签裁剪）；旧面板**机械改造**成「给定 rect 内绘制」并粗嵌入四工作区（不做视觉精修） | 5–7 天 | 四工作区可切换；区域可拆分/合并/调比例/换类型；§2.2 旧功能在粗糙布局内**全部仍可操作**；30/30 `--dump*` 回归不变；0 warning、ctest 全绿 |
+| **W2 功能完全迁移 + 视口交互** | 3D 视口头部/工具条/N 侧栏/导航 gizmo；MMB 环绕 / Shift+MMB 平移 / 滚轮 / LMB 拾取 / RMB 菜单；Properties 分页拆分（View/Atom/Orbital/Cloud/Crystal/Molecule）；Outliner（树 + 眼睛开关）；Library / 2D / Output 编辑器；F3 搜索 + 默认隐藏 `:` 命令条；D46 参数补全 / `:dump*` / Output；Help / Preferences；动作层从 `panelOrder` 改为工作区/编辑器动作；删除旧 Shell 面板绘制路径与旧 `panelOrder` | 5–7 天 | §2.2 功能保全清单逐项可验证；`command`/`mode` 单测按新动作更新并全绿；无旧实现双路径残留 |
+| **W3 交互打磨与视觉收尾** | 拆分手势（角落拖动，可选/可砍）、响应式（1280×720 / 1600×900 / 1920×1080 / 小窗）、主题精修、图标补齐、字体（仅在 Q4 批准后）、快捷键总表、状态栏提示、Help 文案、测试补齐、文档/原理/release notes | 3–5 天 | 视觉与交互清单验收；文档同步；0 warning、ctest 全绿、30/30 回归 |
+| **合计** | | **约 15–22 个开发日（中位数 ~17–18，含缓冲；W0 后重估）** | 相对原 D46–D49 的 4 天，阶段 E 净增约 11–18 天 |
+
+- 估算**不确定性来源**：旧 UI 约 2400 行按顶层窗口写死（`control_panel.cpp` 549、`periodic_table.cpp` 548、`energy_diagram.cpp` 718 等），迁移是机械但量大的活；W0 若发现宿主/焦点有意外问题会改变 W1 方案；视觉打磨可无限膨胀（靠 §8.3 门禁封顶）。
+- 估算**不含**：阶段 F/P/G/H 的功能内容、Web 解冻、用户新增的非 UI 需求、引入外部字体/图标的审批与获取时间、Windows 本地交叉编译验证（留给 CI）。
+- 方案 B（docking）仅作对照，不再按它估工期；若 W0 失败改选 B，重新估算。
 
 ### 8.2 阶段与版本影响（待用户定，不在本次重排）
 
@@ -470,13 +633,31 @@ Workspace:
   - 倾向选项 2（清晰区分两套 UI 范式，避免 `0.7.0-alpha4` 与之前 Vim 预览混淆）；最终由用户定。
 - 原 D46–D49 的每日任务将并入新 W1–W3，不在本次直接改 `dailyplan.md` / `milestone.md`；待用户确认方案（及 §11 的问题）后再重排。
 
+### 8.3 功能迁移优先于视觉打磨（硬顺序，2027-01-01 增补，回应第 6 点）
+
+优先级从高到低，**前一层未完成不投入后一层**：
+
+1. **功能保全**：§2.2 全部旧能力在新布局内可达、行为等价（含 30/30 `--dump*`、拾取、键长键角测量、周期表氧化态按钮、能级激发、轨道/云/晶体控件、2D 视图、示例库、打开/重载/拖放）。
+2. **基础布局可用**：工作区切换、拆分/合并/关闭、分隔条调比例、窗口缩放 clamp。
+3. **视口交互**：MMB/滚轮/LMB/RMB/F3、工具条/N 侧栏/gizmo。
+4. **视觉打磨**：Blender 风化色板精修、自绘图标集、字体替换、间距/层次、过渡动画。
+5. **可选手势**：角落拖动拆分/合并（菜单已覆盖能力，成本 > 1 天即砍/backlog）。
+
+落地规则：
+
+- **W1–W2 期间禁止投入**：自绘图标集（可用文字占位或极少量必要图标）、替换字体、主题精修、动效、角落拖动拆分。迁移期只用最小配色（区域底/文字/弱文字/选中蓝/错误红/成功绿 6 色）+ 内置字体。
+- **每个编辑器迁移的完成定义（DoD）**：① 在给定 rect 内绘制（去掉顶层 `Begin("...")`，不读 `g_winW/g_winH` 决定自身尺寸）；② 旧控件/数值范围/提示/错误文案逐项保留；③ 状态归属正确（会话数据或实例状态，不新增全局）；④ 旧路径删除或替换，不长期双份并存；⑤ 有验证（单测或人工清单条目）。
+- **机械改造优先**：先包成 `BeginChild` + rect 参数让旧面板能画能用，再逐项适配；**不借迁移之名重写面板内部逻辑**（内容重写属于阶段 F/P/G/H）。
+- **门禁检查**：W2 结束门槛 = 功能保全清单全部打勾 + 旧 Shell 绘制路径删除；未过门槛不进 W3 视觉项。
+
 ---
 
 ## 9. 验证计划
 
 ### 9.1 自动化
 
-- CTest：现有 5 组保持全绿（`element_data` 6457、`crystal_data` 48、`chemistry_data` 28170、`command` 675（随动作/命令表更新而调整断言）、`mode` 18（按新 Esc 优先级更新））+ 新增 `layout` 组（见 §4.4）。
+- CTest：现有 5 组保持全绿（`element_data` 6457、`crystal_data` 48、`chemistry_data` 28170、`command` 675（随动作/命令表更新而调整断言）、`mode` 18（按新 Esc 优先级更新））+ 新增 `layout` 组（树操作 / 实例状态不变量 / `computeRects` / `hitTest` / 逻辑→帧缓冲矩形换算 / `worldToScreen` ↔ `makeRay` 往返一致性；见 §4.4、§4.5）。
+- W0 验收单（§8.0 6 项）的结论记录随 W0 提交；纯逻辑/数学项有单测，GUI 项由用户实测确认并写明验证边界。
 - 30 条 `--dump*` 对基线（`build/regress/d41`）逐字节回归 30/30；`--dump-cache-stats` exit 0。
 - 构建 0 warning；`<glad/glad.h>` 仍恰好 3 处（`main.cpp`、`shader.h`、`render/renderer.cpp`）；源码字符串非 ASCII 扫描 0；`main.cpp` 行数目标仍 ≤ 220。
 - `app/layout.*` 不 include ImGui/GL；`ui/` 不碰 GL。
@@ -497,35 +678,66 @@ Workspace:
 
 | 风险 | 影响 | 对策 |
 |---|---|---|
-| ImGui 子窗口/图层焦点导致视口鼠标事件被抢或穿透 | 视口导航/拾取失效 | W1 先做最小原型验证「根窗口 + 区域子窗口 + 分隔条 + 视口输入」；输入用 ImGui IO 明确按鼠标所在矩形判定，不依赖旧回调 |
+| ImGui 子窗口/图层焦点导致视口鼠标事件被抢或穿透 | 视口导航/拾取失效 | **W0（§8.0）先做最小原型**验证宿主窗口/区域子窗口/分隔条/视口输入/焦点；输入用 ImGui IO 按鼠标所在矩形判定，不依赖旧回调 |
 | 3D 场景从整窗改为区域渲染引入拾取/标签偏移 bug | 点选错位、标签飘移 | 视口矩形作为单一输入传给投影/拾取/标签；加几何探针测试（相机投影到屏幕像素与拾取反算一致性） |
 | 旧面板直接塞进区域时样式/宽高硬编码 | 布局溢出/截断 | 统一改为「给定 rect + BeginChild」；旧窗口尺寸常量清理；编辑器内部滚动 |
 | 范围膨胀（Blender 细节太多） | 工期失控 | 按 §1.2 非目标收口；W1–W3 每波有明确验收，不追 Blender 100% 还原 |
-| 主题/字体/图标占太多时间 | 核心功能延期 | 先主题色板 + 20 个内联矢量图标（够用），字体先保持内置，等确认后再单独换；图标渐进补齐 |
+| 主题/字体/图标占太多时间 | 核心功能延期 | §8.3 硬门禁：功能保全集未完成（W2 结束前）不做视觉打磨；W3 才做主题精修/图标/字体（仅 Q4 批准后），且限定最小图标集 |
 | 冻结 `input.cpp` 不改导致旧键位残留/冲突 | 新旧键位同时触发 | UI 始终 `WantCaptureKeyboard`（除弹窗需文本输入时），旧回调自动让路；需要保留的旧键位在 UI 层用 ImGui `IsKeyPressed` 重绑；拖放仍走旧回调 |
 | 方案 B 需改 `build.yml`（冻结）且 CI 依赖变化 | CI 红 / 违反约定 | 本文推荐 A；若选 B，先由用户授权改 `build.yml` 的 `IMGUI_VERSION` 与文档 clone 指引，并在 W1 首日先验证 CI/本地/Web 构建链 |
 | 阶段顺延影响 1.0.0 预期 | 版本节奏变化 | 在确认后同步更新 `milestone/dailyplan/generalplan` 与版本线，保留「UI 完成即 1.0.0」原则 |
 
 ---
 
-## 11. 需要你确认的问题（确认后我再重排逐日计划并改 main 文档）
+### 10.2 方案自身的工程风险与主动识别（2027-01-01 增补）
 
-| # | 问题 | 推荐默认 |
+重读本方案后，以下是原草案没写透、需要主动防的风险：
+
+| 风险 | 为什么会发生 | 对策 / 触发条件 |
 |---|---|---|
-| Q1 | 布局实现选 **方案 A（自研 AreaLayout，非 docking，不动 `build.yml`）** 还是方案 B（ImGui docking 分支，需授权改 CI 固定版本）？ | **A** |
-| Q2 | 启动画面：改成 Blender 式可选 **Splash**（版本/示例/Open/About，Esc/点击关闭），还是直接进 `Atom` 工作区无 Splash？原 Vim 启动页是否退役？ | 默认 `Atom` 工作区 + 可选 Splash（无文件参数时显示，可关） |
-| Q3 | 命令行 `:` 是**保留为默认隐藏的快捷命令条**（`:` 呼出，F3 为主），还是完全取消只留 F3？ | 保留（可随时隐藏/关闭，命令表不变） |
-| Q4 | 字体是否允许引入一份小型开源 ASCII TTF（约 100–300 KB，随仓库/构建）以接近 Blender 观感？ | 建议引入（需你同意）；否则沿用内置字体 |
-| Q5 | 默认快捷键取舍：旧的 `Space`（球棍/空间填充）、`A`/`I`/`O`/`C`/`N`/`E`/`P`/`L`/`V`/`=`/`-` 是否继续作为兼容快捷键保留；`hjkl` 确认退场？ | 旧非冲突键位尽量保留为别名（写进帮助）；`hjkl` 不保留 |
-| Q6 | 工作区清单：`Atom / Periodic / Energy / Crystal`（+阶段 G `Edit`）是否够用？是否需要 `Molecules` 单独工作区或更多？ | 这四个 + `Edit` 预留 |
-| Q7 | 排期与版本：接受阶段 E 延长约 15–21 天、后续 F/P/G/H 顺延？预览版本用继续 `0.7.0-alphaN` 还是新起 `0.8.0-alphaN`？ | 接受顺延；建议 `0.8.0-alpha1` 起新预览线（或按你偏好） |
+| 自研布局逐渐长成通用 GUI 框架 | 「顺手支持拖拽/停靠/多窗口」的诱惑 | §3.5 封闭清单 + 行数预算与熔断信号；超出清单的需求先记 backlog 并与用户确认 |
+| 迁移期新旧两套 UI 长期并存、状态分叉 | 旧 `shell.cpp` 面板绘制与新编辑器同时在代码里 | 每个编辑器 DoD 要求删除旧路径；W2 结束门槛删除旧 Shell 绘制路径；禁止两套并存式的长期修补 |
+| 借 UI 重做之名重构全局状态 | 看到 `app_state.h` 30+ 全局会手痒 | 本轮**只禁新增、不全面重构**；`g_shell` 换 `g_workspace` 是唯一替换；全局收敛列为独立 backlog（与另一份评审信的原则一致） |
+| 「单视口」假设写进模型/渲染接口 | 图省事把视口矩形做成全局、把「禁第二个 View3D」写进 layout | §4.6 验收：模型允许双 View3D 单测、渲染请求是列表、`drawView(rect,...)` 参数化 |
+| 工作量大头是迁移而不是新写 | 旧面板约 2400 行按顶层窗口与窗口尺寸写死 | §8.3 机械改造优先、逐个编辑器 DoD；W0 后重估时把迁移量单列；不重写面板内部逻辑 |
+| 冻结 `input.cpp` 的输入边界不可控 | 新 UI 依赖 `WantCaptureMouse` 压旧鼠标回调，从未实测过鼠标一侧 | W0 第 3 项专测；失败即停，不擅自改冻结文件；向用户要授权或换 UI 方案 |
+| `renderer.cpp` 状态恢复不干净破坏 ImGui/其它批次 | scissor/viewport/depth/blend 状态在 `drawView` 前后要成对 | `drawView` 内严格保存/恢复；W0 第 4 项验证；以后新增渲染批次同样规则 |
+| 工期估算乐观 / 被当作承诺 | 旧草案给出 15–21 天硬数字 | §8 改区间 + W0 决策门 + W0 后在正式计划里重估；完成以验收清单为准 |
+| 文档先行、实现漂移，造成「虚假完成」 | 计划写得细，代码只做一半就标完成 | 每日 devlog 记录实际验证命令与输出；未跑 GUI 的项明确写「待用户自查」；W0/W1 每步对照验收单 |
+| Windows/MSVC 告警与 ASCII 约束回退 | 新 UI 文件多、字符串多 | 延续既有约束：源码非 ASCII 扫描 0、MSVC `/W4`（CI windows job）0 warning；本机只验 Linux，Windows 交 CI |
+| 用户待定项（Q2–Q8）未定就开工导致返工 | 启动页/命令行/字体/工作区清单还悬着 | 只做 Q1 已确认的方案 A 设计与 W0；W1 开工前把 Q2–Q8 定稿写进正式计划 |
 
 ---
 
+## 11. 需要你确认的问题（确认后我再重排逐日计划并改 main 文档）
+
+**2027-01-01 评审意见落点**
+
+| 用户评审意见 | 落点 |
+|---|---|
+| 1 状态所有权与生命周期 | §4.5（四层状态、操作转移表、拆分/关闭/重复打开/工作区切换行为、可单测不变量） |
+| 2 AreaLayout 复杂度范围 | §3.5（封闭清单、明确非目标、行数预算与熔断信号） |
+| 3 单 View3D 但模型支持多视口 | §4.2 / §4.6（策略层限制 + 模型/渲染接口支持 0..N 视口） |
+| 4 W0 原型验证 | §8.0（最小范围、6 项验收单、时间盒与决策门） |
+| 5 工期重估、不作硬承诺 | §8.1（区间 + W0 后重估）+ §10.2 |
+| 6 功能迁移优先于视觉打磨 | §8.3（硬顺序 + 门禁 + 编辑器 DoD） |
+
+| # | 问题 | 推荐默认 / 状态 |
+|---|---|---|
+| Q1 | 布局实现选 **方案 A（自研 AreaLayout，非 docking，不动 `build.yml`）** 还是方案 B（ImGui docking 分支，需授权改 CI 固定版本）？ | **已确认：方案 A**（2027-01-01） |
+| Q2 | 启动画面：改成 Blender 式可选 **Splash**（版本/示例/Open/About，Esc/点击关闭），还是直接进 `Atom` 工作区无 Splash？原 Vim 启动页是否退役？ | 默认 `Atom` 工作区 + 可选 Splash（无文件参数时显示，可关） |
+| Q3 | 命令行 `:` 是**保留为默认隐藏的快捷命令条**（`:` 呼出，F3 为主），还是完全取消只留 F3？ | 保留 |
+| Q4 | 字体是否允许引入一份小型开源 ASCII TTF（约 100–300 KB，随仓库/构建）以接近 Blender 观感？ | 建议引入（需你同意）；否则沿用内置字体；**排在 W3 视觉阶段** |
+| Q5 | 默认快捷键取舍：旧的 `Space`（球棍/空间填充）、`A`/`I`/`O`/`C`/`N`/`E`/`P`/`L`/`V`/`=`/`-` 是否继续作为兼容快捷键保留；`hjkl` 确认退场？ | 旧非冲突键位尽量保留为别名（写进帮助）；`hjkl` 不保留 |
+| Q6 | 工作区清单：`Atom / Periodic / Energy / Crystal`（+阶段 G `Edit`）是否够用？是否需要 `Molecules` 单独工作区或更多？ | 这四个 + `Edit` 预留 |
+| Q7 | 排期与版本：接受阶段 E 延长（W0 后重估，基准约 15–22 天、**非承诺**）、后续 F/P/G/H 顺延？预览版本继续 `0.7.0-alphaN` 还是新起 `0.8.0-alphaN`？ | 接受顺延；版本线可在 W0 通过后再定（草案仍倾向 `0.8.0-alphaN`） |
+| Q8 | 重复打开同类编辑器：除 `View3D`（v1 限 1 个）外允许同一工作区出现多个（独立实例状态、共享会话数据）？`join` v1 仅支持兄弟叶子？ | 允许重复；`join` 仅兄弟叶子（兄弟是子树时禁用并留 backlog） |
+
 ## 12. 与既有文档的关系
 
-- 本文件是 **草案**：正式生效前，[plan-vim-ui.md](../vim-ui/plan-vim-ui.md) 仍是 D43–D45 的已执行历史；`devlog/dailyplan.md`、`milestone.md`、`generalplan.md`、`AGENTS.md`、`README.md` 暂不改。
-- 用户确认本方案与 §11 问题后，下一步：
-  1. 重写 `dailyplan.md` 阶段 E（D46 起改为 W1–W3 拆日）、更新 `milestone.md` / `generalplan.md` 的阶段 E 描述、版本线与进度快照；
-  2. 更新 `devlog/atomotheca-ui-plans/README.md`（标注 Vim 计划部分被取代）与相关引用；
-  3. 再按新计划开工（W1 首日先做 `app/layout.*` 与最小可视原型验证交互可行性）。
+- 本文件是 **草案（2027-01-01 修订）**：正式生效前，[plan-vim-ui.md](../vim-ui/plan-vim-ui.md) 仍是 D43–D45 的已执行历史；`devlog/dailyplan.md`、`milestone.md`、`generalplan.md`、`AGENTS.md`、`README.md` **均不改**；本次修订**没有任何代码改动**，也不改正式版本计划。
+- 下一步（按用户评审意见调整）：
+  1. 你回复 §11 剩余问题（Q2–Q8；Q1 已确认方案 A）后，再把正式计划重排进 `dailyplan.md`（D46 起改为 W0 → W1–W3 拆日）、`milestone.md` / `generalplan.md`（阶段 E 描述、版本线、进度快照）；
+  2. **先做 W0 原型验证（§8.0）**：0.5–1 天，过决策门后按 W0 结论重估 W1–W3 并开工；不通过则带结论回来一起改方案；
+  3. W1 起按 §8.3 顺序走：功能迁移 → 视口交互 → 视觉打磨；每个编辑器按 DoD 验收并删旧路径。
+- `devlog/atomotheca-ui-plans/README.md` 已同步修订说明。

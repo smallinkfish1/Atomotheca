@@ -3,16 +3,20 @@
 > 适用仓库：`smallinkfish1/Atomotheca`（2027-01-01）。
 > 背景：main 已回退到 v0.6.0 基线并同步主文档；阶段 E 改为 Blender 式 UI（开发分支 `dev-ui-blender`，基线 `f6dfc2c`）。
 > 说明：GitHub 连接器可以创建/更新 issue、子 issue、规划状态、挂已有 label/milestone；**不能创建 Milestones、自定义 Labels、Projects**，所以第 1–3 节需在 GitHub 网页手动完成，第 4 节由连接器执行。
+>
+> **2027-01-01 执行状态：暂缓（Batch 1 = `DEFERRED`，用户决定）**。已完成：8 个自定义 labels、Milestone `#1 v1.0.0 · Stage E Blender UI`。未完成：其余 6 个 Milestones、Project `Atomotheca Roadmap` + Views、12 条 Issues。原因：连接器 `issue_write` 实测返回 `403 Resource not accessible by integration`（只读接口正常，无 Issues 写权限；本机也无 `gh` CLI / token），且连接器无 milestone/project 创建接口；用户决定暂不启用 GitHub tracker，改为以本地文档 + `docs/development/` 跟踪。以后要恢复：先给连接器补 Issues（可选 Projects/Milestones）写权限或重新授权，再按本文 §4 执行（当前 Issues 仍为 0 条，无重复风险）。
 
 ## 0. 当前 GitHub 状态（设置前）
 
 - 仓库：`smallinkfish1/Atomotheca`（默认分支 `main`，另有 `dev-ui-vim`、`dev-ui-blender`、`devlog`）
-- Issues：0；Milestones：0；Projects：0
-- Labels：只有 10 个 GitHub 默认标签（`bug`、`documentation`、`enhancement`、`question`、`good first issue` 等）
+- Issues：0（暂缓创建）
+- Milestones：1（`#1 v1.0.0 · Stage E Blender UI`；其余 6 个未建）
+- Projects：未建（暂缓）
+- Labels：10 个 GitHub 默认标签（`bug`、`documentation`、`enhancement`、`question`、`good first issue` 等）+ 8 个自定义标签已建（`epic`、`task`、`tech-debt`、`area: ui`、`area: layout`、`area: render`、`needs-decision`、`blocked`）
 
 ---
 
-## 1. Milestones（手动创建 7 个）
+## 1. Milestones（手动创建 7 个；已建 1 个，其余 6 个暂缓）
 
 路径：`Issues` → `Milestones` → `New milestone`。全部保持 **Open**，不填 due date。
 
@@ -30,7 +34,7 @@
 
 ---
 
-## 2. 自定义 Labels（手动创建 8 个）
+## 2. 自定义 Labels（手动创建 8 个；已完成）
 
 路径：`Issues` → `Labels` → `New label`。Color 填 Hex（不带 `#`）。默认的 `bug`、`documentation`、`enhancement`、`question` 继续使用，无需重建。
 
@@ -47,7 +51,7 @@
 
 ---
 
-## 3. Project（手动创建 1 个）
+## 3. Project（手动创建 1 个；暂缓，未建）
 
 路径：仓库顶部 `Projects` → `New project`。
 
@@ -61,7 +65,7 @@
 
 ---
 
-## 4. Issues（第 1–3 节建好后，由连接器创建 12 条）
+## 4. Issues（第 1–3 节建好后，由连接器创建 12 条；当前暂缓，未执行）
 
 统一正文模板：
 

@@ -18,7 +18,7 @@ Atomotheca（原子典）是一个用 C++17 + OpenGL 3.3 手写的分子与原�
 - 权威顺序：代码与实测 > 根目录 5 份主文档与 README > `devlog/archive/` 与 devlog 分支历史（**只读参考，非规范**）。
 - 旧计划文档已归档到 `devlog/archive/`（含 Blender UI 方案原文）；逐日原理 `principles/`、发布说明 `releasenotes/`、截图 `screenshots/` 在 GitHub `devlog` 分支（本地 worktree `../molecule-viewer-devlog`）。
 - 分支角色（2027-01-01 回退后）：`main` = v0.6.0 代码基线 + 保留命令纯逻辑（仅测试编译）；`dev-ui-vim` = 回退前的 Vim 式 Shell（D43–D45，`07ea1b5`）；`dev-ui-blender` = Blender 式 UI 开发分支（与 main 同基线）。
-- 任务 / 技术债 / 待决策跟踪在 GitHub Issues + Milestones + Projects（仓库 `smallinkfish1/Atomotheca`）。
+- 任务 / 技术债 / 待决策跟踪以根文档 + `docs/development/`（任务包与 `reports/`）为准；GitHub Issues / Milestones / Projects 暂缓（2027-01-01 决定，见 HANDOVER §9）。
 
 ## 项目定位
 

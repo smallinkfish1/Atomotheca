@@ -18,15 +18,15 @@ version: 0.6.0
 
 | 项 | 值 |
 |---|---|
-| 分支 / HEAD | `main`，`f7e3e70`（回退提交：代码回到 v0.6.0 基线 + 保留命令纯逻辑） |
+| 分支 / HEAD | `main`（文档 HEAD 随提交更新，见 `git log`）；代码基线 `f7e3e70`（回退提交：代码回到 v0.6.0 基线 + 保留命令纯逻辑） |
 | 版本字符串 | `Molecule Viewer v0.6.0`（`CMakeLists.txt`: `project(VERSION 0.6.0)`，无预发布后缀） |
-| 远端分支 | `main` = `dev-ui-blender` = `f7e3e70`；`dev-ui-vim` = `07ea1b5`（完整 Vim Shell D43–D45 + 回退前文档）；`devlog` = `ac3be39`（历史日志） |
+| 远端分支 | `main` = `dev-ui-blender`（同基线，文档同步 fast-forward）；`dev-ui-vim` = `07ea1b5`（完整 Vim Shell D43–D45 + 回退前文档）；`devlog` = `ac3be39`（历史日志） |
 | 代码基线 | v0.6.0（`d49983b`）+ 保留的命令纯逻辑与测试；相对 v0.6.0 额外的源码/测试只有 8 个文件（见 §4） |
 | 测试 | CTest 5/5 通过：`element_data` 6457、`crystal_data` 48、`chemistry_data` 28170、`command` 675、`mode` 18；其中后两组只测试保留的命令纯逻辑，不进入主程序 |
 | 构建 / 回归 | Linux Release 构建 0 warning；`--version` → `Molecule Viewer v0.6.0`；30 条 CLI 回归通过（29 条与 `build/regress/d41` 逐字节一致，`--dump-levels U` 正常）；`--dump-cache-stats` exit 0 |
 | Tag | 已打 tag 保留不动：`v0.6.0`（`d49983b`）、历史 Vim 预览 `v0.7.0-alpha1`（`f5851d8`）/ `v0.7.0-alpha2`（`eca04c4`）；当前 main 未打新 tag |
 | 冻结未提交 | `src/app/input.cpp` 的既有本地改动；`web/`、`.github/workflows/web.yml` 未跟踪；均不提交、不修改 |
-| 当前主线 | 阶段 E 改为 **Blender 式 UI**（基线 = main `f7e3e70`，开发在 `dev-ui-blender` 分支）；**Q2–Q8 待用户决策，W0 未开工**；原 Vim 计划 D46–D49 不再推进 |
+| 当前主线 | 阶段 E 改为 **Blender 式 UI**（基线 = main `f7e3e70`，开发在 `dev-ui-blender`）；`docs/development/` 执行计划：Batch 0 已完成、Batch 1 GitHub tracker 暂缓、下一步 **W0（不依赖 Q2–Q8）**；Q2–Q8 待用户决策（阻塞 W1）；原 Vim 计划 D46–D49 不再推进 |
 
 ## §2 阶段总表
 
@@ -37,7 +37,7 @@ version: 0.6.0
 | S-C | C 周期表补全与元素详情 / 离子（D34–D38） | `0.5.x` | D38 | `v0.5.0`（`932c4bb` 已打） | DONE |
 | S-D | D 能级图与轨道面板接入新引擎（D39–D42） | `0.6.x` | D42 | `v0.6.0`（`d49983b` 已打） | DONE（当前 main 代码基线） |
 | S-E-old | 原 E Vim 式 Shell（D43–D49） | `0.7.0-alphaN`（历史） | D43–D49 | `v0.7.0-alpha1/2`（历史预览） | **已回退**：D43–D45 代码保存在 `dev-ui-vim`（`07ea1b5`）；D46–D49 `SUPERSEDED`，不在 main |
-| S-E | E Blender 式工作台（重做，目标 `1.0.0`） | 预览线待 Q7（倾向 `0.8.0-alphaN`）→ `1.0.0` | 待重排（W0 → W1–W3） | — | `PENDING_DECISION`：Q2–Q8 待答；W0 未开始；`dev-ui-blender` 与 main 同基线 `f7e3e70` |
+| S-E | E Blender 式工作台（重做，目标 `1.0.0`） | 预览线待 Q7（倾向 `0.8.0-alphaN`）→ `1.0.0` | 待重排（W0 → W1–W3） | — | `PLANNED`：Batch 0 已完成；W0 待做（不依赖 Q2–Q8）；Q2–Q8 待答（阻塞 W1）；`dev-ui-blender` 已建 worktree `../molecule-viewer-blender` |
 | S-F | F 原子浏览增强（3D 电子运动、能层间距/聚焦、2D 课本示意图、`--dump-schematic`） | `1.1.0` | 原 D50–D56 | — | PLANNED |
 | S-P | P GT 周期表专项 | `1.2.0` | 原 D57–D61 | — | PLANNED |
 | S-G | G 分子编辑器 | `1.3.0` | 原 D62–D68 | — | PLANNED |
@@ -103,7 +103,7 @@ Blender UI 预览线建议另起 `0.8.0-alphaN`（待 Q7 确认）。
 
 已确认（2027-01-01 用户评审）：布局采用 **方案 A 自研 `app/layout.*` AreaLayout**（非 docking ImGui 1.90.9，不动 `build.yml`）；
 旧功能迁到 Editor / Workspace；先 W0 原型验证再定排期。
-未开始：W0、W1、W2、W3。待决策：Q2–Q8。工期基准：约 15–22 个开发日（W0 0.5–1 天硬上限 1.5 → W1 5–7 → W2 5–7 → W3 3–5），
+Batch 0 工程基线（T0-01..T0-04）已完成；Batch 1 GitHub tracker 暂缓；W0 待做（不依赖 Q2–Q8）。未开始：W0、W1、W2、W3。待决策：Q2–Q8（W1 开工前）。工期基准：约 15–22 个开发日（W0 0.5–1 天硬上限 1.5 → W1 5–7 → W2 5–7 → W3 3–5），
 **非承诺**，W0 通过后重估。迁移硬顺序：功能保全 → 基础布局 → 视口交互 → 视觉打磨 → 可选手势。
 
 ## §7 占位行为与精确文案（`dev-ui-vim` 分支历史 / 当前 main 适用项）
@@ -125,7 +125,7 @@ Blender UI 预览线建议另起 `0.8.0-alphaN`（待 Q7 确认）。
 | Windows MSVC 构建产物运行 | `UNVERIFIED` | CI 编译通过（历史） | 需要 Windows 实机 |
 | Web / WASM | `FROZEN` / `UNVERIFIED` | D27 曾用无头 Chromium 实测基础交互 | 改动冻结未提交；完整版留阶段 I |
 | macOS | `UNVERIFIED` | 仅路径适配代码 | 未构建/运行 |
-| Blender UI W0–W3 | `NOT_STARTED` | 仅方案设计（归档原文） | 等 Q2–Q8；通过 W0 六项验收后再重估 |
+| Blender UI W0–W3 | `NOT_STARTED` | Batch 0 已完成；W0 待做（方案原文见归档） | W0 不依赖 Q2–Q8；W1 前必须定稿 Q2–Q8；通过 W0 六项验收后再重估 |
 
 ## §9 维护规则
 
@@ -133,4 +133,4 @@ Blender UI 预览线建议另起 `0.8.0-alphaN`（待 Q7 确认）。
 2. 计划变化（Q2–Q8 有答案等）：先改 §2/§6 与 HANDOVER，再改 [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md)；不改归档原文。
 3. 数字以实际运行为准，不凭记忆写 checks 数、行数、tag、issue 编号。
 4. 未验证就写 `UNVERIFIED` 并注明验证边界。
-5. 任务/技术债/待决策同步到 GitHub Issues / Milestones / Projects（映射见 HANDOVER「GitHub tracker」）。
+5. 任务/技术债/待决策写入 `docs/development/`（任务包与 `reports/<TASK-ID>.md`）并同步相关主文档；GitHub tracker 暂缓（见 HANDOVER §9）。

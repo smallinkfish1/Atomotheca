@@ -22,7 +22,7 @@ version: 0.6.0
   - `dev-ui-blender` = `f7e3e70`（与 main 同基线，后续文档同步会继续 fast-forward）：Blender 式 UI 开发起点。
   - `devlog` = `ac3be39`：逐日原理 / 截图 / 发布说明（CI Release 正文来源），未动。
 - 主文档已于 2027-01-01 同步到回退现状（README/AGENTS/5 份主文档）；旧计划原文仍在 `devlog/archive/`（只读历史）。
-- 尚未开始：Blender UI 的 W0–W3；**等用户回答 Q2–Q8**。
+- 执行计划：`docs/development/`（14 任务包 / 4 批次）；**Batch 0 工程基线整理已做（T0-01..T0-04，报告在 `docs/development/reports/`）**；**Batch 1 GitHub tracker 暂缓**（用户 2027-01-01 决定；Issues 0 条，连接器无写权限）；下一步 **Batch 2 W0 原型（T2-01..T2-04；T2-05 待用户 GUI 验收）**。W0 不依赖 Q2–Q8；**Q2–Q8 仍必须在 W1 开工前定稿**。
 - 冻结未提交（保留不动）：`src/app/input.cpp` 的既有本地改动、`web/`、`.github/workflows/web.yml`。
 - 版本 / tag：`CMakeLists.txt` `project(VERSION 0.6.0)`；已有 tag 保留：`v0.6.0`（`d49983b`）、历史 Vim 预览 `v0.7.0-alpha1`（`f5851d8`）/ `v0.7.0-alpha2`（`eca04c4`）；当前 main 未打新 tag。
 
@@ -58,7 +58,9 @@ version: 0.6.0
 
 ## §4 下一步（按顺序，不跳步；在 `dev-ui-blender` 分支进行）
 
-先切分支：`git switch dev-ui-blender`（与 main 同步时先 `git merge --ff-only main` 或快进）。Blender UI 代码只进 `dev-ui-blender`，不直接改 main / `dev-ui-vim`。
+先切分支：`git switch dev-ui-blender`（与 main 同步时先 `git merge --ff-only main` 或快进）。Blender UI 代码只进 `dev-ui-blender`，不直接改 main / `dev-ui-vim`。W0 起使用独立 worktree `../molecule-viewer-blender`（检出 `dev-ui-blender`）。
+
+> **2027-01-01 更新**：详细任务拆分见 [docs/development/EXECUTION_PLAN.md](docs/development/EXECUTION_PLAN.md) 与 [TASK_PACKAGES.md](docs/development/TASK_PACKAGES.md)；GitHub tracker（Batch 1）按用户决定暂缓；W0 按 `T2-01..T2-05` 执行，不依赖 Q2–Q8。Q2–Q8 在 W1 开工前定稿（`DECISIONS_REQUIRED.md` D-01..D-07）。
 
 1. **等用户回答 Q2–Q8**（上表）。答案到达后把它们写进本文件 §3（标为已确认）与 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) §2/§6，并据答案重排阶段 E 的 W0–W3 与版本线；旧 Vim 计划（D46–D49）不再恢复。
 2. **先做 W0 原型验证（决策门，不是可交付 UI）**：时间盒 0.5–1 个开发日，**硬上限 1.5 天**；不进 Release 说明、不迁旧面板、不做主题/图标/字体。
@@ -113,7 +115,7 @@ version: 0.6.0
    [BUILD_TEST_BASELINE.md](BUILD_TEST_BASELINE.md) §4 跑 30 条回归 + `--dump-cache-stats` → §5 静态检查。
 4. 收尾义务：更新受影响的主文档（通常是 `IMPLEMENTATION_STATUS` + 本文件 + 视情况 `PROJECT_INVENTORY`/`ARCHITECTURE_REVIEW`/`BUILD_TEST_BASELINE`）；
    功能/操作变化时同步 `README.md`；按 devlog 约定写 `principles/dayNN-*.md` 与 `releasenotes/dayNN-*.md`（`devlog` 分支 worktree）；
-   提交信息 `feat|fix|docs|refactor(scope): 摘要`，代码与文档分开提交，按授权推送；同步 GitHub Issues 状态。
+   提交信息 `feat|fix|docs|refactor(scope): 摘要`，代码与文档分开提交，按授权推送；任务报告写 `docs/development/reports/<TASK-ID>.md`（GitHub tracker 暂缓）。
 5. 一次只推进用户指定的一项/一天；不确定的科学/架构/计划问题先提出并给选项，不擅自改方向。
 
 ## §8 验证边界声明（当前环境）
@@ -124,4 +126,8 @@ version: 0.6.0
 
 ## §9 GitHub tracker
 
-待 Phase C 创建 issues 后回填（仓库 `smallinkfish1/Atomotheca` 的 Issues / Milestones / Projects 映射：E-1、E-2、W0–W3、TD-1..5、DOC-1）。
+**2027-01-01 用户决定暂缓（Batch 1 = `DEFERRED`）**：任务与技术债跟踪改以本地文档 + `docs/development/`（任务包与 `reports/`）为准。
+- 已建：8 个自定义 labels（`epic`、`task`、`tech-debt`、`area: ui`、`area: layout`、`area: render`、`needs-decision`、`blocked`）；Milestone `#1 v1.0.0 · Stage E Blender UI`。
+- 未建：其余 6 个 Milestones、Project `Atomotheca Roadmap`、12 条 Issues（E-1、E-2、W0–W3、TD-1..5、DOC-1 均未创建，Issues = 0）。
+- 原因：连接器 `issue_write` 返回 `403 Resource not accessible by integration`（只读可用、无 Issues 写权限），且无 milestone/project 创建接口；本机无 `gh` CLI / token。
+- 恢复方式：给连接器补 Issues 写权限（可选 Projects/Milestones）后按 [docs/github-tracker-setup.md](docs/github-tracker-setup.md) §4 创建，再把编号回填到本节。

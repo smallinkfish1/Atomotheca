@@ -128,7 +128,7 @@ main.cpp（246 行）──► render/（OpenGL 状态、着色器、drawScene�
 | D-14 | 周期表氧化态按钮与 `common_ions` 不完全重合（如 Cr6+ 无半径不显示） | 低（有意） | 保持「有才显示」 |
 | D-15 | Web/WASM：只有 D27 基础实测；缺文件对话框/拖拽/触控/小屏/部署；异常捕获默认关闭；体积未定预算 | 中（冻结） | 阶段 I 解冻处理；当前不碰 `web/`、`web.yml`、`input.cpp` |
 | D-16 | Windows MSVC 产物未实机跑过；macOS 未验证；中文 UI 缺字形（U6 已定英文） | 低 | 需要 Windows 机器；中文另排 |
-| D-17 | 文档规模大且易漂移（已归档 + 5 份主文档；2027-01-01 已按回退状态同步） | 中 | 按各文档维护规则更新；任务状态同步 GitHub Issues；归档不作规范 |
+| D-17 | 文档规模大且易漂移（已归档 + 5 份主文档；2027-01-01 已按回退状态同步） | 中 | 按各文档维护规则更新；任务状态写入 `docs/development/reports/`（GitHub tracker 暂缓）；归档不作规范 |
 
 ## §5 目标架构：Blender 式工作台（压缩自方案原文，**待用户确认 Q2–Q8，尚未开工**）
 
@@ -202,7 +202,7 @@ main.cpp（246 行）──► render/（OpenGL 状态、着色器、drawScene�
 | W-06 | 冻结 `input.cpp` 的鼠标边界未知 | 依赖 `WantCaptureMouse` 压旧鼠标回调（旧输入直接改相机与拾取），从未在 GUI 实测 | **W0 第 3 项专测**；压不住就停，带结论回来讨论（不擅自改冻结文件） |
 | W-07 | `drawView` GL 状态恢复不干净破坏 ImGui/后续批次 | scissor/viewport/depth/blend 状态成对要求 | `drawView` 内严格保存/恢复；W0 第 4 项验证；新渲染批次同规则 |
 | W-08 | 工期被当成承诺、为赶工牺牲质量 | 基准 15–22 天是区间非承诺 | W0 决策门 + 通过后重估；完成以验收清单为准 |
-| W-09 | 文档先行、实现漂移、虚假完成 | 5 份主文档只写不做或做完不更新；任务状态与 GitHub 不同步 | 每任务收尾更新对应文档 + GitHub issue + 证据命令；未跑 GUI 标 `UNVERIFIED` |
+| W-09 | 文档先行、实现漂移、虚假完成 | 5 份主文档只写不做或做完不更新；任务状态与本地报告不同步 | 每任务收尾更新对应文档 + `docs/development/reports/<ID>.md` + 证据命令；未跑 GUI 标 `UNVERIFIED` |
 | W-10 | Windows/MSVC 告警与 ASCII 约束回退 | 新 UI 文件与字符串多 | 继续 ASCII 0 扫描、Linux 0 warning；Windows 交 CI；用户可见字符串英文 |
 | W-11 | Q2–Q8 未定就开工导致返工 | 启动页/命令行/字体/工作区/版本线悬而未决 | **W0 前只做已确认的方案 A 设计与 W0 原型**；W1 开工前 Q2–Q8 定稿写进主文档 |
 
@@ -214,7 +214,7 @@ main.cpp（246 行）──► render/（OpenGL 状态、着色器、drawScene�
   以及 Blender 重做的范围控制（W-01/W-04/W-11）。
 - **建议（小步）**：① 不推翻重来，保数据层、渲染与测试；② 新子系统自持状态；③ 先做 W0 而不是直接写 W1；
   ④ 下一批小修顺手补 `bondsInferred` 标注与 schematic 标注；⑤ 每个阶段收口按删除旧路径清单检查；
-  ⑥ 任务/技术债/待决策及时同步 GitHub Issues（见 HANDOVER §9）。
+  ⑥ 任务/技术债/待决策及时写入 `docs/development/` 与主文档（GitHub tracker 暂缓，见 HANDOVER §9）。
 - **明确不做**：全局大重构、换 ImGui docking、改冻结的 `build.yml`/Web 文件、通用 GUI 框架抽象。
 
 ## §8 更新规则

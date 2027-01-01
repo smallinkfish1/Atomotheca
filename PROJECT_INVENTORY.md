@@ -144,11 +144,12 @@ Atomotheca（原子典）是一个学习导向的桌面化学可视化工具（C
 | [HANDOVER_REPORT.md](HANDOVER_REPORT.md) | 当前位置、待决策、下一步、雷区、GitHub tracker | 每次交接 / 阶段结束 / 待决变化时 |
 | [README.md](README.md) | 面向使用者的功能、操作、编译说明 | 功能/操作/CLI 变化时 |
 | [docs/data-sources.md](docs/data-sources.md) | 元素数据来源与不确定性 | 数据来源变化时 |
+| [docs/development/](docs/development/EXECUTION_PLAN.md) | 执行计划、14 个任务包、依赖图、待决策、任务报告（`reports/`） | 任务/计划/报告更新时 |
 
 **分支与历史资料**
 - `main` = v0.6.0 基线 + 命令纯逻辑（仅测试）；`dev-ui-vim` = 回退前 Vim Shell（`07ea1b5`）；`dev-ui-blender` = Blender UI 开发分支（与 main 同基线）；`devlog` = 逐日原理 / 截图 / 发布说明（CI 的 Release 正文来源）。
 - `devlog/archive/`：旧 `generalplan.md` / `dailyplan.md` / `milestone.md` / `backlog.md` 与 `atomotheca-ui-plans/`（含 Blender UI 方案原文、Vim / GT 计划与视觉稿），只读参考。
-- GitHub 任务跟踪：Issues + Milestones + Projects（映射见 HANDOVER「GitHub tracker」）。
+- GitHub 任务跟踪：**暂缓**（2027-01-01 用户决定；已建 8 个自定义 labels 与 milestone #1，Issues 0 条；原因与恢复步骤见 HANDOVER §9）。
 
 ## §8 明确不存在 / 占位
 

@@ -33,9 +33,10 @@
 #include "app/window.h"
 #include "path_utils.h"
 #include "render/renderer.h"
+#include "ui/atom_view_2d.h"
 #include "ui/control_panel.h"
-#include "ui/shell.h"
-#include "ui/theme.h"
+#include "ui/energy_diagram.h"
+#include "ui/periodic_table.h"
 
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
@@ -92,9 +93,25 @@ static void renderFrame()
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
-    // 阶段 E（D43–D45）：Vim 式 Shell —— 启动页 / 底部两行 / Command 模式 / 旧面板；
-    // 点云统计由渲染层给（UI 层不反向依赖 render）。
-    ui::drawShell(render::cloudStats());
+    if (g_ui.showPanel)
+        ui::drawControlPanel(render::cloudStats());
+
+    // 第 16 天：周期表是独立窗口，跟控制面板的显隐互不影响
+    ui::drawPeriodicTable(g_elements, g_configEngine, g_atom, g_periodic);
+
+    // 第 17 天：能级图跟着周期表的选择走（同一个元素、同一个离子）。
+    // 第 23 天起「看什么」只有 g_atom 一处，三个面板都不会各说各话。
+    if (g_energy.visible && !g_elements.empty())
+    {
+        if (const chemistry::ElementMeta* current = g_elements.findByZ(g_atom.z))
+            ui::drawEnergyDiagram(g_elements, g_configEngine, current->Z,
+                                  g_atom.charge, g_energy);
+    }
+
+    // 第 23 天：2D 玻尔视图。
+    // 注意这一行是切 2D/3D 时唯一的动作 —— 没有 render:: 调用、没有网格重建。
+    if (g_atom.view == app::ViewMode::Atom2D)
+        ui::drawAtomView2D(g_elements, g_atom);
 
     // ---------- 场景同步：逐帧调用，参数没变就立刻返回 ----------
     // 点云（D20）、原子模型（D24）、离子晶体（D25）都是「内部比对标量，变了才重建」。
@@ -151,20 +168,15 @@ int main(int argc, char** argv)
 #endif
 
     // ---------- 资源路径 ----------
-    // 第 44 天：没有文件参数就进启动页（不加载默认甲烷）；带文件才直接进 Normal。
     // 三级回退：当前工作目录 → exe 目录 → exe 上级目录。
-    std::string molPath;
-    if (!opt.moleculePath.empty())
+    const std::string molPath = pathutil::resolveResource(opt.moleculePath);
+    if (molPath.empty())
     {
-        molPath = pathutil::resolveResource(opt.moleculePath);
-        if (molPath.empty())
-        {
-            std::cerr << "[error] molecule file not found: " << opt.moleculePath << "\n";
+        std::cerr << "[error] molecule file not found: " << opt.moleculePath << "\n";
 #ifndef __EMSCRIPTEN__
-            std::cerr << "       working directory: " << std::filesystem::current_path() << "\n";
+        std::cerr << "       working directory: " << std::filesystem::current_path() << "\n";
 #endif
-            return -1;
-        }
+        return -1;
     }
 
     // ---------- 窗口 + OpenGL 上下文 ----------
@@ -192,20 +204,15 @@ int main(int argc, char** argv)
 
     // ---------- ImGui ----------
     app::initImGui(window);
-    ui::theme::applyTheme();
 
-    // ---------- 加载分子（无文件参数则留在启动页）----------
-    if (!molPath.empty())
+    // ---------- 加载分子 ----------
+    if (!scene::loadMoleculeFile(molPath))
     {
-        if (!scene::loadMoleculeFile(molPath))
-        {
-            std::cerr << "[error] failed to load molecule file, exiting." << std::endl;
-            app::destroyWindow(window);
-            return -1;
-        }
-        scene::printMoleculeSummary();
-        g_shell.mode = ShellMode::Normal;
+        std::cerr << "[error] failed to load molecule file, exiting." << std::endl;
+        app::destroyWindow(window);
+        return -1;
     }
+    scene::printMoleculeSummary();
 
     // ---------- 渲染资源（GL 初始状态 + 着色器 + 网格）----------
     std::string renderError;

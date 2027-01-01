@@ -39,7 +39,7 @@ add_executable(test_chemistry test_chemistry.cpp)
 target_link_libraries(test_chemistry PRIVATE mv_data)
 target_compile_definitions(test_chemistry PRIVATE MV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
-# D45：命令解析 / 命令表 / Esc 优先级（纯逻辑，不链 ImGui / GLFW / glad）
+# 保留的命令层纯逻辑（app/command* / app/mode*）：只链纯逻辑 + mv_data，不链 ImGui / GLFW / glad
 add_executable(test_command
     test_command.cpp
     ${CMAKE_SOURCE_DIR}/src/app/command.cpp
@@ -48,10 +48,11 @@ add_executable(test_command
     ${CMAKE_SOURCE_DIR}/src/orbital/shape.cpp
     ${CMAKE_SOURCE_DIR}/src/orbital/cloud.cpp
 )
+target_include_directories(test_command PRIVATE ${CMAKE_SOURCE_DIR}/external/glm)
 target_link_libraries(test_command PRIVATE mv_data)
 target_compile_definitions(test_command PRIVATE
     MV_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
-    APP_VERSION="${MV_VERSION_STRING}"
+    APP_VERSION="${PROJECT_VERSION}"
 )
 
 add_executable(test_mode

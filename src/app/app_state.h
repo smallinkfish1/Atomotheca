@@ -15,7 +15,6 @@
 #include "app/atom_state.h"
 #include "app/excitation.h"
 #include "app/ionic_state.h"
-#include "app/mode.h"
 #include "chemistry/electron_config.h"
 #include "chemistry/element_database.h"
 #include "chemistry/transition.h"
@@ -24,9 +23,7 @@
 #include "orbital/cloud.h"
 #include "orbital/shape.h"
 #include "ui/cloud_panel.h"
-#include "ui/command_line.h"
 #include "ui/energy_diagram.h"
-#include "ui/molecules_panel.h"
 #include "ui/orbital_panel.h"
 #include "ui/periodic_table.h"
 
@@ -59,32 +56,11 @@ struct UiState
     float shininess        = 64.0f;
     float fillStrength     = 1.0f;
 
-    // 阶段 E（D43）：底色改为主题深色 #0D1118（Vim UI 计划 §3.1）；
-    // 渲染层仍清成纯色（渐变留给后续，不改 renderer）。
-    float bgColor[3] = { 13.0f / 255.0f, 17.0f / 255.0f, 24.0f / 255.0f };
+    float bgColor[3] = { 0.08f, 0.08f, 0.13f };
 
-    // 第 44 天起默认关闭：启动页 / 启动后无面板是阶段 E 的默认画面（D47 统一注册表）。
-    bool showPanel          = false;
+    bool showPanel          = true;
     bool showSelectedLabels = true;
     bool showAllLabels      = false;
-};
-
-// ==================== 阶段 E：Vim 式 Shell 状态 ====================
-// D43 先立骨架（固定 Normal）；D44 启动页与 Startup 模式；D45 改用 app::Mode
-// 纯函数状态机（app/mode.*，含 Esc 优先级）并接入命令行输入缓冲 / 历史 / 补全。
-// 这里只放 Shell 自己的跨帧状态，不复制文件名 / 原子 / 视图（仍读 g_app / g_atom / g_ui）。
-using ShellMode = app::Mode;
-
-struct ShellState
-{
-    ShellMode mode          = ShellMode::Startup;   // 无文件参数启动默认 Startup
-    int       startupIndex  = 0;                    // 启动页菜单光标（0..4）
-    ShellMode commandReturn = ShellMode::Normal;    // Command 取消 / 执行成功后返回的模式
-    ui::CommandLineState commandLine;               // D45：Command 输入 / 历史 / 补全
-
-    // D45 临时：普通面板的打开顺序（只用于 :close / Esc 关最上层）。
-    // D47 面板注册表上线后换成 PanelId + zOrder 栈，这里整组删除。
-    std::vector<std::string> panelOrder;
 };
 
 // ==================== 应用状态（跨帧）====================
@@ -148,7 +124,6 @@ inline app::ExcitationState g_excitation;
 
 inline ui::PeriodicTableState g_periodic;
 inline ui::EnergyDiagramState g_energy;
-inline ui::MoleculesPanelState g_molecules;
 
 // ==================== 「一次只看一个物体」的互斥规则 ====================
 // 分子、3D 原子模型、离子晶体都摆在原点、尺寸同一量级。
@@ -266,4 +241,3 @@ inline glm::vec3 g_cameraPos(0.0f, 0.0f, 5.0f);
 
 inline AppState g_app;
 inline UiState  g_ui;
-inline ShellState g_shell;

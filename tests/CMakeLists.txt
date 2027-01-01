@@ -61,8 +61,16 @@ add_executable(test_mode
 )
 target_include_directories(test_mode PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
+# W0 最小区域布局树（T2-01）：纯逻辑，不链 ImGui / GLFW / glad / GL
+add_executable(test_layout
+    test_layout.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/layout.cpp
+)
+target_include_directories(test_layout PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
 add_test(NAME element_data COMMAND test_element)
 add_test(NAME crystal_data COMMAND test_crystal)
 add_test(NAME chemistry_data COMMAND test_chemistry)
 add_test(NAME command COMMAND test_command)
 add_test(NAME mode COMMAND test_mode)
+add_test(NAME layout COMMAND test_layout)

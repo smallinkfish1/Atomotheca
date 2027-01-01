@@ -8,9 +8,9 @@
 元素静态数据来自 `assets/data/elements.json`（schema v2，118 个元素 + 20 个元素的基态排布例外补丁），
 电子排布、常见离子与跃迁参考由 `src/chemistry/` 的纯化学规则引擎按 Aufbau 顺序计算，不把排布式硬编码进代码。
 
-> 打算改代码或接手这个项目？先读 **[AGENTS.md](AGENTS.md)**：构建命令、架构铁律、
-> 每日交付约定、已知技术债与踩过的坑都在里面。开发计划在 **[devlog/](devlog/)**；
-> 每日实现原理、截图与发布说明在 **[devlog 分支](https://github.com/smallinkfish1/Atomotheca/tree/devlog)**。
+> 打算改代码或接手这个项目？先读 **[AGENTS.md](AGENTS.md)**（文档地图与开工规则）与
+> **[HANDOVER_REPORT.md](HANDOVER_REPORT.md)**：构建命令、架构铁律、当前状态、技术债与踩过的坑从那里进入；
+> 旧计划原文归档在 `devlog/archive/`。每日实现原理、截图与发布说明在 **[devlog 分支](https://github.com/smallinkfish1/Atomotheca/tree/devlog)**。
 
 ## 功能
 
@@ -215,7 +215,7 @@
 - 勾选 `All subshells` 列出全部有电子的亚层（Fe 可见 `1s`…`4s`）；阳离子被剥空的亚层不列
 - 每个选项显示 `3d (6 e-)` 这样的标签；切换元素 / 电荷后若选中的亚层不存在，自动回退到价层第一个（优先 s/p/d）
 - 选中的亚层决定角向 `l`，形状下拉只列同 `l` 的形状（s 1 种 / p 3 种 / d 5 种）；
-  选到 f 亚层时提示 `f shape not implemented yet`，3D 视图也不绘制（f 形状尚未实现，见 `devlog/backlog.md`）
+  选到 f 亚层时提示 `f shape not implemented yet`，3D 视图也不绘制（f 形状尚未实现，见 `devlog/archive/backlog.md`）
 
 选中的 `(n, l)` 存在 `ui::OrbitalState`，不进 `app::AtomState`。
 
@@ -507,7 +507,7 @@ molecule-viewer/
 │           └── nacl.json     # NaCl 岩盐结构（晶格常数 + 位点分数坐标）
 ├── docs/
 │   └── data-sources.md    # 元素数据字段来源、缺失值策略与 JSON 解析许可清单
-├── devlog/                # 开发计划与规则：milestone / generalplan / dailyplan / backlog
+├── devlog/archive/        # 旧开发计划归档（generalplan / dailyplan / milestone / backlog / atomotheca-ui-plans）
 ├── tests/                 # CTest 单测（check.h / test_element / test_crystal / test_chemistry / test_command / test_mode）
 ├── external/
 │   ├── glad/              # 随仓库提供
@@ -909,10 +909,11 @@ p_z   axis z   lobes 2
 
 开发资料分两处存放：
 
-- **main 分支的 `devlog/`**：计划与规则文档 ——
-  [milestone.md](devlog/milestone.md)（阶段 / 版本 / 进度）、[generalplan.md](devlog/generalplan.md)（架构约定、接口契约、schema）、
-  [dailyplan.md](devlog/dailyplan.md)（D28–D74 每日计划）、[backlog.md](devlog/backlog.md)（阶段 I Web 与顺延项）、
-  [atomotheca-ui-plans/](devlog/atomotheca-ui-plans/README.md)（2026-12-25 UI 计划包：Vim 式 Shell、GT 周期表、视觉稿与数据参考）。
+- **main 分支根目录的开发文档**：`AGENTS.md`（规则与入口）、`PROJECT_INVENTORY.md`（清单）、`IMPLEMENTATION_STATUS.md`（状态）、
+  `ARCHITECTURE_REVIEW.md`（架构与目标）、`BUILD_TEST_BASELINE.md`（构建测试基线）、`HANDOVER_REPORT.md`（交接）。
+  旧的计划与规则原文归档在 `devlog/archive/`：[milestone.md](devlog/archive/milestone.md)、[generalplan.md](devlog/archive/generalplan.md)、
+  [dailyplan.md](devlog/archive/dailyplan.md)、[backlog.md](devlog/archive/backlog.md)、
+  [atomotheca-ui-plans/](devlog/archive/atomotheca-ui-plans/README.md)（Vim 式 Shell、GT 周期表、Blender 式 UI 方案与视觉数据参考）。
 - **[devlog 分支](https://github.com/smallinkfish1/Atomotheca/tree/devlog)**：每天的实现原理、界面截图与发布说明，
   目录约定为 `principles/dayNN-主题.md`、`screenshots/dayNN-描述.png`、`releasenotes/dayNN-主题.md`；
   阶段总览见 `principles/day22-27-阶段A总览.md`、`principles/day28-33-化学引擎.md`、`principles/day34-38-周期表补全.md` 与 `principles/day39-42-能级图与轨道接入.md`，索引见该分支 `README.md`。
@@ -932,7 +933,7 @@ p_z   axis z   lobes 2
 - 版本号规则：阶段 A–D 为 `0.x`（`0.3`–`0.6`），**UI 完成（阶段 E 收口）即 `1.0.0`**，之后延续 `1.x`，最终收口为 `2.0.0`；
   **第二位 = 开发计划的阶段**（A `0.3` / B `0.4` / C `0.5` / D `0.6` / E `1.0` Vim 式 Shell；1.x 线：F `1.1` 原子浏览增强 / P `1.2` GT 周期表 / G `1.3` 分子编辑器 / H `1.4` 晶体创建 / Web `web-v1.5.0` 独立线），
   第三位 = 该阶段第几次发布（只增不减、不复用）；`2.0.0` 留给最终收口。
-  阶段规划见 [devlog/milestone.md](devlog/milestone.md)，完整规则见 [devlog/generalplan.md](devlog/generalplan.md)。
+  阶段规划归档见 [devlog/archive/milestone.md](devlog/archive/milestone.md)，当前状态见 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)。
 - Release 正文自动取自 **devlog 分支** `releasenotes/dayNN-主题.md` 中 `version` 与 tag 相同的文件，
   按天拼接（同一版本可跨多天，如 `v0.4.0` 由 Day 28–33 六篇组成、`v0.5.0` 由 Day 34–38 五篇组成、`v0.6.0` 由 Day 39–42 四篇组成；预发布 tag `v0.7.0-alpha1` / `v0.7.0-alpha2` / `v0.7.0-alpha3` 会截掉 `-alphaN` 后缀按 `0.7.0` 匹配，故 `v0.7.0-alpha3` 含 D43 + D44 + D45 三节）；找不到才退回 GitHub 自动生成的 commit 清单。
   打 tag 前需先把 devlog 分支 push 到 origin。

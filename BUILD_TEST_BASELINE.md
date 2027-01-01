@@ -1,14 +1,14 @@
 ---
 doc: build-test-baseline
 last_updated: 2027-01-01
-baseline_commit: 17c7e53
-version: 0.7.0-alpha3 (tag pending)
+baseline_commit: f7e3e70
+version: 0.6.0
 ---
 
 # BUILD_TEST_BASELINE — 构建、测试与回归基线
 
 > 本文件是「怎么编、怎么测、什么算没坏、什么还没验」的唯一来源。环境与依赖的锁定选择见 [AGENTS.md](AGENTS.md)。
-> 记录截至 2027-01-01（`main` `17c7e53`，`v0.7.0-alpha3` 未打 tag）的实测结果；代码改动后按 §9 更新。
+> 记录截至 2027-01-01 回退后（`main` `f7e3e70`，版本 `0.6.0`）的实测结果；代码改动后按 §9 更新。
 
 ## §1 环境与依赖
 
@@ -46,8 +46,8 @@ cmake --build build-web -j$(nproc)
 cd build-web && python3 -m http.server 8765   # 必须 HTTP；打开 http://localhost:8765/molecule_viewer.html
 ```
 
-- 版本号：`CMakeLists.txt` `project(MoleculeViewer VERSION 0.7.0)` + `set(MV_VERSION_SUFFIX "-alpha3")` →
-  `--version` 打印 `Molecule Viewer v0.7.0-alpha3`（正常发布把 `MV_VERSION_SUFFIX` 留空）。
+- 版本号：`CMakeLists.txt` `project(MoleculeViewer VERSION 0.6.0)`（无预发布后缀）→
+  `--version` 打印 `Molecule Viewer v0.6.0`；预发布时再加 `MV_VERSION_SUFFIX`（如 `"-alpha1"`）拼 `MV_VERSION_STRING`。
 - `assets/` 在配置/构建时拷到 `build/assets/`；**改源 JSON 必须重新 `cmake --build build`**，否则运行/测试读旧拷贝。
 - CMake 缓存坑：若 `CMakeCache.txt` 里留下 `GLFW_BUILD_X11=OFF` 之类旧值，会编出 null 后端（能链接但 `glfwInit()` 必败）；
   原生构建应走 `find_package(glfw3)`，必要时用全新构建目录。
@@ -64,10 +64,11 @@ ctest --test-dir build --output-on-failure   # 期望 5/5 passed；当前实测 
 | `element_data` | `build/tests/test_element` | `tests/test_element.cpp` | `mv_data`（化学 + 晶体 + json） | 6457 | 118 元素 schema/字段/分类/离子/例外 |
 | `crystal_data` | `build/tests/test_crystal` | `tests/test_crystal.cpp` | `mv_data` | 48 | NaCl 晶体数据与加载校验 |
 | `chemistry_data` | `build/tests/test_chemistry` | `tests/test_chemistry.cpp` | `mv_data` | 28170 | Aufbau 顺序、排布式、轨道填充、离子、跃迁、缓存、118 元素全局断言 |
-| `command` | `build/tests/test_command` | `tests/test_command.cpp` | `mv_data` + `app/{command,command_table,mode}.cpp` + `orbital/{shape,cloud}.cpp` | 675 | 行解析、缩写/前缀/歧义、27 条命令参数校验与动作、补全、helpText |
-| `mode` | `build/tests/test_mode` | `tests/test_mode.cpp` | `app/mode.cpp` | 18 | `Mode` 枚举、`decideEsc` 7 级优先级、`modeName` |
+| `command` | `build/tests/test_command` | `tests/test_command.cpp` | `mv_data` + `app/{command,command_table,mode}.cpp` + `orbital/{shape,cloud}.cpp` | 675 | **仅测试编译的保留纯逻辑**：行解析、缩写/前缀/歧义、27 条命令参数校验与动作、补全、helpText（不进入主程序） |
+| `mode` | `build/tests/test_mode` | `tests/test_mode.cpp` | `app/mode.cpp` | 18 | **仅测试编译的保留纯逻辑**：`Mode` 枚举、`decideEsc` 7 级优先级、`modeName` |
 
 - 5 个测试都**不链 glad / GLFW / ImGui**，无窗口可跑；`mv_data` 只链纯逻辑与 json。
+- `command` / `mode` 是为保留命令纯逻辑而保留的测试目标（主程序不编译这些源文件）；`test_command` 额外 include `external/glm`（`app_state.h` 需要）。
 - `MV_SOURCE_DIR` 是配置期写进编译器的源码路径；移动仓库后要重新配置。测试报 `cannot open .../assets/...` 即此原因。
 - 单独看某组：`./build/tests/test_chemistry | tail -1`（输出 `OK (N checks, 0 failures)`）。
 
@@ -128,8 +129,8 @@ grep -rln "nlohmann/json.hpp" src/
 # 期望：src/chemistry/element_database.cpp、src/chemistry/transition.cpp、src/data/crystal_loader.cpp
 
 # 3) 版本字符串
-./build/molecule_viewer --version     # Molecule Viewer v0.7.0-alpha3
-git tag --sort=-v:refname | head -5   # 发版前确认下一个未用号
+./build/molecule_viewer --version     # Molecule Viewer v0.6.0
+git tag --sort=-v:refname | head -5   # 发版前确认下一个未用号（当前最新已用 v0.7.0-alpha2）
 ```
 
 - **源码字符串字面量非 ASCII 为 0**：扫描 `src/` 下 `.cpp`/`.h` 的字符串字面量（不含注释）中的非 ASCII 字符，结果必须为 0
@@ -138,25 +139,25 @@ git tag --sort=-v:refname | head -5   # 发版前确认下一个未用号
   这些不得被 `git add`。其余已跟踪文件不应有未预期改动。
 - 分层检查（必要时）：`grep -rnE "glad|imgui" src/chemistry src/data src/scene src/orbital src/app/command.cpp src/app/mode.cpp` 只应命中文档注释或为空。
 
-## §6 最新基线记录（2027-01-01，文档重构时复跑）
+## §6 最新基线记录（2027-01-01 回退到 v0.6.0 后重跑）
 
 | 项 | 结果 |
 |---|---|
-| 构建 | `build/` 产物为 D45 源码（代码未改）；历史 clean 重建（2026-12-26）0 warning；本次文档整理未改代码，未重新全量编译 |
+| 构建 | `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j` 重新配置并构建成功，**0 warning**（代码 = v0.6.0 + 仅测试编译的命令纯逻辑） |
 | CTest | `5/5` 通过：6457 + 48 + 28170 + 675 + 18（各组单独运行输出 `OK (N checks, 0 failures)`） |
-| `--version` / `--help` | `Molecule Viewer v0.7.0-alpha3`；`--help` 首行同，包含 10 类 `--dump*` 与 Controls 键位表 |
-| 30 条 CLI 回归 | 全部按预期退出码（3 条错误命令为 255：`--dump Xx`、`--dump-shells Fe 27`、`--dump-crystal nacl 0`）；29 条与 `build/regress/d41` 逐字节一致；`--dump-levels U` 19 行正确 |
-| `--dump-cache-stats` | exit 0；hits 11682 / misses 118 / pointers stable / results all valid；lookup 约 0.237 ms |
+| `--version` / `--help` | `Molecule Viewer v0.6.0`；`--help` 为 v0.6.0 文本（无启动页说明，Controls 含 `Esc clear selection; quit when nothing is selected`） |
+| 30 条 CLI 回归 | 全部按预期退出码（3 条错误命令为 255：`--dump Xx`、`--dump-shells Fe 27`、`--dump-crystal nacl 0`）；29 条与 `build/regress/d41` 逐字节一致（stdout+stderr+exit）；`--dump-levels U` exit 0、29 行输出 |
+| `--dump-cache-stats` | exit 0；hits 11682 / misses 118 / pointers stable / results all valid；lookup 约 0.225 ms |
 | glad include | 3 行（shader.h / renderer.cpp / main.cpp） |
 | JSON include | 3 文件（element_database.cpp / transition.cpp / crystal_loader.cpp） |
 | ASCII 扫描 | `TOTAL 0` |
-| git 状态 | 仅文档迁移/修改；`src/` 无新改动（`input.cpp` 为既有本地改动） |
+| git 状态 | 仅代码回退提交 + 文档同步；`src/` 无其他改动（`input.cpp` 为既有本地改动，`web/` 未跟踪） |
 
 ## §7 验证边界（明确 `UNVERIFIED` 的范围）
 
 | 范围 | 已验到哪 | 未验 / 怎么验 |
 |---|---|---|
-| GUI 视觉与交互（窗口、所有面板、Shell 输入、拾取、测量、跃迁动画、晶体视觉、2D） | 只有代码、单测与历史真机截图（D22–D27）；**当前环境无显示服务器，本次未跑 GUI** | 用户在带显示的机器 `./build/molecule_viewer` 自查；清单见 devlog 分支 `principles/day45-模式状态机与命令表.md` §10（24 条）与 README 操作节 |
+| GUI 视觉与交互（旧式独立面板、拾取、测量、跃迁动画、晶体视觉、2D） | 只有代码、单测与历史真机截图（D22–D27）；**当前环境无显示服务器，本次未跑 GUI** | 用户在带显示的机器 `./build/molecule_viewer` 自查；操作与键位见 README 操作节与 `--help` |
 | Windows MSVC | CI 编译（历史）；本地 MinGW 交叉编译可用 | 未实机运行；需一台 Windows 机跑 Release 产物 |
 | Web / WASM | D27 曾用 Emscripten + 无头 Chromium 实测基础交互；本次冻结未重编 | 当前工作树 `web/`、`web.yml`、`input.cpp` 未提交；解冻后按阶段 I 验证（HTTP 服务、无头浏览器） |
 | macOS | 无 | 未在 macOS 构建/运行；仅有路径适配代码 |

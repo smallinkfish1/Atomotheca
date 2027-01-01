@@ -17,10 +17,12 @@ Atomotheca（原子典）是一个用 C++17 + OpenGL 3.3 手写的分子与原�
 
 - 权威顺序：代码与实测 > 根目录 5 份主文档与 README > `devlog/archive/` 与 devlog 分支历史（**只读参考，非规范**）。
 - 旧计划文档已归档到 `devlog/archive/`（含 Blender UI 方案原文）；逐日原理 `principles/`、发布说明 `releasenotes/`、截图 `screenshots/` 在 GitHub `devlog` 分支（本地 worktree `../molecule-viewer-devlog`）。
+- 分支角色（2027-01-01 回退后）：`main` = v0.6.0 代码基线 + 保留命令纯逻辑（仅测试编译）；`dev-ui-vim` = 回退前的 Vim 式 Shell（D43–D45，`07ea1b5`）；`dev-ui-blender` = Blender 式 UI 开发分支（与 main 同基线）。
+- 任务 / 技术债 / 待决策跟踪在 GitHub Issues + Milestones + Projects（仓库 `smallinkfish1/Atomotheca`）。
 
 ## 项目定位
 
-- 覆盖：分子文件查看（`.mol` V2000 / `.pdb`）、球棍/空间填充、键长键角测量、118 元素周期表与电子排布引擎、能级图、s/p/d 轨道形状、电子云、2D 玻尔视图、3D 原子核与壳层、NaCl 晶体、电子跃迁示意、Vim 式 Shell（命令行 + 模式）。
+- 覆盖（main，v0.6.0 基线）：分子文件查看（`.mol` V2000 / `.pdb`）、球棍/空间填充、键长键角测量、118 元素周期表与电子排布引擎、能级图、s/p/d 轨道形状、电子云、2D 玻尔视图、3D 原子核与壳层、NaCl 晶体、电子跃迁示意。原 Vim 式 Shell 代码只在 `dev-ui-vim` 分支，不在 main。
 - 非目标：量子化学计算、分子动力学、百万原子渲染、通用 GUI 框架、运行时依赖/包管理器、C++ 中硬编码大段化学数据。
 - 最终形态包含网页版（同一份 C++ 经 Emscripten 编 WASM），但 Web 目前**冻结**到阶段 I。
 
@@ -50,7 +52,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)                # 必须 0 warning（GNU 14.2.0 基线）；MSVC /W4
 ctest --test-dir build --output-on-failure   # 期望 5/5：element_data 6457、crystal_data 48、
                                               # chemistry_data 28170、command 675、mode 18
-./build/molecule_viewer --version             # Molecule Viewer v0.7.0-alpha3
+./build/molecule_viewer --version             # Molecule Viewer v0.6.0（当前 main 回退基线）
 ```
 
 - 全新构建用独立目录（`cmake-build-fresh` 等，已被 `.gitignore` 覆盖）；**禁止 `rm -rf build/`**。
@@ -98,7 +100,8 @@ ctest --test-dir build --output-on-failure   # 期望 5/5：element_data 6457、
   ③ 在 devlog worktree 把本次覆盖的所有天 `releasenotes/*.md` 的 `version` 回填为同号并 `push origin devlog`（CI 按 tag 去后缀匹配拼 Release 正文）；
   ④ 重建 0 warning + 跑回归；⑤ 确认两端已推送后**提醒用户打 tag**（`-alpha` 需用户手动勾 pre-release，`-beta`/`-rc` 自动标）。
 - 版本线：A `0.3` / B `0.4` / C `0.5` / D `0.6` / **E 收口即 `1.0.0`** / F `1.1.0` / P `1.2.0` / G `1.3.0` / H `1.4.0` / Web `web-v1.5.0` / 最终 `2.0.0`；
-  第三位 = 阶段内第几次发布，只增不复用。Blender 方案确认后阶段 E 排期与预览线待用户定（Q7）。
+  第三位 = 阶段内第几次发布，只增不复用。当前 main 版本 `0.6.0`（回退基线）；`v0.7.0-alpha1` / `v0.7.0-alpha2` 是已保留的历史 Vim 预览 tag；
+  Blender UI 阶段 E 的排期与预览版本线待用户定（Q7，避免复用已用过的 alpha 号）。
 
 ## 协作与验证底线
 

@@ -410,6 +410,94 @@ void testReset()
     CHECK(m.currentWorkspace() == W_ATOM);
 }
 
+void testPresetLayouts()
+{
+    WorkspaceModel m;
+    m.applyPresetLayouts();
+    CHECK(m.checkInvariants());
+    CHECK(m.currentWorkspace() == W_ATOM);   // 套预置不改当前工作区
+
+    struct Expect
+    {
+        WorkspaceId id;
+        EditorType left;
+        float ratio;
+    };
+    const Expect expects[] = {
+        {W_ATOM, EditorType::View3D, 0.65f},
+        {W_PERIODIC, EditorType::Periodic, 0.60f},
+        {W_ENERGY, EditorType::Energy, 0.55f},
+    };
+    for (const Expect& e : expects)
+    {
+        const WorkspaceState& ws = m.workspace(e.id);
+        CHECK_EQ(ws.tree.leafCount(), 2);
+        CHECK(ws.tree.root() != nullptr);
+        CHECK(!ws.tree.root()->leaf);
+        CHECK(ws.tree.root()->axis == SplitAxis::Horizontal);
+        CHECK_NEAR(ws.tree.root()->ratio, e.ratio, 1e-5);
+        CHECK_EQ(ws.tree.activeAreaId(), AreaId{1});
+        const app::AreaNode* left = ws.tree.findArea(1);
+        CHECK(left != nullptr);
+        if (left) CHECK(left->editor == e.left);
+        const app::AreaNode* right = ws.tree.root()->second.get();
+        CHECK(right != nullptr && right->leaf);
+        if (right)
+        {
+            CHECK(right->editor == EditorType::Properties);
+            CHECK(ws.instances.count(right->id) == 1);
+            if (ws.instances.count(right->id))
+                CHECK(ws.instances.at(right->id).type == EditorType::Properties);
+        }
+        CHECK_EQ(static_cast<int>(ws.instances.size()), 2);
+        CHECK(ws.instances.count(1) == 1);
+        if (ws.instances.count(1)) CHECK(ws.instances.at(1).type == e.left);
+
+        // 预置树在客户区上的矩形合法：2 叶 + 1 分隔条。
+        const app::LayoutRects rects = app::computeRects(ws.tree, app::Rect{0.0f, 0.0f, 800.0f, 600.0f});
+        CHECK_EQ(static_cast<int>(rects.areas.size()), 2);
+        CHECK_EQ(static_cast<int>(rects.splitters.size()), 1);
+    }
+
+    // Edit 预留：仍单叶 Empty。
+    {
+        const WorkspaceState& ws = m.workspace(W_EDIT);
+        CHECK_EQ(ws.tree.leafCount(), 1);
+        CHECK(ws.tree.root()->leaf);
+        CHECK(ws.tree.root()->editor == EditorType::Empty);
+    }
+
+    // 切工作区往返：预置布局与实例状态都保留。
+    CHECK(m.switchWorkspace(W_ATOM));
+    const AreaId atomRight = m.current().tree.root()->second->id;
+    CHECK(atomRight != app::kInvalidAreaId);
+    CHECK(m.setActiveArea(atomRight));
+    if (ui::EditorInstanceState* st = m.instance(atomRight))
+        st->propertiesTab = 5;
+    CHECK(m.switchWorkspace(W_PERIODIC));
+    CHECK_EQ(m.leafCount(), 2);
+    const AreaId periodicRight = m.current().tree.root()->second->id;
+    if (ui::EditorInstanceState* st = m.instance(periodicRight))
+        st->scrollY = 12.0f;
+
+    CHECK(m.switchWorkspace(W_ATOM));
+    CHECK_EQ(m.leafCount(), 2);
+    CHECK_EQ(m.activeArea(), atomRight);
+    CHECK(m.instance(atomRight) != nullptr);
+    if (const ui::EditorInstanceState* st = m.instance(atomRight))
+        CHECK_EQ(st->propertiesTab, 5);
+
+    CHECK(m.switchWorkspace(W_PERIODIC));
+    CHECK_EQ(m.leafCount(), 2);
+    CHECK(m.instance(periodicRight) != nullptr);
+    if (const ui::EditorInstanceState* st = m.instance(periodicRight))
+    {
+        CHECK(st->type == EditorType::Properties);
+        CHECK_NEAR(st->scrollY, 12.0f, 1e-6);
+    }
+    CHECK(m.checkInvariants());
+}
+
 void testLimitsAndActive()
 {
     WorkspaceModel m;
@@ -461,6 +549,7 @@ int main()
     testMultipleView3D();
     testOutputLog();
     testReset();
+    testPresetLayouts();
     testLimitsAndActive();
     TEST_MAIN_END();
 }

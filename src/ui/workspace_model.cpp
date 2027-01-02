@@ -220,6 +220,33 @@ void WorkspaceModel::resetWorkspace(WorkspaceId id)
     syncInstances(workspaces_[idx]);
 }
 
+void WorkspaceModel::applyPresetLayouts()
+{
+    const float kAtomRatio     = 0.65f;
+    const float kPeriodicRatio = 0.60f;
+    const float kEnergyRatio   = 0.55f;
+
+    for (int i = 0; i < kActiveWorkspaceCount; ++i)
+    {
+        const WorkspaceId id = static_cast<WorkspaceId>(i);
+        const app::EditorType leftType = defaultWorkspaceEditor(id);
+        float ratio = kPeriodicRatio;
+        if (id == WorkspaceId::Atom)       ratio = kAtomRatio;
+        else if (id == WorkspaceId::Energy) ratio = kEnergyRatio;
+
+        WorkspaceState ws(leftType);
+        const app::AreaId right = ws.tree.split(1, app::SplitAxis::Horizontal, app::EditorType::Properties);
+        if (right != app::kInvalidAreaId)
+        {
+            if (const app::AreaNode* root = ws.tree.root())
+                ws.tree.setRatio(root->id, ratio);
+        }
+        syncInstances(ws);
+        workspaces_[i] = std::move(ws);
+    }
+    resetWorkspace(WorkspaceId::Edit);
+}
+
 void WorkspaceModel::resetAll()
 {
     for (int i = 0; i < kWorkspaceCount; ++i)

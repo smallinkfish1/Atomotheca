@@ -44,16 +44,10 @@ struct HostState
     bool lmbCandidate = false;     // 左键在视口内按下，等待抬起判定点击/拖动
     ImVec2 lmbPress{0.0f, 0.0f};
 
-    // W1-04 临时默认布局：Atom 左 View3D 约 60% + 右 Properties（与 W0 观感一致）。
-    // W1-09 会改为 workspace_model 的三工作区预置布局并删掉这里的手工拆分。
+    // W1-09：三工作区预置布局由 workspace_model 提供（Atom: View3D 0.65 + Properties 等）。
     HostState()
     {
-        const app::AreaId right = model.split(1, app::SplitAxis::Horizontal, app::EditorType::Properties);
-        if (right != app::kInvalidAreaId)
-        {
-            if (const app::AreaNode* root = model.current().tree.root())
-                model.setRatio(root->id, 0.6f);
-        }
+        model.applyPresetLayouts();
         // W1-05..W1-07：已迁移编辑器的绘制入口绑定到 registry 表（其余仍为 nullptr → 占位）。
         setEditorDrawFn(app::EditorType::Periodic, &drawPeriodicEditor);
         setEditorDrawFn(app::EditorType::Energy, &drawEnergyEditor);

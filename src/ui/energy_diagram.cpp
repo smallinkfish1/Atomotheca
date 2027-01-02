@@ -251,22 +251,29 @@ void EnergyDiagramState::refresh(const chemistry::ElectronConfigEngine& engine,
 }
 
 // ============================================================
-//  窗口
+//  共用内容（W1-06）：把能级图画到 rect 内；不建窗口
 // ============================================================
-void drawEnergyDiagram(const chemistry::ElementDatabase& db,
+namespace
+{
+void drawEnergyContent(const app::Rect& rect,
+                       const chemistry::ElementDatabase& db,
                        const chemistry::ElectronConfigEngine& engine,
                        int atomicNumber, int charge,
+                       float maxViewH,
                        EnergyDiagramState& state)
 {
-    if (!state.visible) return;
-
+    if (rect.w <= 0.0f || rect.h <= 0.0f) return;
     const chemistry::ElementMeta* el = db.findByZ(atomicNumber);
-    if (el == nullptr) return;                     // main 已保证只在数据库非空时调用
+    if (el == nullptr) return;                     // 调用方已保证数据库非空时传入有效 Z；兜底
 
     state.refresh(engine, *el, charge);
 
     const int rowCount = static_cast<int>(state.rows.size());
     if (rowCount == 0) return;
+
+    // 内容裁剪到编辑器矩形：不溢出到相邻区域。
+    ImGui::SetCursorScreenPos(ImVec2(rect.x, rect.y));
+    ImGui::PushClipRect(ImVec2(rect.x, rect.y), ImVec2(rect.x + rect.w, rect.y + rect.h), true);
 
     const float now   = static_cast<float>(ImGui::GetTime());
     const float gridW = kMaxBoxes * (kBoxW + kBoxGap);
@@ -274,26 +281,11 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
     const float contentW = kLabelW + gridW + 80.0f;
 
     // D40：行数随元素变化（1s 一行 → f 区 19 行 + 3 个目标行），
-    // 把行画布放进固定高度子窗口，由子窗口提供纵向滚动条；窗口高度每帧按内容自适应。
+    // 把行画布放进固定高度子窗口，由子窗口提供纵向滚动条；高度受编辑器 rect 限制。
     const ImGuiStyle& style = ImGui::GetStyle();
-    const float childW = contentW + style.ScrollbarSize + style.WindowPadding.x * 2.0f + 4.0f;
-    const float winW   = childW + style.WindowPadding.x * 2.0f + 4.0f;
+    const float childW = std::min(contentW + style.ScrollbarSize + style.WindowPadding.x * 2.0f + 4.0f, rect.w);
     const float canvasH = rowCount * kRowH;
-    // 800×600 时约 270 px（屏高 45%），1080 时封顶 420 px；窗口其余部分（标题 / 光子 / 图例）仍可见。
-    const float maxViewH = std::clamp(ImGui::GetIO().DisplaySize.y * 0.45f, 160.0f, 420.0f);
-    const float viewH    = std::min(canvasH, maxViewH);
-
-    // 放在左侧控制面板右边、周期表左边；屏幕窄时会重叠，但用户可以拖开
-    ImGui::SetNextWindowPos(ImVec2(360.0f, 60.0f), ImGuiCond_FirstUseEver);
-    // 宽度固定（f 区 7 框够用），高度每帧自动适配当前子窗口高度（元素切换时不会截断）
-    ImGui::SetNextWindowSize(ImVec2(winW, 0.0f), ImGuiCond_Always);
-    ImGui::SetNextWindowBgAlpha(0.92f);
-
-    if (!ImGui::Begin("Energy Levels", &state.visible))
-    {
-        ImGui::End();
-        return;
-    }
+    const float viewH   = std::min(canvasH, maxViewH);
 
     // ---------- 标题 ----------
     // 强调色和周期表面板保持一致（应用固定 StyleColorsDark，见 main.cpp）。
@@ -642,6 +634,74 @@ void drawEnergyDiagram(const chemistry::ElementDatabase& db,
     ImGui::TextDisabled("dim box = next to fill / click above to excite");
     ImGui::TextDisabled("dashed arrow = absorb   solid arrow = emit");
     ImGui::TextDisabled("follows table selection");
+
+    ImGui::PopClipRect();
+}
+} // namespace
+
+// ============================================================
+//  W1-06：新工作台编辑器入口（在给定 rect 内绘制）
+// ============================================================
+void drawEnergyEditor(const app::Rect& rect, EditorInstanceState& instance,
+                      const EditorDrawEnv& env)
+{
+    (void)instance;   // 行缓存/提示按元素与电荷共享；多实例独立滚动状态留 W2 细化
+    const chemistry::ElementDatabase* dbPtr = env.elements;
+    const chemistry::ElectronConfigEngine* enginePtr = env.engine;
+    const app::AtomState* atomPtr = env.atom;
+    if (!dbPtr || !enginePtr || !atomPtr)
+    {
+        ImGui::TextDisabled("Energy: data unavailable.");
+        return;
+    }
+    // 会话级状态：行缓存只在（Z, charge）变化时重建，与选中同步；旧 wrapper 自有 state。
+    static EnergyDiagramState editorState;
+    const float maxViewH = std::clamp(rect.h * 0.55f, 140.0f, 420.0f);
+    drawEnergyContent(rect, *dbPtr, *enginePtr, atomPtr->z, atomPtr->charge, maxViewH, editorState);
+}
+
+// ============================================================
+//  旧窗口 wrapper（W1 期间仍供 legacy 路径使用；内容与 drawEnergyEditor 共用）
+// ============================================================
+void drawEnergyDiagram(const chemistry::ElementDatabase& db,
+                       const chemistry::ElectronConfigEngine& engine,
+                       int atomicNumber, int charge,
+                       EnergyDiagramState& state)
+{
+    if (!state.visible) return;
+
+    const chemistry::ElementMeta* el = db.findByZ(atomicNumber);
+    if (el == nullptr) return;                         // main 已保证只在数据库非空时调用
+    // 与旧行为一致：无行（电荷非法等）时不显示空窗口。
+    state.refresh(engine, *el, charge);
+    if (state.rows.empty()) return;
+
+    // 保留旧窗口外观：位置固定、宽度按内容、高度自适应。
+    const float gridW = kMaxBoxes * (kBoxW + kBoxGap);
+    const float contentW = kLabelW + gridW + 80.0f;
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float childW = contentW + style.ScrollbarSize + style.WindowPadding.x * 2.0f + 4.0f;
+    const float winW   = childW + style.WindowPadding.x * 2.0f + 4.0f;
+
+    // 放在左侧控制面板右边、周期表左边；屏幕窄时会重叠，但用户可以拖开
+    ImGui::SetNextWindowPos(ImVec2(360.0f, 60.0f), ImGuiCond_FirstUseEver);
+    // 宽度固定（f 区 7 框够用），高度每帧自动适配当前子窗口高度（元素切换时不会截断）
+    ImGui::SetNextWindowSize(ImVec2(winW, 0.0f), ImGuiCond_Always);
+    ImGui::SetNextWindowBgAlpha(0.92f);
+
+    if (!ImGui::Begin("Energy Levels", &state.visible))
+    {
+        ImGui::End();
+        return;
+    }
+
+    const ImVec2 contentPos = ImGui::GetCursorScreenPos();
+    const ImVec2 contentAvail = ImGui::GetContentRegionAvail();
+    const app::Rect contentRect{contentPos.x, contentPos.y,
+                                std::max(0.0f, contentAvail.x), std::max(0.0f, contentAvail.y)};
+    // 旧窗口维持原高度公式（屏高 45%，160–420 px），保证 legacy 外观不变。
+    const float maxViewH = std::clamp(ImGui::GetIO().DisplaySize.y * 0.45f, 160.0f, 420.0f);
+    drawEnergyContent(contentRect, db, engine, atomicNumber, charge, maxViewH, state);
 
     ImGui::End();
 }

@@ -10,6 +10,7 @@
 #include "app/scene.h"
 #include "picking.h"
 #include "ui/editor_registry.h"
+#include "ui/energy_diagram.h"
 #include "ui/periodic_table.h"
 #include "ui/theme_min.h"
 #include "ui/viewport_rect.h"
@@ -48,8 +49,9 @@ struct HostState
             if (const app::AreaNode* root = model.current().tree.root())
                 model.setRatio(root->id, 0.6f);
         }
-        // W1-05：已迁移编辑器的绘制入口绑定到 registry 表（其余仍为 nullptr → 占位）。
+        // W1-05/W1-06：已迁移编辑器的绘制入口绑定到 registry 表（其余仍为 nullptr → 占位）。
         setEditorDrawFn(app::EditorType::Periodic, &drawPeriodicEditor);
+        setEditorDrawFn(app::EditorType::Energy, &drawEnergyEditor);
     }
 };
 

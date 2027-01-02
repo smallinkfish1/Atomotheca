@@ -12,8 +12,10 @@
 
 #pragma once
 
+#include "app/layout.h"
 #include "chemistry/electron_config.h"
 #include "chemistry/element_database.h"
+#include "ui/editor_registry.h"
 
 #include <string>
 #include <vector>
@@ -60,6 +62,12 @@ struct EnergyDiagramState
     void refresh(const chemistry::ElectronConfigEngine& engine,
                  const chemistry::ElementMeta& element, int charge);
 };
+
+// W1-06：新工作台编辑器入口 —— 在给定 rect 内绘制能级图（选中元素/电荷取 env.atom；不建窗口）。
+// 行缓存为会话级（元素/电荷变化时重建）；旧 drawEnergyDiagram 窗口 wrapper 共用同一内容实现。
+void drawEnergyEditor(const app::Rect& rect,
+                      EditorInstanceState& instance,
+                      const EditorDrawEnv& env);
 
 // 画能级图窗口。
 // 元素和电荷由调用方给（跟着周期表的选择走），面板自己不做选择 ——

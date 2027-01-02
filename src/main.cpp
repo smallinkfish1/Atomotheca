@@ -170,19 +170,20 @@ static void renderFrame()
         // W0 T2-03：3D 场景只画在 View3D 区域矩形内（scissor + viewport + 按视口宽高比投影）。
         int fbW = 0, fbH = 0;
         glfwGetFramebufferSize(g_app.window, &fbW, &fbH);
-        if (fbW > 0 && fbH > 0 && hasPrototypeViewport && prototypeViewport.w > 0.0f && prototypeViewport.h > 0.0f)
+        if (fbW > 0 && fbH > 0)
         {
-            const float scaleX = (g_winW > 0) ? static_cast<float>(fbW) / static_cast<float>(g_winW) : 1.0f;
-            const float scaleY = (g_winH > 0) ? static_cast<float>(fbH) / static_cast<float>(g_winH) : 1.0f;
-            const ui::RectPx px = ui::logicalRectToFramebuffer(prototypeViewport, fbW, fbH, scaleX, scaleY);
-            const float aspect = prototypeViewport.w / prototypeViewport.h;
-            const glm::mat4 viewportProjection = camera::projection(aspect);
-            render::drawView(px.x, px.y, px.w, px.h, fbW, fbH, view, viewportProjection);
-        }
-        else if (fbW > 0 && fbH > 0)
-        {
-            // 没有 View3D 区域：整窗清 UI 底色，避免残留上一帧的 3D 画面。
+            // 先整窗清 UI 底色（宿主窗口底色透明，分隔条/空隙不能残留上一帧 3D），
+            // 再在视口矩形里画场景；没有 View3D 区域时只剩这层清屏。
             render::clearFrame(fbW, fbH, 0.10f, 0.10f, 0.12f);
+            if (hasPrototypeViewport && prototypeViewport.w > 0.0f && prototypeViewport.h > 0.0f)
+            {
+                const float scaleX = (g_winW > 0) ? static_cast<float>(fbW) / static_cast<float>(g_winW) : 1.0f;
+                const float scaleY = (g_winH > 0) ? static_cast<float>(fbH) / static_cast<float>(g_winH) : 1.0f;
+                const ui::RectPx px = ui::logicalRectToFramebuffer(prototypeViewport, fbW, fbH, scaleX, scaleY);
+                const float aspect = prototypeViewport.w / prototypeViewport.h;
+                const glm::mat4 viewportProjection = camera::projection(aspect);
+                render::drawView(px.x, px.y, px.w, px.h, fbW, fbH, view, viewportProjection);
+            }
         }
     }
 

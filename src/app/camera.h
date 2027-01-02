@@ -47,6 +47,13 @@ inline glm::mat4 view()
     return viewAt(g_cameraPos);
 }
 
+// W0 T2-03：按给定宽高比算投影（非全屏 3D 视口用视口矩形的 w/h）。
+inline glm::mat4 projection(float aspect)
+{
+    if (aspect <= 0.0f) aspect = 1.0f;
+    return glm::perspective(glm::radians(FOV_DEG), aspect, 0.1f, 500.0f);
+}
+
 inline glm::mat4 projection()
 {
     // 宽高比用逻辑像素：投影要跟着窗口走，而不是跟着帧缓冲走。
@@ -55,7 +62,7 @@ inline glm::mat4 projection()
                              ? static_cast<float>(g_winW) / static_cast<float>(g_winH)
                              : 1.0f;
 
-    return glm::perspective(glm::radians(FOV_DEG), aspect, 0.1f, 500.0f);
+    return projection(aspect);
 }
 
 // 换分子后按分子半径重设缩放范围。

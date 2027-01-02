@@ -101,4 +101,14 @@ void printContextInfo();
 // 光照参数由 g_cameraPos / g_ui / g_app.molR 现算，三阶段顺序和 D20–D26 一致。
 void drawScene(const glm::mat4& view, const glm::mat4& projection);
 
+// W0 T2-03：把场景画进帧缓冲矩形（像素坐标，GL 左下原点；HiDPI 换算由调用方做）。
+// 内部保存/恢复 viewport、scissor、depth mask、blend、cull、depth test，矩形外不绘制；
+// 结束后恢复整窗 viewport/scissor，保证随后 ImGui 的 RenderDrawData 不错位。
+// 默认路径仍用 drawScene()，此函数只给 --w0-prototype 的非全屏 3D 视口用。
+void drawView(int x, int y, int w, int h, int fbW, int fbH,
+              const glm::mat4& view, const glm::mat4& projection);
+
+// W0 T2-03：原型没有 3D 视口时用 UI 底色清整帧（同样保存/恢复 viewport/scissor）。
+void clearFrame(int fbW, int fbH, float r, float g, float b);
+
 }   // namespace render

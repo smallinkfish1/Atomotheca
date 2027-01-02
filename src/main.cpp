@@ -37,6 +37,7 @@
 #include "ui/control_panel.h"
 #include "ui/energy_diagram.h"
 #include "ui/periodic_table.h"
+#include "ui/viewport_rect.h"
 #include "ui/workspace_host.h"
 
 #include <imgui.h>
@@ -98,11 +99,13 @@ static void renderFrame()
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
+    app::Rect prototypeViewport{};
+    bool hasPrototypeViewport = false;
     if (g_prototypeMode)
     {
         // W0 原型：只画工作台宿主（顶栏 + 区域 + 分隔条 + 临时 InputText），
-        // 旧独立面板一律不画，避免与布局重叠。T2-03 起在 render 段接 3D 视口。
-        ui::drawWorkspacePrototype(nullptr);
+        // 旧独立面板一律不画，避免与布局重叠；同时收集本帧 View3D 的逻辑矩形。
+        hasPrototypeViewport = ui::drawWorkspacePrototype(&prototypeViewport);
     }
     else
     {
@@ -158,9 +161,30 @@ static void renderFrame()
     // ---------- 场景绘制 ----------
     // 不透明 → 点云 → 半透明 三阶段的顺序在 render::drawScene() 内固定，
     // 与 D20–D26 的 main 完全一致。
-    // W0 原型 T2-02 尚未接入视口渲染（T2-03 用 render::drawView 按区域矩形绘制）。
     if (!g_prototypeMode)
+    {
         render::drawScene(view, projection);
+    }
+    else
+    {
+        // W0 T2-03：3D 场景只画在 View3D 区域矩形内（scissor + viewport + 按视口宽高比投影）。
+        int fbW = 0, fbH = 0;
+        glfwGetFramebufferSize(g_app.window, &fbW, &fbH);
+        if (fbW > 0 && fbH > 0 && hasPrototypeViewport && prototypeViewport.w > 0.0f && prototypeViewport.h > 0.0f)
+        {
+            const float scaleX = (g_winW > 0) ? static_cast<float>(fbW) / static_cast<float>(g_winW) : 1.0f;
+            const float scaleY = (g_winH > 0) ? static_cast<float>(fbH) / static_cast<float>(g_winH) : 1.0f;
+            const ui::RectPx px = ui::logicalRectToFramebuffer(prototypeViewport, fbW, fbH, scaleX, scaleY);
+            const float aspect = prototypeViewport.w / prototypeViewport.h;
+            const glm::mat4 viewportProjection = camera::projection(aspect);
+            render::drawView(px.x, px.y, px.w, px.h, fbW, fbH, view, viewportProjection);
+        }
+        else if (fbW > 0 && fbH > 0)
+        {
+            // 没有 View3D 区域：整窗清 UI 底色，避免残留上一帧的 3D 画面。
+            render::clearFrame(fbW, fbH, 0.10f, 0.10f, 0.12f);
+        }
+    }
 
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
     glfwSwapBuffers(g_app.window);

@@ -1176,7 +1176,10 @@ void printContextInfo()
 #endif
 }
 
-void drawScene(const glm::mat4& view, const glm::mat4& projection)
+namespace {
+
+// drawScene / drawView 共用的三阶段绘制（不透明 → 点云 → 半透明）；清屏与视口由调用方负责。
+void drawScenePasses(const glm::mat4& view, const glm::mat4& projection)
 {
     // 光照随分子尺度缩放：分子大时灯也要拉远，否则大分子只有近处被照亮。
     const float     lightScale = std::max(1.0f, g_app.molR);
@@ -1189,9 +1192,6 @@ void drawScene(const glm::mat4& view, const glm::mat4& projection)
     const bool moleculeVisible = !scene::moleculeHidden();
     const bool atomModel       = g_atom.atomModelActive();
     const bool ionic           = ionicActive();
-
-    glClearColor(g_ui.bgColor[0], g_ui.bgColor[1], g_ui.bgColor[2], 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     // 分三个阶段：先不透明（原子、键），再点云，最后半透明外壳。
     // 顺序不能颠倒 —— 透明物体必须最后画，否则会被先画的原子盖掉。
@@ -1217,6 +1217,86 @@ void drawScene(const glm::mat4& view, const glm::mat4& projection)
 
     if (atomModel)
         drawAtomSceneShells(view, projection, lightPos);
+}
+
+} // namespace
+
+void drawScene(const glm::mat4& view, const glm::mat4& projection)
+{
+    glClearColor(g_ui.bgColor[0], g_ui.bgColor[1], g_ui.bgColor[2], 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    drawScenePasses(view, projection);
+}
+
+void clearFrame(int fbW, int fbH, float r, float g, float b)
+{
+    if (fbW <= 0 || fbH <= 0) return;
+
+    GLint prevViewport[4];
+    glGetIntegerv(GL_VIEWPORT, prevViewport);
+    const GLboolean prevScissor = glIsEnabled(GL_SCISSOR_TEST);
+    GLint prevScissorBox[4];
+    glGetIntegerv(GL_SCISSOR_BOX, prevScissorBox);
+
+    glDisable(GL_SCISSOR_TEST);
+    glViewport(0, 0, fbW, fbH);
+    glDepthMask(GL_TRUE);
+    glClearColor(r, g, b, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    glViewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
+    glScissor(prevScissorBox[0], prevScissorBox[1], prevScissorBox[2], prevScissorBox[3]);
+    if (prevScissor) glEnable(GL_SCISSOR_TEST);
+    else glDisable(GL_SCISSOR_TEST);
+}
+
+void drawView(int x, int y, int w, int h, int fbW, int fbH,
+              const glm::mat4& view, const glm::mat4& projection)
+{
+    if (fbW <= 0 || fbH <= 0) return;
+    const int cx = std::clamp(x, 0, fbW);
+    const int cy = std::clamp(y, 0, fbH);
+    const int cw = std::clamp(w, 0, fbW - cx);
+    const int ch = std::clamp(h, 0, fbH - cy);
+
+    // 保存状态：viewport / scissor / depth mask / blend / cull / depth test，结束时成对恢复。
+    // 这样随后 ImGui 的 RenderDrawData 仍按整窗状态绘制（W0 验收项 4）。
+    GLint prevViewport[4];
+    glGetIntegerv(GL_VIEWPORT, prevViewport);
+    const GLboolean prevScissor = glIsEnabled(GL_SCISSOR_TEST);
+    GLint prevScissorBox[4];
+    glGetIntegerv(GL_SCISSOR_BOX, prevScissorBox);
+    GLboolean prevDepthMask = GL_TRUE;
+    glGetBooleanv(GL_DEPTH_WRITEMASK, &prevDepthMask);
+    const GLboolean prevBlend = glIsEnabled(GL_BLEND);
+    const GLboolean prevCull  = glIsEnabled(GL_CULL_FACE);
+    const GLboolean prevDepth = glIsEnabled(GL_DEPTH_TEST);
+
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(cx, cy, cw, ch);
+    glViewport(cx, cy, cw, ch);
+    if (cw > 0 && ch > 0)
+    {
+        glEnable(GL_DEPTH_TEST);
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+        glEnable(GL_CULL_FACE);
+        glClearColor(g_ui.bgColor[0], g_ui.bgColor[1], g_ui.bgColor[2], 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        drawScenePasses(view, projection);
+    }
+
+    glViewport(prevViewport[0], prevViewport[1], prevViewport[2], prevViewport[3]);
+    glScissor(prevScissorBox[0], prevScissorBox[1], prevScissorBox[2], prevScissorBox[3]);
+    if (prevScissor) glEnable(GL_SCISSOR_TEST);
+    else glDisable(GL_SCISSOR_TEST);
+    glDepthMask(prevDepthMask);
+    if (prevBlend) glEnable(GL_BLEND);
+    else glDisable(GL_BLEND);
+    if (prevCull) glEnable(GL_CULL_FACE);
+    else glDisable(GL_CULL_FACE);
+    if (prevDepth) glEnable(GL_DEPTH_TEST);
+    else glDisable(GL_DEPTH_TEST);
 }
 
 }   // namespace render

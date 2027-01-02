@@ -68,9 +68,17 @@ add_executable(test_layout
 )
 target_include_directories(test_layout PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
+# W0 T2-03/T2-04：视口坐标换算 + 拾取往返（纯逻辑，只含头文件 + glm，不链 ImGui / GLFW / GL）
+add_executable(test_viewport test_viewport.cpp)
+target_include_directories(test_viewport PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/external/glm
+)
+
 add_test(NAME element_data COMMAND test_element)
 add_test(NAME crystal_data COMMAND test_crystal)
 add_test(NAME chemistry_data COMMAND test_chemistry)
 add_test(NAME command COMMAND test_command)
 add_test(NAME mode COMMAND test_mode)
 add_test(NAME layout COMMAND test_layout)
+add_test(NAME viewport COMMAND test_viewport)

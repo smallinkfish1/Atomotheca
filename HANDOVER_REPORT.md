@@ -22,7 +22,7 @@ version: 0.6.0
   - `dev-ui-blender` = `f7e3e70`（与 main 同基线，后续文档同步会继续 fast-forward）：Blender 式 UI 开发起点。
   - `devlog` = `ac3be39`：逐日原理 / 截图 / 发布说明（CI Release 正文来源），未动。
 - 主文档已于 2027-01-01 同步到回退现状（README/AGENTS/5 份主文档）；旧计划原文仍在 `devlog/archive/`（只读历史）。
-- 执行计划：`docs/development/`（14 任务包 / 4 批次）；**Batch 0 工程基线整理已做（T0-01..T0-04，报告在 `docs/development/reports/`）**；**Batch 1 GitHub tracker 暂缓**（用户 2027-01-01 决定；Issues 0 条，连接器无写权限）；下一步 **Batch 2 W0 原型（T2-01..T2-04；T2-05 待用户 GUI 验收）**。W0 不依赖 Q2–Q8；**Q2–Q8 仍必须在 W1 开工前定稿**。
+- 执行计划：`docs/development/`（14 任务包 / 4 批次）；**Batch 0 工程基线整理已做（T0-01..T0-04，报告在 `docs/development/reports/`）**；**Batch 1 GitHub tracker 暂缓**（用户 2027-01-01 决定；Issues 0 条，连接器无写权限）；W0 进行中（T2-01 完成，下一步 T2-02..T2-04；T2-05 待用户 GUI 验收）。**Q2–Q8 已于 2027-01-01 全部确认（选 A；D-05 Crystal 暂不设）**。
 - 冻结未提交（保留不动）：`src/app/input.cpp` 的既有本地改动、`web/`、`.github/workflows/web.yml`。
 - 版本 / tag：`CMakeLists.txt` `project(VERSION 0.6.0)`；已有 tag 保留：`v0.6.0`（`d49983b`）、历史 Vim 预览 `v0.7.0-alpha1`（`f5851d8`）/ `v0.7.0-alpha2`（`eca04c4`）；当前 main 未打新 tag。
 
@@ -38,20 +38,21 @@ version: 0.6.0
 
 ## §3 当前阻塞与待决策（等待用户）
 
-**必须先回答的 Q2–Q8**（来自 Blender 方案 §11；Q1 已确认 = 方案 A 自研 AreaLayout，不动 ImGui docking / `build.yml`）：
+**Q2–Q8 已确认（2027-01-01，用户全部选 A；详见 [DECISIONS_REQUIRED.md](docs/development/DECISIONS_REQUIRED.md)）**（Q1 已确认 = 方案 A 自研 AreaLayout，不动 ImGui docking / `build.yml`）：
 
-| # | 问题 | 推荐默认（未回答前不视为已定） | 未定会阻塞什么 |
-|---|---|---|---|
-| Q2 | 启动画面：可选 Splash（版本/示例/Open/About，Esc/点击关闭），还是直接进 `Atom` 工作区？ | `Atom` 工作区 + 无文件参数时显示可关闭的 Splash | W1 首发画面与启动逻辑 |
-| Q3 | 命令行 `:` 是否保留为默认隐藏的快捷命令条（F3 搜索为主）？ | 保留；命令纯逻辑已在 main/tests，UI 外壳可从 `dev-ui-vim` 按需移植 | 命令 UI 接入方式、是否移植 `command_line.*`/`theme.*` |
-| Q4 | 是否允许引入小型开源 ASCII TTF（约 100–300 KB，随仓库/构建）以接近 Blender 观感？ | 允许，但只在 W3 视觉阶段引入；未批则沿用内置字体 | W3 主题/字体；不影响 W0–W2 |
-| Q5 | 旧快捷键（`Space A I O C N E P L V +/-` 等）是否保留为兼容别名？`hjkl` 退场？ | 非冲突键位尽量保留并写进帮助；`hjkl` 不保留 | 新键位表与 Help |
-| Q6 | 工作区清单 `Atom / Periodic / Energy / Crystal`（+阶段 G `Edit`）是否够用？是否要单独 `Molecules`？ | 这 4 个 + `Edit` 预留 | 工作区预置布局与迁移落点 |
-| Q7 | 排期与版本：接受阶段 E 延长（基准 15–22 天，W0 后重估、非承诺）、F/P/G/H 顺延？预览线用哪套号？ | 接受顺延；**`v0.7.0-alpha1/2` 已被历史 Vim 预览占用**，Blender UI 预览线倾向另起 `0.8.0-alphaN`（当前 main 版本 `0.6.0`） | 版本号、`CMakeLists` 后缀、tag 与发布说明回填 |
-| Q8 | 除 View3D（v1 限 1 个）外，允许同一工作区重复打开同类编辑器（独立实例状态、共享会话数据）？`join` v1 仅兄弟叶子？ | 允许重复；`join` 仅兄弟叶子（兄弟是子树时禁用并留 backlog） | 实例状态模型与 W1 布局操作 |
+| # | 问题 | 已确认结论（2027-01-01，选 A） |
+|---|---|---|
+| Q2 | 启动画面 | 默认进 `Atom` 工作区；无文件参数时显示可关闭的 Splash（W1 实现） |
+| Q3 | 命令行 `:` | 保留为默认隐藏的快捷命令条，F3 搜索为主；复用 main 命令纯逻辑 |
+| Q4 | 字体 | 允许小型开源 ASCII TTF，仅 W3 引入 |
+| Q5 | 快捷键 | 旧非冲突键保留为兼容别名；`hjkl` 不保留 |
+| Q6 | 工作区清单 | `Atom` / `Periodic` / `Energy`（+ 阶段 G `Edit`）；**Crystal 暂不设**（用户注：crystal 先不弄）；Molecules/Library 作为编辑器 |
+| Q7 | 排期与版本线 | 接受阶段 E 延长与 F/P/G/H 顺延；阶段 E 仍目标 `1.0.0`；Blender UI 预览线另起 `0.8.0-alphaN`；W0 期间不改版本号/不打 tag |
+| Q8 | 同类编辑器与 `join` | 除 View3D（v1 限 1 个）外允许同类多实例（独立实例状态、共享会话数据）；`join` v1 仅兄弟叶子 |
 
 **用户侧待办**
-- 回答 Q2–Q8。
+- ~~回答 Q2–Q8~~（2027-01-01 已确认）。
+- **T2-05 W0 六项 GUI 验收 + GO/NO-GO**（等 T2-02..T2-04 完成后给出命令与清单）。
 - GUI 自查（如需）：`./build/molecule_viewer`（本环境无显示服务器，AI 未跑 GUI）；操作/键位见 README 与 `--help`。
 - 版本 tag：当前 main 版本 `0.6.0`，不自动打 tag；`v0.6.0` 已存在历史 tag；如要为回退基线打新 tag 需另行命名（用户决定）。
 - Windows 实机运行验证（历史未做）。
@@ -62,7 +63,7 @@ version: 0.6.0
 
 > **2027-01-01 更新**：详细任务拆分见 [docs/development/EXECUTION_PLAN.md](docs/development/EXECUTION_PLAN.md) 与 [TASK_PACKAGES.md](docs/development/TASK_PACKAGES.md)；GitHub tracker（Batch 1）按用户决定暂缓；W0 按 `T2-01..T2-05` 执行，不依赖 Q2–Q8。Q2–Q8 在 W1 开工前定稿（`DECISIONS_REQUIRED.md` D-01..D-07）。
 
-1. **等用户回答 Q2–Q8**（上表）。答案到达后把它们写进本文件 §3（标为已确认）与 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) §2/§6，并据答案重排阶段 E 的 W0–W3 与版本线；旧 Vim 计划（D46–D49）不再恢复。
+1. ~~等用户回答 Q2–Q8~~ **已完成（2027-01-01，全 A；见 §3 与 DECISIONS_REQUIRED.md）**；W0 按 T2-02..T2-05 推进，W1–W3 细化任务包按已确认答案产出；旧 Vim 计划（D46–D49）不再恢复。
 2. **先做 W0 原型验证（决策门，不是可交付 UI）**：时间盒 0.5–1 个开发日，**硬上限 1.5 天**；不进 Release 说明、不迁旧面板、不做主题/图标/字体。
    最小范围：`app/layout.{h,cpp}` 最小组（叶子/切分 + `split` / `close` / `setRatio` / `computeRects` / `hitTest` + 3–5 条单测，加入 CTest 组 `layout`）；
    最小 `workspace_host`（全屏宿主 + 28 px 顶栏 + 左 3D 视口约 60% 宽 + 右占位 + 可拖分隔条 + 区域菜单 Split/Close）；
@@ -100,7 +101,7 @@ version: 0.6.0
 | W-02 / W-05 | 迁移量是真正大头（旧面板约 2400 行按独立窗口/像素写死）；旧 Vim UI 仍在 `dev-ui-vim` | 每个编辑器 DoD 含删旧路径；W0 后单列迁移重估；机械改造优先；不反向合入 Vim 分支 |
 | W-03 | 借 UI 重做冲动重构全局状态 | 只禁新增、不全面重构；WorkspaceState 自持工作区/实例/瞬态 |
 | W-07 | `drawView` GL 状态恢复不干净破坏 ImGui | W0 第 4 项验证；状态成对保存/恢复 |
-| W-09 / W-11 | 文档漂移/虚假完成；Q2–Q8 未定就开工返工 | 每任务更新主文档 + 证据；W1 开工前 Q2–Q8 必须定稿 |
+| W-09 / W-11 | 文档漂移/虚假完成；Q2–Q8 已确认（2027-01-01，全 A） | 每任务更新主文档 + 证据；W1 按已确认答案细化任务包 |
 | W-08 / W-10 | 工期被当承诺；Windows/MSVC 告警与 ASCII 回退 | 完成以验收清单为准；ASCII 0 扫描 + Linux 0 warning，Windows 交 CI |
 
 另有两项科学表述缺口（`ARCHITECTURE_REVIEW` D-05 / D-06）：键推断来源（文件键表 vs 共价半径启发式）在 UI 上不可见；

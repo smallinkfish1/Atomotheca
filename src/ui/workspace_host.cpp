@@ -22,7 +22,7 @@ namespace
 
 struct PrototypeState
 {
-    app::AreaTree tree;            // 默认单叶 View3D（id=1）
+    app::AreaTree tree;            // 默认两栏：左 3D Viewport（约 60%）+ 右 Properties 占位
     bool draggingSplitter = false;
     app::AreaId dragSplitId = app::kInvalidAreaId;
     bool menuOpen = false;         // 本帧是否打开着区域菜单（打开时视口输入不生效）
@@ -31,6 +31,16 @@ struct PrototypeState
     bool lmbCandidate = false;     // 左键在视口内按下，等待抬起判定点击/拖动
     ImVec2 lmbPress{0.0f, 0.0f};
     char textBuffer[64] = "focus test";
+
+    // T2-02 初版漏了默认双栏（只有单叶 View3D，右侧 Properties/InputText 看不到）。
+    // W0 验收反馈后修正：默认拆成 左 View3D + 右 Properties，比例 0.6。
+    PrototypeState()
+    {
+        const app::AreaId right = tree.split(1, app::SplitAxis::Horizontal, app::EditorType::Properties);
+        (void)right;
+        if (const app::AreaNode* root = tree.root())
+            tree.setRatio(root->id, 0.6f);
+    }
 };
 
 // 文件级静态单实例：原型状态的唯一拥有者（进程内跨帧存活，不写 app_state.h 全局）。

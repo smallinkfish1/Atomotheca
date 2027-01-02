@@ -1,7 +1,7 @@
 // src/app/layout.h
 // Blender UI 区域布局树（W0 最小纯逻辑模块，T2-01）。
 // 不 include ImGui / GLFW / glad / GL / GLM；不依赖全局状态；可无窗口单测。
-// 封闭操作集：split / close / setRatio / setEditorType / computeRects / hitTest。
+// 封闭操作集：split / close / join / setRatio / setEditorType / computeRects / hitTest。
 #pragma once
 
 #include <cstdint>
@@ -74,6 +74,10 @@ public:
     AreaId split(AreaId areaId, SplitAxis axis, EditorType newType);
     // 关闭叶子：父节点折叠为兄弟；最后一个区域拒绝关闭（返回 false）。
     bool close(AreaId areaId);
+    // 合并（W1-01，v1 仅兄弟叶子）：目标叶子保留自身 id 与类型并取代父分隔节点，
+    // 兄弟叶子（必须是叶子）与父分隔 id 一并销毁；兄弟是子树 / 目标非叶子 / 目标为根时拒绝。
+    // active 若指向被销毁的兄弟，改为 areaId；被销毁的 id 不再复用。
+    bool join(AreaId areaId);
     // 改分隔比例（按分隔节点 id），clamp 到 [kMinRatio, kMaxRatio]。
     bool setRatio(AreaId splitId, float ratio);
     // 换编辑器类型（叶子）；同类型为 no-op。

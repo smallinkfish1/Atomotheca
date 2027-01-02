@@ -75,6 +75,32 @@ bool removeLeaf(std::unique_ptr<AreaNode>& slot, AreaId target)
     return removeLeaf(n->first, target) || removeLeaf(n->second, target);
 }
 
+// W1-01：目标叶子保留 id 并取代父节点；仅当兄弟也是叶子时成立（兄弟为子树则拒绝）。
+// destroyed 输出被销毁兄弟的 id（失败时不写）。
+bool joinLeaf(std::unique_ptr<AreaNode>& slot, AreaId target, AreaId& destroyed)
+{
+    AreaNode* n = slot.get();
+    if (!n || n->leaf) return false;
+    if (n->first && n->first->leaf && n->first->id == target)
+    {
+        if (!n->second || !n->second->leaf) return false;
+        destroyed = n->second->id;
+        std::unique_ptr<AreaNode> keep = std::move(n->first);
+        slot = std::move(keep);
+        return true;
+    }
+    if (n->second && n->second->leaf && n->second->id == target)
+    {
+        if (!n->first || !n->first->leaf) return false;
+        destroyed = n->first->id;
+        std::unique_ptr<AreaNode> keep = std::move(n->second);
+        slot = std::move(keep);
+        return true;
+    }
+    if (joinLeaf(n->first, target, destroyed)) return true;
+    return joinLeaf(n->second, target, destroyed);
+}
+
 void layoutNode(const AreaNode& node, const Rect& r, LayoutRects& out)
 {
     if (node.leaf) { out.areas.push_back({node.id, r}); return; }
@@ -187,6 +213,15 @@ bool AreaTree::close(AreaId areaId)
     }
     if (!removeLeaf(root_, areaId)) return false;
     active_ = nextActive;
+    return true;
+}
+
+bool AreaTree::join(AreaId areaId)
+{
+    if (!root_ || root_->leaf) return false;
+    AreaId destroyed = kInvalidAreaId;
+    if (!joinLeaf(root_, areaId, destroyed)) return false;
+    if (active_ == destroyed) active_ = areaId;
     return true;
 }
 

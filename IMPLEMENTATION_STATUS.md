@@ -26,7 +26,7 @@ version: 0.8.0-alpha1
 | 构建 / 回归 | Linux Release 构建 0 warning；`--version` → `Molecule Viewer v0.8.0-alpha1`；`--help` 除首行版本号外不变；CLI `--dump*` 正常执行（`build/regress/d41` 快照缺失，未逐字节比对）；`--dump-cache-stats` exit 0 |
 | Tag | 已打 tag 保留不动：`v0.6.0`（`d49983b`）、历史 Vim 预览 `v0.7.0-alpha1`（`f5851d8`）/ `v0.7.0-alpha2`（`eca04c4`）；当前 main 未打新 tag |
 | 冻结未提交 | `src/app/input.cpp` 的既有本地改动；`web/`、`.github/workflows/web.yml` 未跟踪；均不提交、不修改 |
-| 当前主线 | 阶段 E 改为 **Blender 式 UI**（基线 = main `f7e3e70`，开发在 `dev-ui-blender`）；`docs/development/` 执行计划：Batch 0 已完成、Batch 1 GitHub tracker 暂缓、**W0 DONE（2027-01-02 用户验收 GO）**、**D-10 已批准全部 25 任务**、****W1 全部 DONE（W1-01..W1-11，2027-01-02 用户粗验通过；默认切新工作台 + 临时 `--legacy-ui`；报告 `reports/W1-01..11.md`）**；阶段 E 预览发版 **`v0.8.0-alpha1`**（版本 `0.8.0` + `-alpha1`，发版说明 `devlog` 分支 day46，tag 待用户打）；下一步 W2-01；Q2–Q8 已确认（2027-01-01 全 A；D-05 Crystal 暂不设）；原 Vim 计划 D46–D49 不再推进 |
+| 当前主线 | 阶段 E 改为 **Blender 式 UI**（基线 = main `f7e3e70`，开发在 `dev-ui-blender`）；`docs/development/` 执行计划：Batch 0 已完成、Batch 1 GitHub tracker 暂缓、**W0 DONE（2027-01-02 用户验收 GO）**、**D-10 已批准全部 25 任务**、****W1 全部 DONE（W1-01..W1-11，2027-01-02 用户粗验通过；默认切新工作台 + 临时 `--legacy-ui`；报告 `reports/W1-01..11.md`）**；阶段 E 预览发版 **`v0.8.0-alpha1`**（版本 `0.8.0` + `-alpha1`，发版说明 `devlog` 分支 day46，tag 待用户打）；下一步 **W2-00（外部审查整改，2027-01-02 纳入 W2 计划）→ W2-01**；Q2–Q8 已确认（2027-01-01 全 A；D-05 Crystal 暂不设）；原 Vim 计划 D46–D49 不再推进 |
 
 ## §2 阶段总表
 
@@ -37,7 +37,7 @@ version: 0.8.0-alpha1
 | S-C | C 周期表补全与元素详情 / 离子（D34–D38） | `0.5.x` | D38 | `v0.5.0`（`932c4bb` 已打） | DONE |
 | S-D | D 能级图与轨道面板接入新引擎（D39–D42） | `0.6.x` | D42 | `v0.6.0`（`d49983b` 已打） | DONE（当前 main 代码基线） |
 | S-E-old | 原 E Vim 式 Shell（D43–D49） | `0.7.0-alphaN`（历史） | D43–D49 | `v0.7.0-alpha1/2`（历史预览） | **已回退**：D43–D45 代码保存在 `dev-ui-vim`（`07ea1b5`）；D46–D49 `SUPERSEDED`，不在 main |
-| S-E | E Blender 式工作台（重做，目标 `1.0.0`） | `0.8.0-alphaN`（Q7 已定）→ `1.0.0` | 待重排（W0 → W1–W3） | — | `PARTIAL`（W0 DONE；W1 DONE（用户粗验通过）；预览版 `v0.8.0-alpha1` 待打 tag）：Batch 0 完成；W0 完成；D-10 已批准全部 25 任务；W1-01..W1-11 完成（默认新工作台、三工作区、区域 Split/Join/Close/Change Editor、Periodic/Energy/Properties/Schematic2D/Library 迁移、标签裁剪、Splash、Properties 滚动/最小宽度修复；0 warning、ctest 9/9、`main.cpp` 220 行）；Q2–Q8 已确认；下一步 W2-01；worktree `../molecule-viewer-blender` |
+| S-E | E Blender 式工作台（重做，目标 `1.0.0`） | `0.8.0-alphaN`（Q7 已定）→ `1.0.0` | 待重排（W0 → W1–W3） | — | `PARTIAL`（W0 DONE；W1 DONE（用户粗验通过）；预览版 `v0.8.0-alpha1` 待打 tag）：Batch 0 完成；W0 完成；D-10 已批准全部 25 任务；W1-01..W1-11 完成（默认新工作台、三工作区、区域 Split/Join/Close/Change Editor、Periodic/Energy/Properties/Schematic2D/Library 迁移、标签裁剪、Splash、Properties 滚动/最小宽度修复；0 warning、ctest 9/9、`main.cpp` 220 行）；Q2–Q8 已确认；2027-01-02 外部审查整改纳入 W2（新增 W2-00，W1–W3 共 26 任务，见 `docs/development/CODE_REVIEW_2027-01-02.md`）；下一步 W2-00 → W2-01；worktree `../molecule-viewer-blender` |
 | S-F | F 原子浏览增强（3D 电子运动、能层间距/聚焦、2D 课本示意图、`--dump-schematic`） | `1.1.0` | 原 D50–D56 | — | PLANNED |
 | S-P | P GT 周期表专项 | `1.2.0` | 原 D57–D61 | — | PLANNED |
 | S-G | G 分子编辑器 | `1.3.0` | 原 D62–D68 | — | PLANNED |

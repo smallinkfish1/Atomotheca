@@ -22,7 +22,7 @@ version: 0.6.0
   - `dev-ui-blender` = `f7e3e70`（与 main 同基线，后续文档同步会继续 fast-forward）：Blender 式 UI 开发起点。
   - `devlog` = `ac3be39`：逐日原理 / 截图 / 发布说明（CI Release 正文来源），未动。
 - 主文档已于 2027-01-01 同步到回退现状（README/AGENTS/5 份主文档）；旧计划原文仍在 `devlog/archive/`（只读历史）。
-- 执行计划：`docs/development/`（14 任务包 / 4 批次）；**Batch 0 工程基线整理已做（T0-01..T0-04，报告在 `docs/development/reports/`）**；**Batch 1 GitHub tracker 暂缓**（用户 2027-01-01 决定；Issues 0 条，连接器无写权限）；**W0 DONE（2027-01-02 用户 GUI 验收 GO）**；**D-10 已批准全部 25 任务（W1–W3）**；**W1 全部 DONE（W1-01..W1-11，2027-01-02 用户粗验通过；默认新工作台 + 临时隐藏 `--legacy-ui`，报告 `reports/W1-01..11.md`）**；**阶段 E 预览版 `v0.8.0-alpha1` 已准备就绪（版本 `0.8.0` + `-alpha1`，发版说明在 `devlog` 分支 `day46-阶段E预览-新工作台骨架.md`；tag `v0.8.0-alpha1` 由用户打）**；打 tag 后进入 **W2-01**。**Q2–Q8 已于 2027-01-01 全部确认（选 A；D-05 Crystal 暂不设）**。
+- 执行计划：`docs/development/`（14 任务包 / 4 批次）；**Batch 0 工程基线整理已做（T0-01..T0-04，报告在 `docs/development/reports/`）**；**Batch 1 GitHub tracker 暂缓**（用户 2027-01-01 决定；Issues 0 条，连接器无写权限）；**W0 DONE（2027-01-02 用户 GUI 验收 GO）**；**D-10 已批准全部 25 任务（W1–W3；2027-01-02 审查整改追加 W2-00，共 26 任务）**；**W1 全部 DONE（W1-01..W1-11，2027-01-02 用户粗验通过；默认新工作台 + 临时隐藏 `--legacy-ui`，报告 `reports/W1-01..11.md`）**；**阶段 E 预览版 `v0.8.0-alpha1` 已发布（tag/Release 已存在）**；**外部代码审查（基线 `5a6d611`）整改已纳入 W2 计划：下一步 W2-00 → W2-01**。**Q2–Q8 已于 2027-01-01 全部确认（选 A；D-05 Crystal 暂不设）**。
 - 冻结未提交（保留不动）：`src/app/input.cpp` 的既有本地改动、`web/`、`.github/workflows/web.yml`。
 - 版本 / tag：`CMakeLists.txt` `project(VERSION 0.6.0)`；已有 tag 保留：`v0.6.0`（`d49983b`）、历史 Vim 预览 `v0.7.0-alpha1`（`f5851d8`）/ `v0.7.0-alpha2`（`eca04c4`）；当前 main 未打新 tag。
 
@@ -61,7 +61,7 @@ version: 0.6.0
 
 先切分支：`git switch dev-ui-blender`（与 main 同步时先 `git merge --ff-only main` 或快进）。Blender UI 代码只进 `dev-ui-blender`，不直接改 main / `dev-ui-vim`。W0 起使用独立 worktree `../molecule-viewer-blender`（检出 `dev-ui-blender`）。
 
-> **2027-01-02 更新**：W0 已 GO（T2-05 DONE）。W1–W3 任务包已产出（[docs/development/W1_W3_PLAN.md](docs/development/W1_W3_PLAN.md)，25 任务）；**用户审批 D-10 后从 W1-01 开工**。
+> **2027-01-02 更新**：W0 已 GO（T2-05 DONE）；D-10 已批准、W1 已完成；W1–W3 任务包 26 任务（含审查整改 W2-00，[docs/development/W1_W3_PLAN.md](docs/development/W1_W3_PLAN.md)）；**下一步 W2-00 → W2-01**。
 
 > **2027-01-01 更新**：详细任务拆分见 [docs/development/EXECUTION_PLAN.md](docs/development/EXECUTION_PLAN.md) 与 [TASK_PACKAGES.md](docs/development/TASK_PACKAGES.md)；GitHub tracker（Batch 1）按用户决定暂缓；W0 按 `T2-01..T2-05` 执行，不依赖 Q2–Q8。Q2–Q8 在 W1 开工前定稿（`DECISIONS_REQUIRED.md` D-01..D-07）。
 

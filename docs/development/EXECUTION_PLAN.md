@@ -12,7 +12,7 @@ repo_baseline: main c5a9ad9 / code 0.6.0 + retained command pure logic
 > 待人工决策见 [DECISIONS_REQUIRED.md](DECISIONS_REQUIRED.md)。
 > 范围顺序：**工程基线整理 → GitHub Tracker 落地 → Blender UI W0 原型 → W0 通过后再规划 W1–W3**。
 >
-> **执行状态（2027-01-01）**：Batch 0（T0-01..T0-04）已执行，报告见 `reports/`；**Batch 1（GitHub tracker）按用户决定 `DEFERRED`**（T1-01 部分完成：8 labels + milestone #1；T1-02 因连接器 `403 Resource not accessible by integration` 无写权限未执行；T1-03 改为记录暂缓）；2027-01-02：**W0 已 GO（T2-01..T2-05 DONE）**；Batch 3 的 **T3-02 已产出 W1–W3 细化任务包**（[W1_W3_PLAN.md](W1_W3_PLAN.md)：25 任务，估 13–19 开发日，非承诺），**等用户审批 D-10** 后从 W1-01 开工。
+> **执行状态（2027-01-01）**：Batch 0（T0-01..T0-04）已执行，报告见 `reports/`；**Batch 1（GitHub tracker）按用户决定 `DEFERRED`**（T1-01 部分完成：8 labels + milestone #1；T1-02 因连接器 `403 Resource not accessible by integration` 无写权限未执行；T1-03 改为记录暂缓）；2027-01-02：**W0 已 GO（T2-01..T2-05 DONE）**；Batch 3 的 **T3-02 已产出 W1–W3 细化任务包**（[W1_W3_PLAN.md](W1_W3_PLAN.md)：26 任务，含 2027-01-02 审查整改追加的 W2-00，估 14–20 开发日，非承诺）；D-10 已批准、W1 已完成，W2 从 W2-00 开工。
 
 ## 1. 结论摘要
 
@@ -166,9 +166,9 @@ DONE / BLOCKED / WAITING_USER / NO_CHANGE
 - 每完成一个任务，查看其报告的 `NEXT` 与依赖图，不要跳过 Batch 出口门槛。
 - 到 `T2-05` 时停下来等用户 GUI 验收；到 `T3-01` 时等 Q2–Q8 答案；到 `T3-02` 时等用户审批 W1–W3 计划。
 
-## 11. W1–W3 细化任务包（T3-02 产出，2027-01-02；待 D-10 审批）
+## 11. W1–W3 细化任务包（T3-02 产出 2027-01-02；D-10 已批准；W2-00 审查整改已纳入）
 
-- 文档：[W1_W3_PLAN.md](W1_W3_PLAN.md)（**W1 11 / W2 8 / W3 6 = 25 个任务**；估 W1 5–7 / W2 5–7 / W3 3–5 开发日，合计 13–19，非承诺）。
-- 统计：Batch 0–3 规划任务 14 个 + W1–W3 实现任务 25 个 = **39 个任务**（Batch 2 W0 DONE；Batch 1 DEFERRED）。
+- 文档：[W1_W3_PLAN.md](W1_W3_PLAN.md)（**W1 11 / W2 9 / W3 6 = 26 个任务**；估 W1 5–7 / W2 5.5–8 / W3 3–5 开发日，合计 14–20，非承诺）；2027-01-02 用户要求把外部代码审查（基线 `5a6d611`）整改纳入 W2：新增前置任务 **W2-00**（见 `CODE_REVIEW_2027-01-02.md`）。
+- 统计：Batch 0–3 规划任务 14 个 + W1–W3 实现任务 26 个 = **40 个任务**（Batch 2 W0 DONE；Batch 1 DEFERRED；W2-00 审查整改增补）。
 - W1–W3 期间仍只在 `dev-ui-blender`（worktree `../molecule-viewer-blender`）开发/提交/推送；不合 main、不打 tag、不改版本号（预览线 `0.8.0-alphaN`，tag 用户打）。
 - 关键路径与用户门见 `W1_W3_PLAN.md` §4–§5；**审批（D-10）前不得写 W1 代码**。

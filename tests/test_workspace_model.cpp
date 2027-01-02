@@ -423,10 +423,11 @@ void testPresetLayouts()
         EditorType left;
         float ratio;
     };
+    // W1-11 用户反馈：Properties 默认保持最小宽度（ratio 0.85 → 右侧占最小份额 0.15）。
     const Expect expects[] = {
-        {W_ATOM, EditorType::View3D, 0.65f},
-        {W_PERIODIC, EditorType::Periodic, 0.60f},
-        {W_ENERGY, EditorType::Energy, 0.55f},
+        {W_ATOM, EditorType::View3D, 0.85f},
+        {W_PERIODIC, EditorType::Periodic, 0.85f},
+        {W_ENERGY, EditorType::Energy, 0.85f},
     };
     for (const Expect& e : expects)
     {

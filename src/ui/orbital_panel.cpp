@@ -297,9 +297,7 @@ void drawOrbitalEditor(const app::Rect& rect, EditorInstanceState& instance,
         return;
     }
     ImGui::SetCursorScreenPos(ImVec2(rect.x, rect.y));
-    ImGui::PushClipRect(ImVec2(rect.x, rect.y), ImVec2(rect.x + rect.w, rect.y + rect.h), true);
     drawOrbitalControls(g_orbital, *env.engine, env.atom->z, env.atom->charge);
-    ImGui::PopClipRect();
 }
 
 } // namespace ui

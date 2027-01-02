@@ -554,12 +554,10 @@ void drawPropertiesEditor(const app::Rect& rect, EditorInstanceState& instance, 
     if (rect.w <= 0.0f || rect.h <= 0.0f) return;
 
     ImGui::SetCursorScreenPos(ImVec2(rect.x, rect.y));
-    ImGui::PushClipRect(ImVec2(rect.x, rect.y), ImVec2(rect.x + rect.w, rect.y + rect.h), true);
 
     static const orbital::CloudStats kZeroStats{};
     drawControlPanelContent(env.cloudStats ? *env.cloudStats : kZeroStats);
 
-    ImGui::PopClipRect();
 }
 
 

@@ -139,7 +139,6 @@ void drawAtom2DContent(const app::Rect& rect, const chemistry::ElementDatabase& 
 {
     if (rect.w <= 0.0f || rect.h <= 0.0f) return;
     ImGui::SetCursorScreenPos(ImVec2(rect.x, rect.y));
-    ImGui::PushClipRect(ImVec2(rect.x, rect.y), ImVec2(rect.x + rect.w, rect.y + rect.h), true);
 
     // ---------- 视图切换 ----------
     // 鼠标也能切，不必记 V 键。点 3D 就是「关掉这张图」——
@@ -153,14 +152,12 @@ void drawAtom2DContent(const app::Rect& rect, const chemistry::ElementDatabase& 
 
     if (atom.view != app::ViewMode::Atom2D)
     {
-        ImGui::PopClipRect();
         return;
     }
 
     if (db.empty())
     {
         ImGui::TextDisabled("Element database not loaded.");
-        ImGui::PopClipRect();
         return;
     }
 
@@ -325,7 +322,6 @@ void drawAtom2DContent(const app::Rect& rect, const chemistry::ElementDatabase& 
     // 否则用户切到 3D 只会看到分子，不知道原子模型藏在 A 键后面。
     ImGui::TextDisabled("A toggles the 3D model (nucleus + shells)");
 
-    ImGui::PopClipRect();
 }
 } // namespace
 

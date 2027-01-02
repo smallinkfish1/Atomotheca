@@ -108,7 +108,6 @@ void drawPeriodicEditor(const app::Rect& rect, EditorInstanceState& instance,
 
     // 内容裁剪到编辑器矩形：不溢出到相邻区域。
     ImGui::SetCursorScreenPos(ImVec2(rect.x, rect.y));
-    ImGui::PushClipRect(ImVec2(rect.x, rect.y), ImVec2(rect.x + rect.w, rect.y + rect.h), true);
 
     const chemistry::ElementDatabase* dbPtr = env.elements;
     const chemistry::ElectronConfigEngine* enginePtr = env.engine;
@@ -116,7 +115,6 @@ void drawPeriodicEditor(const app::Rect& rect, EditorInstanceState& instance,
     if (!dbPtr || !enginePtr || !atomPtr)
     {
         ImGui::TextDisabled("Periodic: data unavailable.");
-        ImGui::PopClipRect();
         return;
     }
     const chemistry::ElementDatabase& db = *dbPtr;
@@ -125,7 +123,6 @@ void drawPeriodicEditor(const app::Rect& rect, EditorInstanceState& instance,
     if (db.empty())
     {
         ImGui::TextDisabled("Element database not loaded.");
-        ImGui::PopClipRect();
         return;
     }
 
@@ -454,7 +451,6 @@ void drawPeriodicEditor(const app::Rect& rect, EditorInstanceState& instance,
     ImGui::TextDisabled("V  2D / 3D view        A  3D atom model");
     ImGui::TextDisabled("+/-  change charge     N / E  nucleus / shells");
 
-    ImGui::PopClipRect();
 }
 
 // ============================================================

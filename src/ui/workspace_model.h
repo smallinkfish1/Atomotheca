@@ -110,9 +110,9 @@ public:
     void resetAll();   // 所有工作区重置 + 当前工作区回 Atom（不清输出日志）
 
     // W1-09：三工作区预置布局（宿主启动时调用一次；不改变 OutputLog 与 current 工作区）：
-    //   Atom     = 左 View3D (0.65)   + 右 Properties
-    //   Periodic = 左 Periodic (0.60) + 右 Properties
-    //   Energy   = 左 Energy (0.55)   + 右 Properties
+    //   Atom     = 左 View3D (0.85)   + 右 Properties（Properties 保持最小宽度）
+    //   Periodic = 左 Periodic (0.85) + 右 Properties
+    //   Energy   = 左 Energy (0.85)   + 右 Properties
     //   Edit 预留 = 单叶 Empty
     // 构造函数保持「每区单叶默认编辑器」的中性初始态，预置由宿主显式套用（便于测试与复用）。
     void applyPresetLayouts();

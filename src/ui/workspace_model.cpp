@@ -222,9 +222,11 @@ void WorkspaceModel::resetWorkspace(WorkspaceId id)
 
 void WorkspaceModel::applyPresetLayouts()
 {
-    const float kAtomRatio     = 0.65f;
-    const float kPeriodicRatio = 0.60f;
-    const float kEnergyRatio   = 0.55f;
+    // W1-11 用户反馈：Properties 默认保持最小宽度 —— ratio 取布局允许的最大值（0.85），
+    // 右侧 Properties 只占最小允许份额（0.15），把空间留给主编辑器。
+    const float kAtomRatio     = 0.85f;
+    const float kPeriodicRatio = 0.85f;
+    const float kEnergyRatio   = 0.85f;
 
     for (int i = 0; i < kActiveWorkspaceCount; ++i)
     {

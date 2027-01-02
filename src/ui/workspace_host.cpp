@@ -44,6 +44,7 @@ struct HostState
     app::Rect viewportRect{};      // 本帧 View3D 内容矩形（逻辑像素，屏幕坐标）
     bool lmbCandidate = false;     // 左键在视口内按下，等待抬起判定点击/拖动
     ImVec2 lmbPress{0.0f, 0.0f};
+    bool mmbCandidate = false;     // 中键必须从视口内按下才环绕（防止别处按住拖进来误转）
     bool splashInitialized = false; // W1-10：启动首帧按参数决定是否打开 Splash
     bool splashOpen = false;
 
@@ -191,11 +192,13 @@ void handleViewportInput()
     if (!g_host.hasViewport)
     {
         g_host.lmbCandidate = false;
+        g_host.mmbCandidate = false;
         return;
     }
     if (g_host.draggingSplitter || g_host.menuOpen)
     {
         g_host.lmbCandidate = false;
+        g_host.mmbCandidate = false;
         return;
     }
     ImGuiIO& io = ImGui::GetIO();
@@ -203,8 +206,12 @@ void handleViewportInput()
     float lx = 0.0f, ly = 0.0f;
     const bool inside = viewportLocalPoint(vp, io.MousePos.x, io.MousePos.y, &lx, &ly);
 
-    // 中键拖动环绕：与旧 mouse_callback 的符号一致（x 右移增 yaw，y 上移增 pitch）。
-    if (inside && ImGui::IsMouseDown(ImGuiMouseButton_Middle))
+    // 中键拖动环绕：必须从视口内按下；符号与旧 mouse_callback 一致（x 右移增 yaw，y 上移增 pitch）。
+    if (ImGui::IsMouseClicked(ImGuiMouseButton_Middle))
+        g_host.mmbCandidate = inside;
+    if (!ImGui::IsMouseDown(ImGuiMouseButton_Middle))
+        g_host.mmbCandidate = false;
+    if (inside && g_host.mmbCandidate && ImGui::IsMouseDown(ImGuiMouseButton_Middle))
     {
         g_yaw   += io.MouseDelta.x * SENSITIVITY;
         g_pitch += -io.MouseDelta.y * SENSITIVITY;
@@ -233,7 +240,8 @@ void handleViewportInput()
 }
 
 // 区域菜单：Split / Join / Change Editor / Close。树变更时置 changed=true（本帧停止画旧 rects）。
-void drawAreaMenu(const app::AreaNode& area, bool& changed)
+// 用值参数（areaId / areaEditor）而不是节点指针：菜单项改树会销毁/改写节点，避免悬空引用。
+void drawAreaMenu(app::AreaId areaId, app::EditorType areaEditor, bool& changed)
 {
     if (!ImGui::BeginPopup("##area_menu")) return;
     g_host.menuOpen = true;
@@ -242,31 +250,37 @@ void drawAreaMenu(const app::AreaNode& area, bool& changed)
     const bool canSplit = model.leafCount() < app::kMaxAreas;
     // 单 View3D 策略（host 层）：从 View3D / Empty 拆出的新区域固定为 Properties；
     // 其他编辑器拆出同类型实例（Q8：除 View3D 外允许多实例）。
-    const app::EditorType splitType = (area.editor == app::EditorType::View3D ||
-                                       area.editor == app::EditorType::Empty)
+    const app::EditorType splitType = (areaEditor == app::EditorType::View3D ||
+                                       areaEditor == app::EditorType::Empty)
                                           ? app::EditorType::Properties
-                                          : area.editor;
+                                          : areaEditor;
     if (ImGui::MenuItem("Split Horizontal", nullptr, false, canSplit))
     {
-        const app::AreaId fresh = model.split(area.id, app::SplitAxis::Horizontal, splitType);
-        if (fresh != app::kInvalidAreaId) model.setActiveArea(fresh);
-        changed = true;
+        const app::AreaId fresh = model.split(areaId, app::SplitAxis::Horizontal, splitType);
+        if (fresh != app::kInvalidAreaId)
+        {
+            model.setActiveArea(fresh);
+            changed = true;
+        }
     }
-    if (ImGui::MenuItem("Split Vertical", nullptr, false, canSplit))
+    if (!changed && ImGui::MenuItem("Split Vertical", nullptr, false, canSplit))
     {
-        const app::AreaId fresh = model.split(area.id, app::SplitAxis::Vertical, splitType);
-        if (fresh != app::kInvalidAreaId) model.setActiveArea(fresh);
-        changed = true;
+        const app::AreaId fresh = model.split(areaId, app::SplitAxis::Vertical, splitType);
+        if (fresh != app::kInvalidAreaId)
+        {
+            model.setActiveArea(fresh);
+            changed = true;
+        }
     }
     ImGui::Separator();
 
-    const bool canJoin = isJoinableSibling(model.current().tree.root(), area.id);
+    const bool canJoin = !changed && isJoinableSibling(model.current().tree.root(), areaId);
     if (ImGui::MenuItem("Join Areas", nullptr, false, canJoin))
     {
-        if (model.join(area.id)) changed = true;
+        if (model.join(areaId)) changed = true;
     }
 
-    if (ImGui::BeginMenu("Change Editor"))
+    if (!changed && ImGui::BeginMenu("Change Editor"))
     {
         const EditorMeta* table = editorTable();
         const app::AreaId existingView = model.findView3D();
@@ -281,20 +295,20 @@ void drawAreaMenu(const app::AreaNode& area, bool& changed)
             }
             // 单 View3D 策略：当前工作区已有别的 View3D 叶子时，本区域不可切到 View3D。
             const bool isView = meta.type == app::EditorType::View3D;
-            const bool anotherView = isView && existingView != app::kInvalidAreaId && existingView != area.id;
-            const bool isCurrent = area.editor == meta.type;
-            if (ImGui::MenuItem(meta.name, nullptr, isCurrent, !anotherView && !isCurrent))
+            const bool anotherView = isView && existingView != app::kInvalidAreaId && existingView != areaId;
+            const bool isCurrent = areaEditor == meta.type;
+            if (!changed && ImGui::MenuItem(meta.name, nullptr, isCurrent, !anotherView && !isCurrent))
             {
-                if (model.setEditorType(area.id, meta.type)) changed = true;
+                if (model.setEditorType(areaId, meta.type)) changed = true;
             }
         }
         ImGui::EndMenu();
     }
     ImGui::Separator();
 
-    if (ImGui::MenuItem("Close Area", nullptr, false, model.leafCount() > 1))
+    if (!changed && ImGui::MenuItem("Close Area", nullptr, false, model.leafCount() > 1))
     {
-        if (model.close(area.id)) changed = true;
+        if (model.close(areaId)) changed = true;
     }
     ImGui::EndPopup();
 }
@@ -387,6 +401,8 @@ bool drawWorkspaceHost(app::Rect* outViewport, const orbital::CloudStats* cloudS
     {
         const app::AreaNode* node = ws.tree.findArea(ar.id);
         if (!node) continue;
+        // 后面菜单可能改树（split 会原地改写节点、close 会销毁节点），所以先把值拷出来。
+        const app::AreaId areaId = ar.id;
         const app::EditorType ed = node->editor;
         const EditorMeta* meta = editorMeta(ed);
         const bool isActive = model.activeArea() == ar.id;
@@ -421,47 +437,49 @@ bool drawWorkspaceHost(app::Rect* outViewport, const orbital::CloudStats* cloudS
         const char* areaName = meta ? meta->name : "Empty";
         if (ImGui::Selectable(areaName, isActive, 0, ImVec2(0.0f, 0.0f)))
             model.setActiveArea(ar.id);
-        drawAreaMenu(*node, treeChanged);
+        drawAreaMenu(areaId, ed, treeChanged);
         ImGui::Separator();
 
-        // 区域内容：View3D 记录内容矩形（3D 由 main 的 render::drawView 画）；
-        // 其余编辑器优先走 editor_registry 的绘制入口，未迁移（nullptr）时画占位。
-        if (ed == app::EditorType::View3D)
+        // 本帧菜单改了树：不再画旧 rects 下的内容（下一帧重算）；也不碰可能已失效的节点。
+        if (!treeChanged)
         {
-            const ImVec2 p = ImGui::GetCursorScreenPos();
-            const ImVec2 a = ImGui::GetContentRegionAvail();
-            if (a.x > 0.0f && a.y > 0.0f)
-            {
-                const bool firstView = !hasViewport;
-                hasViewport = true;
-                g_host.hasViewport = true;
-                g_host.viewportRect = {p.x, p.y, a.x, a.y};
-                // 多个 View3D（模型允许、host UI 不允许）时以活动区域为准。
-                if (outViewport && (isActive || firstView)) *outViewport = g_host.viewportRect;
-            }
-        }
-        else if (EditorInstanceState* inst = model.instance(ar.id))
-        {
-            const EditorDrawFn draw = editorDrawFn(ed);
-            if (draw)
+            // 区域内容：View3D 记录内容矩形（3D 由 main 的 render::drawView 画）；
+            // 其余编辑器优先走 editor_registry 的绘制入口，未迁移（nullptr）时画占位。
+            if (ed == app::EditorType::View3D)
             {
                 const ImVec2 p = ImGui::GetCursorScreenPos();
                 const ImVec2 a = ImGui::GetContentRegionAvail();
-                const app::Rect content{p.x, p.y, std::max(0.0f, a.x), std::max(0.0f, a.y)};
-                draw(content, *inst, env);
+                if (a.x > 0.0f && a.y > 0.0f)
+                {
+                    const bool firstView = !hasViewport;
+                    hasViewport = true;
+                    g_host.hasViewport = true;
+                    g_host.viewportRect = {p.x, p.y, a.x, a.y};
+                    // 多个 View3D（模型允许、host UI 不允许）时以活动区域为准。
+                    if (outViewport && (isActive || firstView)) *outViewport = g_host.viewportRect;
+                }
+            }
+            else if (EditorInstanceState* inst = model.instance(areaId))
+            {
+                const EditorDrawFn draw = editorDrawFn(ed);
+                if (draw)
+                {
+                    const ImVec2 p = ImGui::GetCursorScreenPos();
+                    const ImVec2 a = ImGui::GetContentRegionAvail();
+                    const app::Rect content{p.x, p.y, std::max(0.0f, a.x), std::max(0.0f, a.y)};
+                    draw(content, *inst, env);
+                }
+                else
+                {
+                    ImGui::TextUnformatted("(placeholder)");
+                }
             }
             else
             {
-                ImGui::TextUnformatted("(placeholder)");
+                ImGui::TextUnformatted("(empty area)");
             }
+            if (ws.tree.findArea(areaId) == nullptr) treeChanged = true;
         }
-        else
-        {
-            ImGui::TextUnformatted("(empty area)");
-        }
-
-        // 区分「本帧菜单改了树」：目标叶子已不存在时下一帧重算，不继续画旧 rects。
-        if (ws.tree.findArea(ar.id) != node) treeChanged = true;
 
         ImGui::EndChild();
         if (isActive) ImGui::PopStyleColor();

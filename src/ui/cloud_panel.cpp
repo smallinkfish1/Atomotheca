@@ -98,9 +98,7 @@ void drawCloudEditor(const app::Rect& rect, EditorInstanceState& instance,
     static const orbital::CloudStats kZeroStats{};
     const orbital::CloudStats& stats = env.cloudStats ? *env.cloudStats : kZeroStats;
     ImGui::SetCursorScreenPos(ImVec2(rect.x, rect.y));
-    ImGui::PushClipRect(ImVec2(rect.x, rect.y), ImVec2(rect.x + rect.w, rect.y + rect.h), true);
     drawCloudControls(g_cloud, stats);
-    ImGui::PopClipRect();
 }
 
 } // namespace ui

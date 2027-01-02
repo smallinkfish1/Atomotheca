@@ -273,7 +273,6 @@ void drawEnergyContent(const app::Rect& rect,
 
     // 内容裁剪到编辑器矩形：不溢出到相邻区域。
     ImGui::SetCursorScreenPos(ImVec2(rect.x, rect.y));
-    ImGui::PushClipRect(ImVec2(rect.x, rect.y), ImVec2(rect.x + rect.w, rect.y + rect.h), true);
 
     const float now   = static_cast<float>(ImGui::GetTime());
     const float gridW = kMaxBoxes * (kBoxW + kBoxGap);
@@ -635,7 +634,6 @@ void drawEnergyContent(const app::Rect& rect,
     ImGui::TextDisabled("dashed arrow = absorb   solid arrow = emit");
     ImGui::TextDisabled("follows table selection");
 
-    ImGui::PopClipRect();
 }
 } // namespace
 

@@ -136,7 +136,7 @@ main.cpp（246 行）──► render/（OpenGL 状态、着色器、drawScene�
 
 **编辑器与工作区**
 - 编辑器类型（10 种固定枚举，不做运行时插件）：`View3D`、`Outliner`、`Properties`、`Periodic`、`Energy`、`Schematic2D`、`Library`、`Output`、`Preferences`、`Edit`（阶段 G）。
-- 工作区（`Workspace`）：`Atom`（默认）、`Periodic`、`Energy`、`Crystal`，+ 阶段 G `Edit`（Q6 待确认是否加 `Molecules`）。
+- 工作区（`Workspace`）：`Atom`（默认）、`Periodic`、`Energy`（2027-01-01 已确认：**Crystal 暂不设**，用户注 crystal 先不弄；+ 阶段 G `Edit`；Molecules/Library 作为编辑器而非独立工作区）。
 - 每个编辑器把旧面板能力搬进「给定 rect 内绘制」；旧独立窗口路径在 W2 结束前删除。
 
 **状态所有权（四层，回答评审第 1 点）**
@@ -204,7 +204,7 @@ main.cpp（246 行）──► render/（OpenGL 状态、着色器、drawScene�
 | W-08 | 工期被当成承诺、为赶工牺牲质量 | 基准 15–22 天是区间非承诺 | W0 决策门 + 通过后重估；完成以验收清单为准 |
 | W-09 | 文档先行、实现漂移、虚假完成 | 5 份主文档只写不做或做完不更新；任务状态与本地报告不同步 | 每任务收尾更新对应文档 + `docs/development/reports/<ID>.md` + 证据命令；未跑 GUI 标 `UNVERIFIED` |
 | W-10 | Windows/MSVC 告警与 ASCII 约束回退 | 新 UI 文件与字符串多 | 继续 ASCII 0 扫描、Linux 0 warning；Windows 交 CI；用户可见字符串英文 |
-| W-11 | Q2–Q8 未定就开工导致返工 | 启动页/命令行/字体/工作区/版本线悬而未决 | **W0 前只做已确认的方案 A 设计与 W0 原型**；W1 开工前 Q2–Q8 定稿写进主文档 |
+| W-11 | Q2–Q8 未定就开工导致返工 | 2027-01-01 已全部确认（选 A）；风险降级 | 答案已落档 `DECISIONS_REQUIRED.md`；W1 按确认答案细化任务包 |
 
 ## §7 健康度结论与建议
 

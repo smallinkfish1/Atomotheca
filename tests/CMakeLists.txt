@@ -52,7 +52,7 @@ target_include_directories(test_command PRIVATE ${CMAKE_SOURCE_DIR}/external/glm
 target_link_libraries(test_command PRIVATE mv_data)
 target_compile_definitions(test_command PRIVATE
     MV_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
-    APP_VERSION="${PROJECT_VERSION}"
+    APP_VERSION="${MV_VERSION_STRING}"
 )
 
 add_executable(test_mode

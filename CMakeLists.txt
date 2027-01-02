@@ -19,7 +19,12 @@
 
 cmake_minimum_required(VERSION 3.16)
 
-project(MoleculeViewer VERSION 0.6.0 LANGUAGES C CXX)
+project(MoleculeViewer VERSION 0.8.0 LANGUAGES C CXX)
+
+# 版本字符串 = 主版本 + 预发布后缀（--version / configure 摘要 / tag 名共用同一份）。
+# 阶段 E 预览线：0.8.0-alphaN（Q7）；发正式版时清空后缀。
+set(MV_VERSION_SUFFIX "-alpha1")
+set(MV_VERSION_STRING "${PROJECT_VERSION}${MV_VERSION_SUFFIX}")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -195,7 +200,7 @@ target_include_directories(molecule_viewer PRIVATE
 )
 
 target_compile_definitions(molecule_viewer PRIVATE
-    APP_VERSION="${PROJECT_VERSION}"
+    APP_VERSION="${MV_VERSION_STRING}"
 )
 
 # ------------------------------------------------------------
@@ -367,7 +372,7 @@ endif()
 
 # ============================================================
 message(STATUS "----------------------------------------------------")
-message(STATUS " Molecule Viewer v${PROJECT_VERSION}")
+message(STATUS " Molecule Viewer v${MV_VERSION_STRING}")
 message(STATUS " Build type : ${CMAKE_BUILD_TYPE}")
 message(STATUS " Compiler   : ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
 message(STATUS " System     : ${CMAKE_SYSTEM_NAME}")

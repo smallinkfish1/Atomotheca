@@ -22,7 +22,7 @@ version: 0.6.0
   - `dev-ui-blender` = `f7e3e70`（与 main 同基线，后续文档同步会继续 fast-forward）：Blender 式 UI 开发起点。
   - `devlog` = `ac3be39`：逐日原理 / 截图 / 发布说明（CI Release 正文来源），未动。
 - 主文档已于 2027-01-01 同步到回退现状（README/AGENTS/5 份主文档）；旧计划原文仍在 `devlog/archive/`（只读历史）。
-- 执行计划：`docs/development/`（14 任务包 / 4 批次）；**Batch 0 工程基线整理已做（T0-01..T0-04，报告在 `docs/development/reports/`）**；**Batch 1 GitHub tracker 暂缓**（用户 2027-01-01 决定；Issues 0 条，连接器无写权限）；**W0 DONE（2027-01-02 用户 GUI 验收 GO）**；**D-10 已批准全部 25 任务（W1–W3）**；**W1 代码完成（W1-01..W1-11 DONE：默认新工作台 + 临时隐藏 `--legacy-ui`，报告 `reports/W1-01..11.md`），W1-11 = `WAITING_USER`：请按 `docs/development/reports/W1-11.md` 的粗验清单做 W1 GUI 粗验（约 10–15 分钟，`cmake-build-w0/molecule_viewer`）并给 PASS/FAIL**；粗验通过后进 W2-01。**Q2–Q8 已于 2027-01-01 全部确认（选 A；D-05 Crystal 暂不设）**。
+- 执行计划：`docs/development/`（14 任务包 / 4 批次）；**Batch 0 工程基线整理已做（T0-01..T0-04，报告在 `docs/development/reports/`）**；**Batch 1 GitHub tracker 暂缓**（用户 2027-01-01 决定；Issues 0 条，连接器无写权限）；**W0 DONE（2027-01-02 用户 GUI 验收 GO）**；**D-10 已批准全部 25 任务（W1–W3）**；**W1 全部 DONE（W1-01..W1-11，2027-01-02 用户粗验通过；默认新工作台 + 临时隐藏 `--legacy-ui`，报告 `reports/W1-01..11.md`）**；**阶段 E 预览版 `v0.8.0-alpha1` 已准备就绪（版本 `0.8.0` + `-alpha1`，发版说明在 `devlog` 分支 `day46-阶段E预览-新工作台骨架.md`；tag `v0.8.0-alpha1` 由用户打）**；打 tag 后进入 **W2-01**。**Q2–Q8 已于 2027-01-01 全部确认（选 A；D-05 Crystal 暂不设）**。
 - 冻结未提交（保留不动）：`src/app/input.cpp` 的既有本地改动、`web/`、`.github/workflows/web.yml`。
 - 版本 / tag：`CMakeLists.txt` `project(VERSION 0.6.0)`；已有 tag 保留：`v0.6.0`（`d49983b`）、历史 Vim 预览 `v0.7.0-alpha1`（`f5851d8`）/ `v0.7.0-alpha2`（`eca04c4`）；当前 main 未打新 tag。
 

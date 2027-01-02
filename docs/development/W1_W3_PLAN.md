@@ -1,7 +1,7 @@
 # W1–W3 细化任务包（T3-02 产出，待用户审批 D-10）
 
 > 产出日期：2027-01-02。前置：W0 已 GO（`reports/T2-05.md`）；Q1–Q8 已确认（`DECISIONS_REQUIRED.md`，全选 A，D-05 Crystal 暂不设）。
-> 状态：**D-10 已批准（2027-01-02，全部 25 任务 + layout 预算 ≤450 + W1-11 默认切新工作台留 `--legacy-ui`）**；W1 代码完成：**W1-01..W1-11 DONE**（报告 `reports/W1-01.md`..`W1-11.md`；`--legacy-ui` 旧路径暂留，W2-07 删除）；**W1-11 = `WAITING_USER`（等用户 GUI 粗验，清单见 `reports/W1-11.md`）**；2027-01-02 19:00 用户粗验反馈修复：Properties 底部缺失（去掉编辑器 clip rect 恢复滚动）+ 预置比例改 0.85（Properties 默认最小宽度），待复验。
+> 状态：**D-10 已批准；W1 全部 DONE（W1-01..W1-11，2027-01-02 用户粗验通过；含粗验反馈修复 `7b3b5b4`）**；阶段 E 预览发版：**`v0.8.0-alpha1`**（版本 `0.8.0` + 后缀 `-alpha1`，发版说明见 `devlog` 分支 `day46-阶段E预览-新工作台骨架.md`；tag 由用户打）；下一步 **W2-01**（W2 8 任务 / 5–7 开发日）。
 > 配套：[EXECUTION_PLAN.md](EXECUTION_PLAN.md)、[TASK_PACKAGES.md](TASK_PACKAGES.md)、[DEPENDENCY_MAP.md](DEPENDENCY_MAP.md)、[DECISIONS_REQUIRED.md](DECISIONS_REQUIRED.md)。
 > 通用规则：每任务写 `docs/development/reports/<TASK-ID>.md`，代码/报告提交 `dev-ui-blender`（worktree `../molecule-viewer-blender`），`main` 仅在用户同意时合并；`git add` 只列文件；不碰冻结项（`web/`、`web.yml`、`build.yml`、`src/app/input.cpp` 既有本地改动）；不建 tag、不改 `dev-ui-vim`/`devlog`。模型等级：`快速` / `均衡` / `强推理`；自主性：`AUTO` / `USER_GATE`。
 

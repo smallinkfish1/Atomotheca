@@ -18,6 +18,7 @@
 #include "ui/library_editor.h"
 #include "ui/orbital_panel.h"
 #include "ui/periodic_table.h"
+#include "ui/splash.h"
 #include "ui/theme_min.h"
 #include "ui/viewport_rect.h"
 #include "ui/workspace_model.h"
@@ -43,6 +44,8 @@ struct HostState
     app::Rect viewportRect{};      // 本帧 View3D 内容矩形（逻辑像素，屏幕坐标）
     bool lmbCandidate = false;     // 左键在视口内按下，等待抬起判定点击/拖动
     ImVec2 lmbPress{0.0f, 0.0f};
+    bool splashInitialized = false; // W1-10：启动首帧按参数决定是否打开 Splash
+    bool splashOpen = false;
 
     // W1-09：三工作区预置布局由 workspace_model 提供（Atom: View3D 0.65 + Properties 等）。
     HostState()
@@ -324,8 +327,15 @@ void drawTopBar()
 
 } // namespace
 
-bool drawWorkspaceHost(app::Rect* outViewport, const orbital::CloudStats* cloudStats)
+bool drawWorkspaceHost(app::Rect* outViewport, const orbital::CloudStats* cloudStats,
+                       bool showSplashOnStart)
 {
+    if (!g_host.splashInitialized)
+    {
+        g_host.splashInitialized = true;
+        g_host.splashOpen = showSplashOnStart;
+    }
+
     bool hasViewport = false;
     g_host.menuOpen = false;
     g_host.hasViewport = false;
@@ -494,7 +504,7 @@ bool drawWorkspaceHost(app::Rect* outViewport, const orbital::CloudStats* cloudS
         }
     }
 
-    if (!treeChanged)
+    if (!treeChanged && !g_host.splashOpen)
         handleViewportInput();
 
     // 工作台由宿主接管键盘：压住冻结 input.cpp 的旧快捷键（InputText 仍照常收字符）。
@@ -503,6 +513,14 @@ bool drawWorkspaceHost(app::Rect* outViewport, const orbital::CloudStats* cloudS
     ImGui::GetIO().WantCaptureKeyboard = true;
 
     ImGui::End();
+
+    // W1-10：Splash 浮层最后画（在最上层）；打开期间不响应视口输入。
+    if (g_host.splashOpen)
+    {
+        const app::Rect windowRect{vp->Pos.x, vp->Pos.y, vp->Size.x, vp->Size.y};
+        if (!drawSplashOverlay(windowRect))
+            g_host.splashOpen = false;
+    }
     return hasViewport;
 }
 

@@ -22,8 +22,14 @@ struct Options
     bool exitNow  = false;
     int  exitCode = 0;
 
-    // W0 原型：隐藏标志 --w0-prototype（不写进 --help；默认 false = 旧 v0.6.0 界面）。
+    // W0 原型：隐藏标志 --w0-prototype（不写进 --help；W1-11 起新工作台已是默认，保留作兼容隐藏参数）。
     bool prototype = false;
+
+    // W1-11：临时隐藏回退开关 --legacy-ui（旧 v0.6.0 独立面板界面；W2-07 删除；不写进 --help）。
+    bool legacyUi = false;
+
+    // W1-10：命令行是否显式给了分子文件路径（新工作台据此决定启动时是否显示 Splash）。
+    bool explicitFile = false;
 };
 
 // 解析 argv。副作用：会加载元素数据库（--dump* 需要它），并按原有格式打印摘要行。

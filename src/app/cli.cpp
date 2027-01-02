@@ -490,6 +490,12 @@ Options parse(int argc, char** argv)
             opt.prototype = true;
             continue;
         }
+        // W1-11 临时隐藏回退开关：旧 v0.6.0 独立面板界面（W2-07 删除）。
+        if (arg == "--legacy-ui")
+        {
+            opt.legacyUi = true;
+            continue;
+        }
 
         // --dump 排他执行：打印完就退出，不初始化 GLFW，也不需要分子文件
         if (arg == "--dump")
@@ -669,6 +675,7 @@ Options parse(int argc, char** argv)
         }
 
         opt.moleculePath = arg;
+        opt.explicitFile = true;
     }
 
     // ---------- 元素数据库 ----------

@@ -185,6 +185,8 @@ add_executable(molecule_viewer
     src/ui/workspace_model.cpp   # W1-02：工作区状态模型（纯逻辑）
     src/ui/editor_registry.cpp   # W1-03：编辑器元数据静态表（纯逻辑）
     src/ui/library_editor.cpp    # W1-07：Library 编辑器（示例分子列表）
+    src/ui/splash.cpp            # W1-10：启动 Splash 浮层
+    src/ui/legacy_ui.cpp         # W1-11：旧独立面板路径（--legacy-ui 临时回退）
 )
 
 target_include_directories(molecule_viewer PRIVATE

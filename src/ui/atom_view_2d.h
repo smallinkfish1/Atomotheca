@@ -16,8 +16,10 @@
 #pragma once
 
 #include "app/atom_state.h"
+#include "app/layout.h"
 #include "chemistry/electron_config.h"
 #include "chemistry/element_database.h"
+#include "ui/editor_registry.h"
 
 namespace ui
 {
@@ -28,5 +30,8 @@ namespace ui
 // 改的就是唯一那份 AtomState，其它面板下一帧自然跟上。
 // 不额外保存任何状态 —— 窗口位置/大小由 ImGui 自己记。
 void drawAtomView2D(const chemistry::ElementDatabase& db, app::AtomState& atom);
+
+// W1-07：Schematic2D 编辑器入口 —— 在给定 rect 内绘制 2D 玻尔视图（数据取 env.elements / env.atom）。
+void drawSchematic2DEditor(const app::Rect& rect, EditorInstanceState& instance, const EditorDrawEnv& env);
 
 } // namespace ui

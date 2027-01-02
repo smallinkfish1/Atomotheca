@@ -16,6 +16,10 @@ namespace app
 {
 struct AtomState;
 }
+namespace orbital
+{
+struct CloudStats;
+}
 
 namespace ui
 {
@@ -30,6 +34,8 @@ struct EditorDrawEnv
     const chemistry::ElementDatabase* elements = nullptr;
     const chemistry::ElectronConfigEngine* engine = nullptr;
     app::AtomState* atom = nullptr;
+    // W1-07：渲染层上一次采样的电子云统计（由 main 经 host 传入；可空，云编辑器为空时显示 0 值）。
+    const orbital::CloudStats* cloudStats = nullptr;
 };
 
 using EditorDrawFn = void (*)(const app::Rect& rect, EditorInstanceState& instance, const EditorDrawEnv& env);

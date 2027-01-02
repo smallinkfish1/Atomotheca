@@ -184,6 +184,7 @@ add_executable(molecule_viewer
     src/ui/workspace_host.cpp    # W0 T2-02：最小工作台宿主原型（--w0-prototype）
     src/ui/workspace_model.cpp   # W1-02：工作区状态模型（纯逻辑）
     src/ui/editor_registry.cpp   # W1-03：编辑器元数据静态表（纯逻辑）
+    src/ui/library_editor.cpp    # W1-07：Library 编辑器（示例分子列表）
 )
 
 target_include_directories(molecule_viewer PRIVATE

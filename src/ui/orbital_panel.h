@@ -13,8 +13,10 @@
 
 #pragma once
 
+#include "app/layout.h"
 #include "chemistry/electron_config.h"
 #include "orbital/shape.h"
+#include "ui/editor_registry.h"
 
 namespace ui
 {
@@ -61,5 +63,8 @@ struct OrbitalState
 void drawOrbitalControls(OrbitalState& state,
                          const chemistry::ElectronConfigEngine& engine,
                          int z, int charge);
+
+// W1-07：Orbital 编辑器入口 —— 在给定 rect 内绘制轨道控件（数据取 env.engine / env.atom）。
+void drawOrbitalEditor(const app::Rect& rect, EditorInstanceState& instance, const EditorDrawEnv& env);
 
 } // namespace ui

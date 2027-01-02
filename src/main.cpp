@@ -106,7 +106,7 @@ static void renderFrame()
     {
         // W1（--w0-prototype 入口暂沿用）：完整工作台宿主（顶栏工作区标签 + 区域 + 菜单 + 分隔条）。
         // 旧独立面板一律不画，避免与布局重叠；同时收集本帧 View3D 的逻辑矩形。
-        hasPrototypeViewport = ui::drawWorkspaceHost(&prototypeViewport);
+        hasPrototypeViewport = ui::drawWorkspaceHost(&prototypeViewport, &render::cloudStats());
     }
     else
     {

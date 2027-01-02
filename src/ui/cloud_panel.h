@@ -9,7 +9,9 @@
 
 #pragma once
 
+#include "app/layout.h"
 #include "orbital/cloud.h"
+#include "ui/editor_registry.h"
 
 namespace ui
 {
@@ -43,5 +45,8 @@ struct CloudState
 // stats 是**上一次**采样的结果，只用于显示 ⟨r⟩ / r98 之类的数字；
 // 状态刚改过时它会慢一帧，肉眼看不出来。
 void drawCloudControls(CloudState& state, const orbital::CloudStats& stats);
+
+// W1-07：Cloud 编辑器入口 —— 在给定 rect 内绘制电子云控件（stats 取 env.cloudStats）。
+void drawCloudEditor(const app::Rect& rect, EditorInstanceState& instance, const EditorDrawEnv& env);
 
 } // namespace ui

@@ -130,31 +130,16 @@ void drawShell(ImDrawList* dl, ImVec2 center, float radius, int count,
 } // namespace
 
 // ============================================================
-//  窗口
+//  W1-07：共用内容（在给定 rect 内绘制 2D 玻尔视图；不建窗口）
 // ============================================================
-void drawAtomView2D(const chemistry::ElementDatabase& db, app::AtomState& atom)
+namespace
 {
-    const ImGuiIO& io = ImGui::GetIO();
-
-    // 画布边长跟着屏幕走：默认 1100×700 下是 280，最小 190（再小就数不清电子）。
-    const float side = std::clamp(std::min(io.DisplaySize.x, io.DisplaySize.y) * 0.40f,
-                                  190.0f, 330.0f);
-
-    // 首选位置：右下角。周期表默认就在右侧，所以 2D 图正好落在它下方 ——
-    // 「上面点元素、下面看壳层」是同一个动作的两个步骤，放在一起才顺手。
-    // 只设 FirstUseEver：用户拖到别处之后不要再抢回来。
-    const float estW = side + 24.0f;
-    const float estH = side + 110.0f;
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - estW - 12.0f,
-                                   io.DisplaySize.y - estH - 12.0f),
-                            ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowBgAlpha(0.92f);
-
-    if (!ImGui::Begin("Atom (2D)", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-    {
-        ImGui::End();
-        return;
-    }
+void drawAtom2DContent(const app::Rect& rect, const chemistry::ElementDatabase& db,
+                       app::AtomState& atom, float side)
+{
+    if (rect.w <= 0.0f || rect.h <= 0.0f) return;
+    ImGui::SetCursorScreenPos(ImVec2(rect.x, rect.y));
+    ImGui::PushClipRect(ImVec2(rect.x, rect.y), ImVec2(rect.x + rect.w, rect.y + rect.h), true);
 
     // ---------- 视图切换 ----------
     // 鼠标也能切，不必记 V 键。点 3D 就是「关掉这张图」——
@@ -168,14 +153,14 @@ void drawAtomView2D(const chemistry::ElementDatabase& db, app::AtomState& atom)
 
     if (atom.view != app::ViewMode::Atom2D)
     {
-        ImGui::End();
+        ImGui::PopClipRect();
         return;
     }
 
     if (db.empty())
     {
         ImGui::TextDisabled("Element database not loaded.");
-        ImGui::End();
+        ImGui::PopClipRect();
         return;
     }
 
@@ -339,6 +324,63 @@ void drawAtomView2D(const chemistry::ElementDatabase& db, app::AtomState& atom)
     // 第 24 天：3D 侧现在有东西可看了，这里直接把入口写出来 ——
     // 否则用户切到 3D 只会看到分子，不知道原子模型藏在 A 键后面。
     ImGui::TextDisabled("A toggles the 3D model (nucleus + shells)");
+
+    ImGui::PopClipRect();
+}
+} // namespace
+
+// ============================================================
+//  W1-07：Schematic2D 编辑器入口
+// ============================================================
+void drawSchematic2DEditor(const app::Rect& rect, EditorInstanceState& instance,
+                           const EditorDrawEnv& env)
+{
+    (void)instance;   // 无实例私有状态：元素/电荷/视角都在共享 AtomState
+    if (rect.w <= 0.0f || rect.h <= 0.0f) return;
+    if (!env.elements || !env.atom)
+    {
+        ImGui::TextDisabled("2D schematic: data unavailable.");
+        return;
+    }
+    // 画布边长按区域矩形适配（legacy 窗口用屏幕公式，保持不变）。
+    const float side = std::clamp(std::min(rect.w - 16.0f, rect.h * 0.60f), 110.0f, 330.0f);
+    drawAtom2DContent(rect, *env.elements, *env.atom, side);
+    if (env.atom->view != app::ViewMode::Atom2D)
+        ImGui::TextDisabled("Switch to 2D view (V) to show the schematic.");
+}
+
+// ============================================================
+//  旧窗口 wrapper（W1 期间仍供 legacy 路径使用；内容与 drawSchematic2DEditor 共用）
+// ============================================================
+void drawAtomView2D(const chemistry::ElementDatabase& db, app::AtomState& atom)
+{
+    const ImGuiIO& io = ImGui::GetIO();
+
+    // 画布边长跟着屏幕走：默认 1100×700 下是 280，最小 190（再小就数不清电子）。
+    const float side = std::clamp(std::min(io.DisplaySize.x, io.DisplaySize.y) * 0.40f,
+                                  190.0f, 330.0f);
+
+    // 首选位置：右下角。周期表默认就在右侧，所以 2D 图正好落在它下方 ——
+    // 「上面点元素、下面看壳层」是同一个动作的两个步骤，放在一起才顺手。
+    // 只设 FirstUseEver：用户拖到别处之后不要再抢回来。
+    const float estW = side + 24.0f;
+    const float estH = side + 110.0f;
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - estW - 12.0f,
+                                   io.DisplaySize.y - estH - 12.0f),
+                            ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowBgAlpha(0.92f);
+
+    if (!ImGui::Begin("Atom (2D)", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::End();
+        return;
+    }
+
+    const ImVec2 contentPos = ImGui::GetCursorScreenPos();
+    const ImVec2 contentAvail = ImGui::GetContentRegionAvail();
+    const app::Rect contentRect{contentPos.x, contentPos.y,
+                                std::max(0.0f, contentAvail.x), std::max(0.0f, contentAvail.y)};
+    drawAtom2DContent(contentRect, db, atom, side);
 
     ImGui::End();
 }

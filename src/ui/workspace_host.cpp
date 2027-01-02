@@ -9,8 +9,14 @@
 #include "app/camera.h"
 #include "app/scene.h"
 #include "picking.h"
+#include "orbital/cloud.h"
+#include "ui/atom_view_2d.h"
+#include "ui/cloud_panel.h"
+#include "ui/control_panel.h"
 #include "ui/editor_registry.h"
 #include "ui/energy_diagram.h"
+#include "ui/library_editor.h"
+#include "ui/orbital_panel.h"
 #include "ui/periodic_table.h"
 #include "ui/theme_min.h"
 #include "ui/viewport_rect.h"
@@ -37,7 +43,6 @@ struct HostState
     app::Rect viewportRect{};      // 本帧 View3D 内容矩形（逻辑像素，屏幕坐标）
     bool lmbCandidate = false;     // 左键在视口内按下，等待抬起判定点击/拖动
     ImVec2 lmbPress{0.0f, 0.0f};
-    char textBuffer[64] = "focus test";
 
     // W1-04 临时默认布局：Atom 左 View3D 约 60% + 右 Properties（与 W0 观感一致）。
     // W1-09 会改为 workspace_model 的三工作区预置布局并删掉这里的手工拆分。
@@ -49,9 +54,15 @@ struct HostState
             if (const app::AreaNode* root = model.current().tree.root())
                 model.setRatio(root->id, 0.6f);
         }
-        // W1-05/W1-06：已迁移编辑器的绘制入口绑定到 registry 表（其余仍为 nullptr → 占位）。
+        // W1-05..W1-07：已迁移编辑器的绘制入口绑定到 registry 表（其余仍为 nullptr → 占位）。
         setEditorDrawFn(app::EditorType::Periodic, &drawPeriodicEditor);
         setEditorDrawFn(app::EditorType::Energy, &drawEnergyEditor);
+        setEditorDrawFn(app::EditorType::Properties, &drawPropertiesEditor);
+        setEditorDrawFn(app::EditorType::Schematic2D, &drawSchematic2DEditor);
+        setEditorDrawFn(app::EditorType::Library, &drawLibraryEditor);
+        // 注：Orbital / Cloud 不是独立 EditorType（固定 10 类之内无此项），
+        // 它们是 Properties 内的区块（drawOrbitalBlock / drawCloudBlock）；
+        // drawOrbitalEditor / drawCloudEditor 留给 W2 的 Properties 分页复用。
     }
 };
 
@@ -319,7 +330,7 @@ void drawTopBar()
 
 } // namespace
 
-bool drawWorkspaceHost(app::Rect* outViewport)
+bool drawWorkspaceHost(app::Rect* outViewport, const orbital::CloudStats* cloudStats)
 {
     bool hasViewport = false;
     g_host.menuOpen = false;
@@ -361,10 +372,11 @@ bool drawWorkspaceHost(app::Rect* outViewport)
     env.winH = bodyAvail.y;
     const ImGuiIO& io = ImGui::GetIO();
     env.uiScale = (io.DisplayFramebufferScale.x > 0.0f) ? io.DisplayFramebufferScale.x : 1.0f;
-    // W1-05：共享会话数据指针（从 app_state 取，不新增全局）。
+    // W1-05..W1-07：共享会话数据指针（从 app_state 取，不新增全局）+ 渲染层云统计。
     env.elements = &g_elements;
     env.engine = &g_configEngine;
     env.atom = &g_atom;
+    env.cloudStats = cloudStats;
 
     bool treeChanged = false;
     for (const app::AreaRect& ar : rects.areas)
@@ -433,12 +445,6 @@ bool drawWorkspaceHost(app::Rect* outViewport)
                 const ImVec2 a = ImGui::GetContentRegionAvail();
                 const app::Rect content{p.x, p.y, std::max(0.0f, a.x), std::max(0.0f, a.y)};
                 draw(content, *inst, env);
-            }
-            else if (ed == app::EditorType::Properties)
-            {
-                ImGui::TextUnformatted("Properties (placeholder)");
-                ImGui::InputText("##focus_text", g_host.textBuffer, sizeof(g_host.textBuffer));
-                ImGui::TextUnformatted("Temporary InputText for focus isolation test.");
             }
             else
             {

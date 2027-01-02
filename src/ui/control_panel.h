@@ -7,7 +7,9 @@
 
 #pragma once
 
+#include "app/layout.h"
 #include "orbital/cloud.h"
+#include "ui/editor_registry.h"
 
 #include <glm/glm.hpp>
 
@@ -16,6 +18,9 @@ namespace ui {
 // stats 只用于显示「mean r / r98」两行文字。
 // 由调用方从渲染层取来传进来，UI 不需要知道 GPU 资源存在。
 void drawControlPanel(const orbital::CloudStats& stats);
+
+// W1-07：Properties 编辑器入口 —— 在给定 rect 内绘制控制面板全部分区（与旧窗口共用同一批区块函数）。
+void drawPropertiesEditor(const app::Rect& rect, EditorInstanceState& instance, const EditorDrawEnv& env);
 
 void drawAtomLabels(const glm::mat4& view, const glm::mat4& projection);
 

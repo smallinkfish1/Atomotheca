@@ -6,6 +6,8 @@
 
 #include "orbital_panel.h"
 
+#include "app/app_state.h"
+
 #include <imgui.h>
 
 #include <algorithm>
@@ -279,6 +281,25 @@ void drawOrbitalControls(OrbitalState& state,
     {
         ImGui::TextDisabled("press O to show it in the 3D view");
     }
+}
+
+// ============================================================
+//  W1-07：Orbital 编辑器入口（在给定 rect 内绘制）
+// ============================================================
+void drawOrbitalEditor(const app::Rect& rect, EditorInstanceState& instance,
+                       const EditorDrawEnv& env)
+{
+    (void)instance;   // 轨道状态在共享 g_orbital（与 legacy 面板同一份）
+    if (rect.w <= 0.0f || rect.h <= 0.0f) return;
+    if (!env.engine || !env.atom)
+    {
+        ImGui::TextDisabled("Orbital: data unavailable.");
+        return;
+    }
+    ImGui::SetCursorScreenPos(ImVec2(rect.x, rect.y));
+    ImGui::PushClipRect(ImVec2(rect.x, rect.y), ImVec2(rect.x + rect.w, rect.y + rect.h), true);
+    drawOrbitalControls(g_orbital, *env.engine, env.atom->z, env.atom->charge);
+    ImGui::PopClipRect();
 }
 
 } // namespace ui

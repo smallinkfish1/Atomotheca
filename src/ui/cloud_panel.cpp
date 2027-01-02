@@ -3,6 +3,8 @@
 
 #include "cloud_panel.h"
 
+#include "app/app_state.h"
+
 #include <imgui.h>
 
 namespace ui
@@ -83,6 +85,22 @@ void drawCloudControls(CloudState& state, const orbital::CloudStats& stats)
     // 但 3D 里看到的尺寸是被 r98 归一过的，所以「看起来一样大」并不代表一样大。
     ImGui::TextDisabled("mean r %.2f a0   r98 %.1f a0", stats.meanR, stats.r98);
     ImGui::TextDisabled("red  psi > 0    blue  psi < 0");
+}
+
+// ============================================================
+//  W1-07：Cloud 编辑器入口（在给定 rect 内绘制）
+// ============================================================
+void drawCloudEditor(const app::Rect& rect, EditorInstanceState& instance,
+                     const EditorDrawEnv& env)
+{
+    (void)instance;   // 云状态在共享 g_cloud（与 legacy 面板同一份）
+    if (rect.w <= 0.0f || rect.h <= 0.0f) return;
+    static const orbital::CloudStats kZeroStats{};
+    const orbital::CloudStats& stats = env.cloudStats ? *env.cloudStats : kZeroStats;
+    ImGui::SetCursorScreenPos(ImVec2(rect.x, rect.y));
+    ImGui::PushClipRect(ImVec2(rect.x, rect.y), ImVec2(rect.x + rect.w, rect.y + rect.h), true);
+    drawCloudControls(g_cloud, stats);
+    ImGui::PopClipRect();
 }
 
 } // namespace ui

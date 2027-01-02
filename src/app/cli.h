@@ -21,6 +21,9 @@ struct Options
     // main 看到 true 直接 return exitCode，不要再去开窗口。
     bool exitNow  = false;
     int  exitCode = 0;
+
+    // W0 原型：隐藏标志 --w0-prototype（不写进 --help；默认 false = 旧 v0.6.0 界面）。
+    bool prototype = false;
 };
 
 // 解析 argv。副作用：会加载元素数据库（--dump* 需要它），并按原有格式打印摘要行。

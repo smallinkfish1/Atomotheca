@@ -37,6 +37,7 @@
 #include "ui/control_panel.h"
 #include "ui/energy_diagram.h"
 #include "ui/periodic_table.h"
+#include "ui/workspace_host.h"
 
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
@@ -56,6 +57,10 @@ static void framebufferSizeCallback(GLFWwindow* /*window*/, int width, int heigh
 {
     glViewport(0, 0, width, height);
 }
+
+// W0 原型开关（--w0-prototype）：文件级静态，仅桌面 CLI 可置 true；Web 默认 false。
+// 为 false 时 renderFrame 完全走 v0.6.0 旧路径，行为不变。
+static bool g_prototypeMode = false;
 
 // ============================================================
 //  一帧的全部工作
@@ -93,25 +98,34 @@ static void renderFrame()
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
-    if (g_ui.showPanel)
-        ui::drawControlPanel(render::cloudStats());
-
-    // 第 16 天：周期表是独立窗口，跟控制面板的显隐互不影响
-    ui::drawPeriodicTable(g_elements, g_configEngine, g_atom, g_periodic);
-
-    // 第 17 天：能级图跟着周期表的选择走（同一个元素、同一个离子）。
-    // 第 23 天起「看什么」只有 g_atom 一处，三个面板都不会各说各话。
-    if (g_energy.visible && !g_elements.empty())
+    if (g_prototypeMode)
     {
-        if (const chemistry::ElementMeta* current = g_elements.findByZ(g_atom.z))
-            ui::drawEnergyDiagram(g_elements, g_configEngine, current->Z,
-                                  g_atom.charge, g_energy);
+        // W0 原型：只画工作台宿主（顶栏 + 区域 + 分隔条 + 临时 InputText），
+        // 旧独立面板一律不画，避免与布局重叠。T2-03 起在 render 段接 3D 视口。
+        ui::drawWorkspacePrototype(nullptr);
     }
+    else
+    {
+        if (g_ui.showPanel)
+            ui::drawControlPanel(render::cloudStats());
 
-    // 第 23 天：2D 玻尔视图。
-    // 注意这一行是切 2D/3D 时唯一的动作 —— 没有 render:: 调用、没有网格重建。
-    if (g_atom.view == app::ViewMode::Atom2D)
-        ui::drawAtomView2D(g_elements, g_atom);
+        // 第 16 天：周期表是独立窗口，跟控制面板的显隐互不影响
+        ui::drawPeriodicTable(g_elements, g_configEngine, g_atom, g_periodic);
+
+        // 第 17 天：能级图跟着周期表的选择走（同一个元素、同一个离子）。
+        // 第 23 天起「看什么」只有 g_atom 一处，三个面板都不会各说各话。
+        if (g_energy.visible && !g_elements.empty())
+        {
+            if (const chemistry::ElementMeta* current = g_elements.findByZ(g_atom.z))
+                ui::drawEnergyDiagram(g_elements, g_configEngine, current->Z,
+                                      g_atom.charge, g_energy);
+        }
+
+        // 第 23 天：2D 玻尔视图。
+        // 注意这一行是切 2D/3D 时唯一的动作 —— 没有 render:: 调用、没有网格重建。
+        if (g_atom.view == app::ViewMode::Atom2D)
+            ui::drawAtomView2D(g_elements, g_atom);
+    }
 
     // ---------- 场景同步：逐帧调用，参数没变就立刻返回 ----------
     // 点云（D20）、原子模型（D24）、离子晶体（D25）都是「内部比对标量，变了才重建」。
@@ -136,7 +150,7 @@ static void renderFrame()
 
     // 分子被隐藏时标签也不能留 —— 否则字母会浮在轨道形状上，指向不存在的原子。
     const bool moleculeVisible = !scene::moleculeHidden();
-    if (moleculeVisible)
+    if (!g_prototypeMode && moleculeVisible)
         ui::drawAtomLabels(view, projection);
 
     ImGui::Render();
@@ -144,7 +158,9 @@ static void renderFrame()
     // ---------- 场景绘制 ----------
     // 不透明 → 点云 → 半透明 三阶段的顺序在 render::drawScene() 内固定，
     // 与 D20–D26 的 main 完全一致。
-    render::drawScene(view, projection);
+    // W0 原型 T2-02 尚未接入视口渲染（T2-03 用 render::drawView 按区域矩形绘制）。
+    if (!g_prototypeMode)
+        render::drawScene(view, projection);
 
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
     glfwSwapBuffers(g_app.window);
@@ -166,6 +182,7 @@ int main(int argc, char** argv)
     if (opt.exitNow)
         return opt.exitCode;
 #endif
+    g_prototypeMode = opt.prototype;
 
     // ---------- 资源路径 ----------
     // 三级回退：当前工作目录 → exe 目录 → exe 上级目录。

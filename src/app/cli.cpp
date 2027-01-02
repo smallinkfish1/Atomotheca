@@ -484,6 +484,12 @@ Options parse(int argc, char** argv)
             opt.exitCode = 0;
             return opt;
         }
+        // W0 原型隐藏开关：不出现在 --help；必须在「未知参数当分子路径」的兜底之前拦截。
+        if (arg == "--w0-prototype")
+        {
+            opt.prototype = true;
+            continue;
+        }
 
         // --dump 排他执行：打印完就退出，不初始化 GLFW，也不需要分子文件
         if (arg == "--dump")

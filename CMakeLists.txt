@@ -149,6 +149,7 @@ add_executable(molecule_viewer
 
     # ---- app 层：状态 / 相机 / 应用逻辑 / 输入 / 命令行（不碰 OpenGL）----
     src/app/cli.cpp              # 第 21 天：命令行解析 + 五个 --dump
+    src/app/layout.cpp           # W0 T2-01：Blender 式区域树（纯逻辑）
     src/app/scene.cpp            # 第 21 天：分子加载、元素库、几何工具
     src/app/input.cpp            # 第 21 天：GLFW 回调 + 鼠标拾取
     src/app/excitation.cpp       # 第 26 天：电子跃迁演示状态机（吸收 → 回落）
@@ -180,6 +181,7 @@ add_executable(molecule_viewer
     src/ui/orbital_panel.cpp     # 第 18 天：轨道形状控制项
     src/ui/cloud_panel.cpp       # 第 20 天：电子云控制项
     src/ui/atom_view_2d.cpp      # 第 23 天：2D 玻尔视图（ImDrawList）
+    src/ui/workspace_host.cpp    # W0 T2-02：最小工作台宿主原型（--w0-prototype）
 )
 
 target_include_directories(molecule_viewer PRIVATE

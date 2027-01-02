@@ -1,7 +1,7 @@
 # W1–W3 细化任务包（T3-02 产出，待用户审批 D-10）
 
 > 产出日期：2027-01-02。前置：W0 已 GO（`reports/T2-05.md`）；Q1–Q8 已确认（`DECISIONS_REQUIRED.md`，全选 A，D-05 Crystal 暂不设）。
-> 状态：**D-10 已批准（2027-01-02，全部 25 任务 + layout 预算 ≤450 + W1-11 默认切新工作台留 `--legacy-ui`）**；W1 进行中：**W1-01 DONE**（报告 `reports/W1-01.md`），下一步 W1-02。
+> 状态：**D-10 已批准（2027-01-02，全部 25 任务 + layout 预算 ≤450 + W1-11 默认切新工作台留 `--legacy-ui`）**；W1 进行中：**W1-01、W1-02 DONE**（报告 `reports/W1-01.md`、`reports/W1-02.md`），下一步 W1-03。
 > 配套：[EXECUTION_PLAN.md](EXECUTION_PLAN.md)、[TASK_PACKAGES.md](TASK_PACKAGES.md)、[DEPENDENCY_MAP.md](DEPENDENCY_MAP.md)、[DECISIONS_REQUIRED.md](DECISIONS_REQUIRED.md)。
 > 通用规则：每任务写 `docs/development/reports/<TASK-ID>.md`，代码/报告提交 `dev-ui-blender`（worktree `../molecule-viewer-blender`），`main` 仅在用户同意时合并；`git add` 只列文件；不碰冻结项（`web/`、`web.yml`、`build.yml`、`src/app/input.cpp` 既有本地改动）；不建 tag、不改 `dev-ui-vim`/`devlog`。模型等级：`快速` / `均衡` / `强推理`；自主性：`AUTO` / `USER_GATE`。
 

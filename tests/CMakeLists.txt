@@ -68,6 +68,14 @@ add_executable(test_layout
 )
 target_include_directories(test_layout PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
+# W1-02：工作区模型（纯逻辑，只链 workspace_model.cpp + layout.cpp，不链 ImGui / GLFW / glad / GL）
+add_executable(test_workspace
+    test_workspace_model.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/workspace_model.cpp
+    ${CMAKE_SOURCE_DIR}/src/app/layout.cpp
+)
+target_include_directories(test_workspace PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
 # W0 T2-03/T2-04：视口坐标换算 + 拾取往返（纯逻辑，只含头文件 + glm，不链 ImGui / GLFW / GL）
 add_executable(test_viewport test_viewport.cpp)
 target_include_directories(test_viewport PRIVATE
@@ -81,4 +89,5 @@ add_test(NAME chemistry_data COMMAND test_chemistry)
 add_test(NAME command COMMAND test_command)
 add_test(NAME mode COMMAND test_mode)
 add_test(NAME layout COMMAND test_layout)
+add_test(NAME workspace COMMAND test_workspace)
 add_test(NAME viewport COMMAND test_viewport)

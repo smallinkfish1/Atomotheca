@@ -564,13 +564,21 @@ void drawPropertiesEditor(const app::Rect& rect, EditorInstanceState& instance, 
 
 
 // ==================== 3D 标签 ====================
-void drawAtomLabels(const glm::mat4& view, const glm::mat4& projection)
+namespace
+{
+// W1-08：标签绘制共用实现。rect 是 View3D 内容矩形（逻辑像素）；
+// 局部像素坐标由 picking::worldToScreen 用 rect 宽高算出，再平移到屏幕坐标，
+// 并裁剪到 rect 内（不溢出到相邻编辑器）。
+void drawAtomLabelsImpl(const app::Rect& rect, const glm::mat4& view, const glm::mat4& projection)
 {
     if (!g_ui.showSelectedLabels && !g_ui.showAllLabels)
         return;
 
     ImDrawList* fg = ImGui::GetForegroundDrawList();
     if (fg == nullptr) return;
+    if (rect.w <= 0.0f || rect.h <= 0.0f) return;
+
+    fg->PushClipRect(ImVec2(rect.x, rect.y), ImVec2(rect.x + rect.w, rect.y + rect.h), true);
 
     for (int i = 0; i < static_cast<int>(g_app.molecule.atoms.size()); ++i)
     {
@@ -581,15 +589,13 @@ void drawAtomLabels(const glm::mat4& view, const glm::mat4& projection)
 
         float sx = 0.0f, sy = 0.0f;
         if (!picking::worldToScreen(wp, view, projection,
-                                    static_cast<float>(g_winW),
-                                    static_cast<float>(g_winH),
-                                    sx, sy))
+                                    rect.w, rect.h, sx, sy))
             continue;
 
         // 视口外（留 60 像素余量）不画：ImGui 不做裁剪，画了也白算
         if (sx < -60.0f || sy < -60.0f ||
-            sx > static_cast<float>(g_winW) + 60.0f ||
-            sy > static_cast<float>(g_winH) + 60.0f)
+            sx > rect.w + 60.0f ||
+            sy > rect.h + 60.0f)
             continue;
 
         char buf[64];
@@ -597,7 +603,9 @@ void drawAtomLabels(const glm::mat4& view, const glm::mat4& projection)
                       g_app.molecule.atoms[i].element.c_str(), i + 1);
 
         const ImVec2 textSize = ImGui::CalcTextSize(buf);
-        const ImVec2 pos(sx - textSize.x * 0.5f, sy - 30.0f);
+        const float px = rect.x + sx;
+        const float py = rect.y + sy;
+        const ImVec2 pos(px - textSize.x * 0.5f, py - 30.0f);
 
         const ImU32 bgCol   = sel ? IM_COL32(60, 45, 10, 230)
                                   : IM_COL32(20, 20, 30, 200);
@@ -615,6 +623,21 @@ void drawAtomLabels(const glm::mat4& view, const glm::mat4& projection)
 
         fg->AddText(pos, textCol, buf);
     }
+
+    fg->PopClipRect();
+}
+}   // namespace
+
+void drawAtomLabels(const glm::mat4& view, const glm::mat4& projection)
+{
+    // legacy 路径：整窗视口（0,0,g_winW,g_winH），与 W0 之前行为一致。
+    drawAtomLabelsImpl(app::Rect{0.0f, 0.0f, static_cast<float>(g_winW), static_cast<float>(g_winH)},
+                       view, projection);
+}
+
+void drawAtomLabelsInRect(const app::Rect& rect, const glm::mat4& view, const glm::mat4& projection)
+{
+    drawAtomLabelsImpl(rect, view, projection);
 }
 
 }   // namespace ui

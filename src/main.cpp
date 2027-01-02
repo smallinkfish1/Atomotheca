@@ -154,8 +154,21 @@ static void renderFrame()
 
     // 分子被隐藏时标签也不能留 —— 否则字母会浮在轨道形状上，指向不存在的原子。
     const bool moleculeVisible = !scene::moleculeHidden();
-    if (!g_prototypeMode && moleculeVisible)
-        ui::drawAtomLabels(view, projection);
+    if (moleculeVisible)
+    {
+        if (!g_prototypeMode)
+        {
+            ui::drawAtomLabels(view, projection);
+        }
+        else if (hasPrototypeViewport && prototypeViewport.w > 0.0f && prototypeViewport.h > 0.0f)
+        {
+            // W1-08：标签坐标换算用 View3D 矩形宽高 + 与 render::drawView 相同的视口宽高比投影，
+            // 并裁剪到视口矩形内（不溢出到相邻编辑器）。
+            const glm::mat4 viewportProjection =
+                camera::projection(prototypeViewport.w / prototypeViewport.h);
+            ui::drawAtomLabelsInRect(prototypeViewport, view, viewportProjection);
+        }
+    }
 
     ImGui::Render();
 

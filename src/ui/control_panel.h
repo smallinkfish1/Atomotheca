@@ -24,4 +24,8 @@ void drawPropertiesEditor(const app::Rect& rect, EditorInstanceState& instance, 
 
 void drawAtomLabels(const glm::mat4& view, const glm::mat4& projection);
 
+// W1-08：在给定 View3D 内容矩形内画 3D 标签（投影换算用矩形宽高，绘制裁剪到 rect 内，
+// 不溢出到相邻编辑器；与 render::drawView 的视口矩形/投影一致）。
+void drawAtomLabelsInRect(const app::Rect& rect, const glm::mat4& view, const glm::mat4& projection);
+
 }   // namespace ui

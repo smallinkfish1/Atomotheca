@@ -26,7 +26,7 @@ version: 0.6.0
 | 构建 / 回归 | Linux Release 构建 0 warning；`--version` → `Molecule Viewer v0.6.0`；30 条 CLI 回归通过（29 条与 `build/regress/d41` 逐字节一致，`--dump-levels U` 正常）；`--dump-cache-stats` exit 0 |
 | Tag | 已打 tag 保留不动：`v0.6.0`（`d49983b`）、历史 Vim 预览 `v0.7.0-alpha1`（`f5851d8`）/ `v0.7.0-alpha2`（`eca04c4`）；当前 main 未打新 tag |
 | 冻结未提交 | `src/app/input.cpp` 的既有本地改动；`web/`、`.github/workflows/web.yml` 未跟踪；均不提交、不修改 |
-| 当前主线 | 阶段 E 改为 **Blender 式 UI**（基线 = main `f7e3e70`，开发在 `dev-ui-blender`）；`docs/development/` 执行计划：Batch 0 已完成、Batch 1 GitHub tracker 暂缓、W0 进行中（T2-01 完成，T2-02..T2-04 待做）；Q2–Q8 已确认（2027-01-01 全 A；D-05 Crystal 暂不设）；原 Vim 计划 D46–D49 不再推进 |
+| 当前主线 | 阶段 E 改为 **Blender 式 UI**（基线 = main `f7e3e70`，开发在 `dev-ui-blender`）；`docs/development/` 执行计划：Batch 0 已完成、Batch 1 GitHub tracker 暂缓、**W0 代码完成（T2-01..T2-04 DONE，`dev-ui-blender`）**、T2-05 `WAITING_USER`（等用户六项 GUI 验收 + GO/NO-GO，见 `docs/development/reports/T2-05.md`）；Q2–Q8 已确认（2027-01-01 全 A；D-05 Crystal 暂不设）；原 Vim 计划 D46–D49 不再推进 |
 
 ## §2 阶段总表
 
@@ -37,7 +37,7 @@ version: 0.6.0
 | S-C | C 周期表补全与元素详情 / 离子（D34–D38） | `0.5.x` | D38 | `v0.5.0`（`932c4bb` 已打） | DONE |
 | S-D | D 能级图与轨道面板接入新引擎（D39–D42） | `0.6.x` | D42 | `v0.6.0`（`d49983b` 已打） | DONE（当前 main 代码基线） |
 | S-E-old | 原 E Vim 式 Shell（D43–D49） | `0.7.0-alphaN`（历史） | D43–D49 | `v0.7.0-alpha1/2`（历史预览） | **已回退**：D43–D45 代码保存在 `dev-ui-vim`（`07ea1b5`）；D46–D49 `SUPERSEDED`，不在 main |
-| S-E | E Blender 式工作台（重做，目标 `1.0.0`） | `0.8.0-alphaN`（Q7 已定）→ `1.0.0` | 待重排（W0 → W1–W3） | — | `PARTIAL`：Batch 0 已完成；W0 进行中（T2-01 完成）；Q2–Q8 已确认（全 A）；`dev-ui-blender` 已建 worktree `../molecule-viewer-blender` |
+| S-E | E Blender 式工作台（重做，目标 `1.0.0`） | `0.8.0-alphaN`（Q7 已定）→ `1.0.0` | 待重排（W0 → W1–W3） | — | `PARTIAL`：Batch 0 已完成；W0 代码完成（T2-01..T2-04，构建 0 warning、ctest 7/7、30 回归 29/29），T2-05 `WAITING_USER`（待用户六项 GUI 验收）；Q2–Q8 已确认（全 A）；worktree `../molecule-viewer-blender` |
 | S-F | F 原子浏览增强（3D 电子运动、能层间距/聚焦、2D 课本示意图、`--dump-schematic`） | `1.1.0` | 原 D50–D56 | — | PLANNED |
 | S-P | P GT 周期表专项 | `1.2.0` | 原 D57–D61 | — | PLANNED |
 | S-G | G 分子编辑器 | `1.3.0` | 原 D62–D68 | — | PLANNED |
@@ -103,7 +103,7 @@ Blender UI 预览线建议另起 `0.8.0-alphaN`（待 Q7 确认）。
 
 已确认（2027-01-01 用户评审）：布局采用 **方案 A 自研 `app/layout.*` AreaLayout**（非 docking ImGui 1.90.9，不动 `build.yml`）；
 旧功能迁到 Editor / Workspace；先 W0 原型验证再定排期。
-Batch 0 工程基线（T0-01..T0-04）已完成；Batch 1 GitHub tracker 暂缓；W0 进行中（T2-01 完成，T2-02..T2-04 待做）。未开始：W1、W2、W3。Q2–Q8 已确认（2027-01-01 全 A；Crystal 暂不设）。工期基准：约 15–22 个开发日（W0 0.5–1 天硬上限 1.5 → W1 5–7 → W2 5–7 → W3 3–5），
+Batch 0 工程基线（T0-01..T0-04）已完成；Batch 1 GitHub tracker 暂缓；W0 代码完成（T2-01..T2-04 DONE，`--w0-prototype` 原型），T2-05 `WAITING_USER`（等用户 GUI 六项验收与 GO/NO-GO，清单见 `docs/development/reports/T2-05.md`）。未开始：W1、W2、W3。Q2–Q8 已确认（2027-01-01 全 A；Crystal 暂不设）。工期基准：约 15–22 个开发日（W0 0.5–1 天硬上限 1.5 → W1 5–7 → W2 5–7 → W3 3–5），
 **非承诺**，W0 通过后重估。迁移硬顺序：功能保全 → 基础布局 → 视口交互 → 视觉打磨 → 可选手势。
 
 ## §7 占位行为与精确文案（`dev-ui-vim` 分支历史 / 当前 main 适用项）
@@ -125,7 +125,7 @@ Batch 0 工程基线（T0-01..T0-04）已完成；Batch 1 GitHub tracker 暂缓�
 | Windows MSVC 构建产物运行 | `UNVERIFIED` | CI 编译通过（历史） | 需要 Windows 实机 |
 | Web / WASM | `FROZEN` / `UNVERIFIED` | D27 曾用无头 Chromium 实测基础交互 | 改动冻结未提交；完整版留阶段 I |
 | macOS | `UNVERIFIED` | 仅路径适配代码 | 未构建/运行 |
-| Blender UI W0–W3 | `PARTIAL`（W0） | Batch 0 已完成；W0 T2-01 完成，下一步 T2-02..T2-04（方案原文见归档） | Q2–Q8 已确认（全 A）；通过 W0 六项验收后再重估 W1–W3 |
+| Blender UI W0–W3 | `PARTIAL`（W0 代码完成；T2-05 `WAITING_USER`） | T2-01..T2-04 完成（报告 `T2-01..T2-05`）；构建 0 warning、ctest 7/7（6457/48/28170/675/18/221/66）、30 回归 29/29；`--w0-prototype` 默认关闭 | Q2–Q8 已确认（全 A）；待用户按 `T2-05.md` 六项 GUI 验收给 GO/NO-GO；通过后再重估 W1–W3 |
 
 ## §9 维护规则
 

@@ -68,6 +68,13 @@ add_executable(test_layout
 )
 target_include_directories(test_layout PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
+# W1-03：编辑器元数据表 + 最小主题（纯逻辑，不链 ImGui / GLFW / glad / GL）
+add_executable(test_editor_registry
+    test_editor_registry.cpp
+    ${CMAKE_SOURCE_DIR}/src/ui/editor_registry.cpp
+)
+target_include_directories(test_editor_registry PRIVATE ${CMAKE_SOURCE_DIR}/src)
+
 # W1-02：工作区模型（纯逻辑，只链 workspace_model.cpp + layout.cpp，不链 ImGui / GLFW / glad / GL）
 add_executable(test_workspace
     test_workspace_model.cpp
@@ -90,4 +97,5 @@ add_test(NAME command COMMAND test_command)
 add_test(NAME mode COMMAND test_mode)
 add_test(NAME layout COMMAND test_layout)
 add_test(NAME workspace COMMAND test_workspace)
+add_test(NAME editor_registry COMMAND test_editor_registry)
 add_test(NAME viewport COMMAND test_viewport)

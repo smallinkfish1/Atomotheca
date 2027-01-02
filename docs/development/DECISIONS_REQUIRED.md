@@ -16,7 +16,7 @@
 | D-05 | Q6 工作区清单（是否加 Molecules 等；Crystal 暂不设） | 产品 | 影响 W1 预置布局（不阻塞 W0） | RESOLVED（2027-01-01 选 A；Crystal 暂不设） |
 | D-06 | Q7 排期与 Blender UI 预览版本线 | 计划/发布 | 影响 T3-02、里程碑与版本号（不阻塞 W0） | RESOLVED（2027-01-01 选 A） |
 | D-07 | Q8 同类编辑器重复打开与 `join` 范围 | 架构/交互 | 影响 T3-02 与 W1（不阻塞 W0） | RESOLVED（2027-01-01 选 A） |
-| D-08 | W0 不通过 / 输入路由失败时的方案取舍（含是否解冻 `input.cpp`） | 架构 | 阻塞 W0 后续（仅在 T2-05/异常时触发） | PENDING（条件触发；用户倾向 A，触发时仍需批准） |
+| D-08 | W0 不通过 / 输入路由失败时的方案取舍（含是否解冻 `input.cpp`） | 架构 | 阻塞 W0 后续（仅在 T2-05/异常时触发） | RESOLVED（2027-01-02：W0 GO，未触发；Ctrl+O 按 A 接受为 W0 已知限制，不解冻 `input.cpp`） |
 | D-09 | GitHub 手动前置未补齐时的处理（剩余 milestones / Project / Views） | 流程/范围 | 阻塞 T1-02（Batch 1 出口） | RESOLVED（2027-01-01 用户选 C：暂缓 tracker，Batch 1 = DEFERRED） |
 | D-10 | 审批 W1–W3 细化任务包后再开工 | 计划 | 阻塞 W1 代码（W0 后触发） | DEFERRED |
 
@@ -105,7 +105,7 @@
 
 ## D-08 — W0 不通过 / 输入路由失败时的方案取舍（条件触发）
 
-- **状态：PENDING（条件触发）**：2027-01-01 用户标注倾向 **A**（最小解冻 `input.cpp` 片段），但仅在触发时生效，且必须停下给出证据与最小 diff、经用户明确批准后才可改动。
+- **状态：RESOLVED（2027-01-02）— W0 验收 GO，未触发**：用户确认 `Ctrl+O` 仍弹旧 `Open molecule file` 对话框，并选 **A：接受为 W0 已知限制**（不解冻 `src/app/input.cpp`；W1/W2 替换旧输入路径时一并解决）。A/B/C/D 候选仅留备查。
 
 - **触发条件（任一）**：
   1. `WantCaptureMouse` 无法压住冻结的 `src/app/input.cpp` 旧鼠标回调（导致双旋转/误拾取/无法隔离）；

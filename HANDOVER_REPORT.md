@@ -22,7 +22,7 @@ version: 0.6.0
   - `dev-ui-blender` = `f7e3e70`（与 main 同基线，后续文档同步会继续 fast-forward）：Blender 式 UI 开发起点。
   - `devlog` = `ac3be39`：逐日原理 / 截图 / 发布说明（CI Release 正文来源），未动。
 - 主文档已于 2027-01-01 同步到回退现状（README/AGENTS/5 份主文档）；旧计划原文仍在 `devlog/archive/`（只读历史）。
-- 执行计划：`docs/development/`（14 任务包 / 4 批次）；**Batch 0 工程基线整理已做（T0-01..T0-04，报告在 `docs/development/reports/`）**；**Batch 1 GitHub tracker 暂缓**（用户 2027-01-01 决定；Issues 0 条，连接器无写权限）；**W0 代码完成（T2-01..T2-04 DONE，提交在 `dev-ui-blender`）**，T2-05 `WAITING_USER`：按 `docs/development/reports/T2-05.md` 的六项 GUI 验收清单在带显示器的机器上验收并给 GO/NO-GO（`cmake-build-w0/molecule_viewer --w0-prototype`）。**Q2–Q8 已于 2027-01-01 全部确认（选 A；D-05 Crystal 暂不设）**。
+- 执行计划：`docs/development/`（14 任务包 / 4 批次）；**Batch 0 工程基线整理已做（T0-01..T0-04，报告在 `docs/development/reports/`）**；**Batch 1 GitHub tracker 暂缓**（用户 2027-01-01 决定；Issues 0 条，连接器无写权限）；**W0 DONE（2027-01-02 用户 GUI 验收 GO；T2-01..T2-04 代码 + T2-05 报告在 `dev-ui-blender`；Ctrl+O 按 A 接受为已知限制）**；下一步 T3-02 产出 W1–W3 细化任务包，等用户审批（D-10）后才写 W1。**Q2–Q8 已于 2027-01-01 全部确认（选 A；D-05 Crystal 暂不设）**。
 - 冻结未提交（保留不动）：`src/app/input.cpp` 的既有本地改动、`web/`、`.github/workflows/web.yml`。
 - 版本 / tag：`CMakeLists.txt` `project(VERSION 0.6.0)`；已有 tag 保留：`v0.6.0`（`d49983b`）、历史 Vim 预览 `v0.7.0-alpha1`（`f5851d8`）/ `v0.7.0-alpha2`（`eca04c4`）；当前 main 未打新 tag。
 
@@ -52,7 +52,7 @@ version: 0.6.0
 
 **用户侧待办**
 - ~~回答 Q2–Q8~~（2027-01-01 已确认）。
-- **T2-05 W0 六项 GUI 验收 + GO/NO-GO（已就绪，`WAITING_USER`）**：清单、命令与预期现象见 `docs/development/reports/T2-05.md`（worktree `../molecule-viewer-blender`，构建目录 `cmake-build-w0`）。
+- ~~T2-05 W0 GUI 验收~~ **已完成（2027-01-02 GO）**；下一步待办：**审批 T3-02 产出的 W1–W3 细化任务包（D-10）**（见 `docs/development/W1_W3_PLAN.md`）。
 - GUI 自查（如需）：`./build/molecule_viewer`（本环境无显示服务器，AI 未跑 GUI）；操作/键位见 README 与 `--help`。
 - 版本 tag：当前 main 版本 `0.6.0`，不自动打 tag；`v0.6.0` 已存在历史 tag；如要为回退基线打新 tag 需另行命名（用户决定）。
 - Windows 实机运行验证（历史未做）。
@@ -60,6 +60,8 @@ version: 0.6.0
 ## §4 下一步（按顺序，不跳步；在 `dev-ui-blender` 分支进行）
 
 先切分支：`git switch dev-ui-blender`（与 main 同步时先 `git merge --ff-only main` 或快进）。Blender UI 代码只进 `dev-ui-blender`，不直接改 main / `dev-ui-vim`。W0 起使用独立 worktree `../molecule-viewer-blender`（检出 `dev-ui-blender`）。
+
+> **2027-01-02 更新**：W0 已 GO（T2-05 DONE）。下一步 T3-02 W1–W3 任务包见 [docs/development/W1_W3_PLAN.md](docs/development/W1_W3_PLAN.md)；**用户审批 D-10 前不写 W1 代码**。
 
 > **2027-01-01 更新**：详细任务拆分见 [docs/development/EXECUTION_PLAN.md](docs/development/EXECUTION_PLAN.md) 与 [TASK_PACKAGES.md](docs/development/TASK_PACKAGES.md)；GitHub tracker（Batch 1）按用户决定暂缓；W0 按 `T2-01..T2-05` 执行，不依赖 Q2–Q8。Q2–Q8 在 W1 开工前定稿（`DECISIONS_REQUIRED.md` D-01..D-07）。
 

@@ -98,52 +98,41 @@ int maxPeriod(const chemistry::ElementDatabase& db)
 } // namespace
 
 // ============================================================
-//  窗口
+//  W1-05：新工作台编辑器入口（在给定 rect 内绘制）
 // ============================================================
-void drawPeriodicTable(const chemistry::ElementDatabase& db,
-                       const chemistry::ElectronConfigEngine& engine,
-                       app::AtomState& atom,
-                       PeriodicTableState& state)
+void drawPeriodicEditor(const app::Rect& rect, EditorInstanceState& instance,
+                        const EditorDrawEnv& env)
 {
-    if (!state.visible) return;
+    (void)instance;   // 周期表无实例私有状态：选中元素/电荷在共享 AtomState 里
+    if (rect.w <= 0.0f || rect.h <= 0.0f) return;
 
-    const ImGuiIO& io = ImGui::GetIO();
+    // 内容裁剪到编辑器矩形：不溢出到相邻区域。
+    ImGui::SetCursorScreenPos(ImVec2(rect.x, rect.y));
+    ImGui::PushClipRect(ImVec2(rect.x, rect.y), ImVec2(rect.x + rect.w, rect.y + rect.h), true);
 
-    // 窗口宽度由「屏幕能给多少」推出默认格子宽度：1280/800 下 32 px，
-    // 640 下约 30 px，更窄时继续缩到 20 px 以下（只显示符号）再改用横向滚动。
-    const float defaultCellW = cellWidthForDisplay(io.DisplaySize.x);
-    const float winW = std::min(tableWindowWidth(defaultCellW),
-                                std::max(200.0f, io.DisplaySize.x - 8.0f));
-
-    // 默认贴着右边放，避开左侧 340px 的控制面板。
-    // 屏幕太窄时（比如 Web 上的小窗口）退回到左上角，至少还能拖动。
-    float posX = io.DisplaySize.x - winW - 16.0f;
-    if (posX < 360.0f) posX = 10.0f;
-    const float maxPosX = std::max(4.0f, io.DisplaySize.x - winW - 4.0f);
-    if (posX > maxPosX) posX = maxPosX;
-
-    ImGui::SetNextWindowPos(ImVec2(posX, 60.0f), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(winW, 0.0f), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowBgAlpha(0.92f);
-
-    // 窗口被拖窄时格子跟内容区一起缩；缩到最小仍然放不下就出横向滚动条。
-    if (!ImGui::Begin("Periodic Table", &state.visible, ImGuiWindowFlags_HorizontalScrollbar))
+    const chemistry::ElementDatabase* dbPtr = env.elements;
+    const chemistry::ElectronConfigEngine* enginePtr = env.engine;
+    app::AtomState* atomPtr = env.atom;
+    if (!dbPtr || !enginePtr || !atomPtr)
     {
-        ImGui::End();
+        ImGui::TextDisabled("Periodic: data unavailable.");
+        ImGui::PopClipRect();
         return;
     }
-
+    const chemistry::ElementDatabase& db = *dbPtr;
+    const chemistry::ElectronConfigEngine& engine = *enginePtr;
+    app::AtomState& atom = *atomPtr;
     if (db.empty())
     {
         ImGui::TextDisabled("Element database not loaded.");
-        ImGui::End();
+        ImGui::PopClipRect();
         return;
     }
 
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const int   rows = maxPeriod(db);
 
-    const float contentW = ImGui::GetContentRegionAvail().x;
+    const float contentW = rect.w;   // W1-05：按给定 rect 宽度布局（不再读窗口内容区）
     const float cellW = std::clamp(
         (contentW - kLabelColWidth) / static_cast<float>(kTableGroups) - kCellGapWidth,
         kCellMinWidth, kCellMaxWidth);
@@ -464,6 +453,58 @@ void drawPeriodicTable(const chemistry::ElementDatabase& db,
     ImGui::Separator();
     ImGui::TextDisabled("V  2D / 3D view        A  3D atom model");
     ImGui::TextDisabled("+/-  change charge     N / E  nucleus / shells");
+
+    ImGui::PopClipRect();
+}
+
+// ============================================================
+//  旧窗口 wrapper（W1 期间仍供 legacy 路径使用；内容与 drawPeriodicEditor 共用）
+// ============================================================
+void drawPeriodicTable(const chemistry::ElementDatabase& db,
+                       const chemistry::ElectronConfigEngine& engine,
+                       app::AtomState& atom,
+                       PeriodicTableState& state)
+{
+    if (!state.visible) return;
+
+    const ImGuiIO& io = ImGui::GetIO();
+
+    // 窗口宽度由「屏幕能给多少」推出默认格子宽度：1280/800 下 32 px，
+    // 640 下约 30 px，更窄时继续缩到 20 px 以下（只显示符号）再改用横向滚动。
+    const float defaultCellW = cellWidthForDisplay(io.DisplaySize.x);
+    const float winW = std::min(tableWindowWidth(defaultCellW),
+                                std::max(200.0f, io.DisplaySize.x - 8.0f));
+
+    // 默认贴着右边放，避开左侧 340px 的控制面板。
+    // 屏幕太窄时（比如 Web 上的小窗口）退回到左上角，至少还能拖动。
+    float posX = io.DisplaySize.x - winW - 16.0f;
+    if (posX < 360.0f) posX = 10.0f;
+    const float maxPosX = std::max(4.0f, io.DisplaySize.x - winW - 4.0f);
+    if (posX > maxPosX) posX = maxPosX;
+
+    ImGui::SetNextWindowPos(ImVec2(posX, 60.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(winW, 0.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowBgAlpha(0.92f);
+
+    // 窗口被拖窄时格子跟内容区一起缩；缩到最小仍然放不下就出横向滚动条。
+    if (!ImGui::Begin("Periodic Table", &state.visible, ImGuiWindowFlags_HorizontalScrollbar))
+    {
+        ImGui::End();
+        return;
+    }
+
+    const ImVec2 contentPos = ImGui::GetCursorScreenPos();
+    const ImVec2 contentAvail = ImGui::GetContentRegionAvail();
+    EditorDrawEnv env;
+    env.winW = io.DisplaySize.x;
+    env.winH = io.DisplaySize.y;
+    env.elements = &db;
+    env.engine = &engine;
+    env.atom = &atom;
+    EditorInstanceState instance;
+    const app::Rect contentRect{contentPos.x, contentPos.y,
+                                std::max(0.0f, contentAvail.x), std::max(0.0f, contentAvail.y)};
+    drawPeriodicEditor(contentRect, instance, env);
 
     ImGui::End();
 }

@@ -9,8 +9,10 @@
 #pragma once
 
 #include "app/atom_state.h"
+#include "app/layout.h"
 #include "chemistry/electron_config.h"
 #include "chemistry/element_database.h"
+#include "ui/editor_registry.h"
 
 namespace ui
 {
@@ -34,6 +36,13 @@ void drawPeriodicTable(const chemistry::ElementDatabase& db,
                        const chemistry::ElectronConfigEngine& engine,
                        app::AtomState& atom,
                        PeriodicTableState& state);
+
+// W1-05：新工作台编辑器入口 —— 在给定 rect 内绘制周期表内容（网格 + 选中元素详情 + 氧化态按钮）。
+// 不创建窗口、不读窗口全局；db / engine / atom 从 env 取（宿主每帧填，空则画占位）。
+// 旧 drawPeriodicTable 窗口 wrapper 继续复用同一实现，保证 legacy 外观/行为等价。
+void drawPeriodicEditor(const app::Rect& rect,
+                        EditorInstanceState& instance,
+                        const EditorDrawEnv& env);
 
 // 以 ASCII 把周期表打到标准输出（--dump-table 用）。
 //

@@ -86,6 +86,33 @@ void testAvailability()
     CHECK(!ui::editorAllowsMultiInstance(EditorType::Edit));
 }
 
+// 测试用假绘制入口（只验证 setEditorDrawFn 能改表项并被 editorDrawFn / editorTable 看到）。
+void dummyDraw(const app::Rect&, ui::EditorInstanceState&, const ui::EditorDrawEnv&) {}
+
+void testSetDrawFn()
+{
+    // 初态：未绑定（迁移动画前全 nullptr；此处断言与表项一致，不写死 nullptr）。
+    const ui::EditorMeta* before = ui::editorMeta(EditorType::Periodic);
+    CHECK(before != nullptr);
+    CHECK(ui::editorDrawFn(EditorType::Periodic) == before->draw);
+
+    ui::setEditorDrawFn(EditorType::Periodic, &dummyDraw);
+    CHECK(ui::editorDrawFn(EditorType::Periodic) == &dummyDraw);
+    CHECK(ui::editorMeta(EditorType::Periodic)->draw == &dummyDraw);
+    // 仅目标项变化，其他项不受影响。
+    CHECK(ui::editorDrawFn(EditorType::View3D) == ui::editorMeta(EditorType::View3D)->draw);
+    CHECK(ui::editorDrawFn(EditorType::Energy) == ui::editorMeta(EditorType::Energy)->draw);
+
+    // 未知类型：不崩、无效果。
+    ui::setEditorDrawFn(EditorType::Empty, &dummyDraw);
+    CHECK(ui::editorMeta(EditorType::Empty) == nullptr);
+    CHECK(ui::editorDrawFn(EditorType::Empty) == nullptr);
+
+    // 还原，避免影响同进程其他断言。
+    ui::setEditorDrawFn(EditorType::Periodic, before->draw);
+    CHECK(ui::editorDrawFn(EditorType::Periodic) == before->draw);
+}
+
 void testUnknownAndTheme()
 {
     // 未收录类型：不崩，有安全默认。
@@ -126,6 +153,7 @@ int main()
 {
     testTable();
     testAvailability();
+    testSetDrawFn();
     testUnknownAndTheme();
     TEST_MAIN_END();
 }

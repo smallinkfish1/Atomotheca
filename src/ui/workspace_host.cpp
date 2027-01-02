@@ -10,6 +10,7 @@
 #include "app/scene.h"
 #include "picking.h"
 #include "ui/editor_registry.h"
+#include "ui/periodic_table.h"
 #include "ui/theme_min.h"
 #include "ui/viewport_rect.h"
 #include "ui/workspace_model.h"
@@ -47,6 +48,8 @@ struct HostState
             if (const app::AreaNode* root = model.current().tree.root())
                 model.setRatio(root->id, 0.6f);
         }
+        // W1-05：已迁移编辑器的绘制入口绑定到 registry 表（其余仍为 nullptr → 占位）。
+        setEditorDrawFn(app::EditorType::Periodic, &drawPeriodicEditor);
     }
 };
 
@@ -356,6 +359,10 @@ bool drawWorkspaceHost(app::Rect* outViewport)
     env.winH = bodyAvail.y;
     const ImGuiIO& io = ImGui::GetIO();
     env.uiScale = (io.DisplayFramebufferScale.x > 0.0f) ? io.DisplayFramebufferScale.x : 1.0f;
+    // W1-05：共享会话数据指针（从 app_state 取，不新增全局）。
+    env.elements = &g_elements;
+    env.engine = &g_configEngine;
+    env.atom = &g_atom;
 
     bool treeChanged = false;
     for (const app::AreaRect& ar : rects.areas)

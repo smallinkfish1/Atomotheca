@@ -8,8 +8,9 @@ namespace ui
 namespace
 {
 
-// 顺序固定；图标占位字符互不重复（ASCII）。draw 由 W1-05..W1-07 迁移任务逐项填入。
-constexpr EditorMeta kEditors[kEditorKindCount] = {
+// 顺序固定；图标占位字符互不重复（ASCII）。draw 由 W1-05..W1-07 迁移任务经
+// setEditorDrawFn()（host 初始化时）逐项绑定。
+EditorMeta kEditors[kEditorKindCount] = {
     {app::EditorType::View3D,      "3D Viewport",    '3', true,  false, nullptr},
     {app::EditorType::Outliner,    "Outliner",       'O', true,  true,  nullptr},
     {app::EditorType::Properties,  "Properties",     'P', true,  true,  nullptr},
@@ -66,6 +67,18 @@ EditorDrawFn editorDrawFn(app::EditorType type)
 {
     const EditorMeta* meta = editorMeta(type);
     return meta ? meta->draw : nullptr;
+}
+
+void setEditorDrawFn(app::EditorType type, EditorDrawFn fn)
+{
+    for (int i = 0; i < kEditorKindCount; ++i)
+    {
+        if (kEditors[i].type == type)
+        {
+            kEditors[i].draw = fn;
+            return;
+        }
+    }
 }
 
 } // namespace ui

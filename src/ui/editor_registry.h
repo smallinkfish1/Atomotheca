@@ -7,15 +7,29 @@
 #include "app/layout.h"
 #include "ui/workspace_model.h"
 
+namespace chemistry
+{
+class ElementDatabase;
+class ElectronConfigEngine;
+}
+namespace app
+{
+struct AtomState;
+}
+
 namespace ui
 {
 
-// 绘制环境：由 host 每帧填充（逻辑窗口尺寸与 DPI 缩放）；不进全局状态。
+// 绘制环境：由 host 每帧填充（逻辑窗口尺寸与 DPI 缩放 + 共享会话数据指针）；不进全局状态。
 struct EditorDrawEnv
 {
     float winW = 0.0f;
     float winH = 0.0f;
     float uiScale = 1.0f;
+    // W1-05 起：宿主从 app_state 取指针填入；任一为 nullptr 时编辑器应画占位或安全返回。
+    const chemistry::ElementDatabase* elements = nullptr;
+    const chemistry::ElectronConfigEngine* engine = nullptr;
+    app::AtomState* atom = nullptr;
 };
 
 using EditorDrawFn = void (*)(const app::Rect& rect, EditorInstanceState& instance, const EditorDrawEnv& env);
@@ -41,5 +55,9 @@ char editorIcon(app::EditorType type);                  // 未收录返回 '?'
 bool editorAvailable(app::EditorType type);
 bool editorAllowsMultiInstance(app::EditorType type);
 EditorDrawFn editorDrawFn(app::EditorType type);
+
+// W1-05：把已迁移编辑器的绘制入口绑定到表项（host 初始化时调用一次；未绑定则为 nullptr）。
+// 注册的是编译期已知的固定编辑器，不是插件注册。
+void setEditorDrawFn(app::EditorType type, EditorDrawFn fn);
 
 } // namespace ui

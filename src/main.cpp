@@ -37,6 +37,7 @@
 #include "ui/control_panel.h"
 #include "ui/energy_diagram.h"
 #include "ui/periodic_table.h"
+#include "ui/theme_min.h"
 #include "ui/viewport_rect.h"
 #include "ui/workspace_host.h"
 
@@ -103,9 +104,9 @@ static void renderFrame()
     bool hasPrototypeViewport = false;
     if (g_prototypeMode)
     {
-        // W0 原型：只画工作台宿主（顶栏 + 区域 + 分隔条 + 临时 InputText），
+        // W1（--w0-prototype 入口暂沿用）：完整工作台宿主（顶栏工作区标签 + 区域 + 菜单 + 分隔条）。
         // 旧独立面板一律不画，避免与布局重叠；同时收集本帧 View3D 的逻辑矩形。
-        hasPrototypeViewport = ui::drawWorkspacePrototype(&prototypeViewport);
+        hasPrototypeViewport = ui::drawWorkspaceHost(&prototypeViewport);
     }
     else
     {
@@ -174,7 +175,8 @@ static void renderFrame()
         {
             // 先整窗清 UI 底色（宿主窗口底色透明，分隔条/空隙不能残留上一帧 3D），
             // 再在视口矩形里画场景；没有 View3D 区域时只剩这层清屏。
-            render::clearFrame(fbW, fbH, 0.10f, 0.10f, 0.12f);
+            render::clearFrame(fbW, fbH, ui::kThemeMin.background.r, ui::kThemeMin.background.g,
+                               ui::kThemeMin.background.b);
             if (hasPrototypeViewport && prototypeViewport.w > 0.0f && prototypeViewport.h > 0.0f)
             {
                 const float scaleX = (g_winW > 0) ? static_cast<float>(fbW) / static_cast<float>(g_winW) : 1.0f;

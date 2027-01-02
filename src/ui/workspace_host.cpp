@@ -1,13 +1,18 @@
 // src/ui/workspace_host.cpp
-// W0 最小工作台宿主（T2-02）：验证「单全屏 NoDecoration 主窗口 + 绝对定位子区域 + 分隔条 + 区域菜单」。
-// 行为范围见 docs/development/TASK_PACKAGES.md T2-02；不做主题/图标/字体/旧面板迁移。
+// W1-04：完整工作台宿主。
+// 依赖 ui/workspace_model（工作区/区域/实例状态）、ui/editor_registry（编辑器元数据与绘制分派）、
+// ui/theme_min（最小 6 色主题）、ui/viewport_rect（视口局部坐标）。
+// 3D 场景本体仍由 main 的 render::drawView 绘制；这里只负责 ImGui 壳、区域菜单与视口输入路由。
 #include "ui/workspace_host.h"
 
 #include "app/app_state.h"
 #include "app/camera.h"
 #include "app/scene.h"
 #include "picking.h"
+#include "ui/editor_registry.h"
+#include "ui/theme_min.h"
 #include "ui/viewport_rect.h"
+#include "ui/workspace_model.h"
 
 #include <imgui.h>
 
@@ -20,9 +25,9 @@ namespace ui
 namespace
 {
 
-struct PrototypeState
+struct HostState
 {
-    app::AreaTree tree;            // 默认两栏：左 3D Viewport（约 60%）+ 右 Properties 占位
+    WorkspaceModel model;          // 3 个工作区 + 预留 Edit；每区 tree + instances
     bool draggingSplitter = false;
     app::AreaId dragSplitId = app::kInvalidAreaId;
     bool menuOpen = false;         // 本帧是否打开着区域菜单（打开时视口输入不生效）
@@ -32,38 +37,21 @@ struct PrototypeState
     ImVec2 lmbPress{0.0f, 0.0f};
     char textBuffer[64] = "focus test";
 
-    // T2-02 初版漏了默认双栏（只有单叶 View3D，右侧 Properties/InputText 看不到）。
-    // W0 验收反馈后修正：默认拆成 左 View3D + 右 Properties，比例 0.6。
-    PrototypeState()
+    // W1-04 临时默认布局：Atom 左 View3D 约 60% + 右 Properties（与 W0 观感一致）。
+    // W1-09 会改为 workspace_model 的三工作区预置布局并删掉这里的手工拆分。
+    HostState()
     {
-        const app::AreaId right = tree.split(1, app::SplitAxis::Horizontal, app::EditorType::Properties);
-        (void)right;
-        if (const app::AreaNode* root = tree.root())
-            tree.setRatio(root->id, 0.6f);
+        const app::AreaId right = model.split(1, app::SplitAxis::Horizontal, app::EditorType::Properties);
+        if (right != app::kInvalidAreaId)
+        {
+            if (const app::AreaNode* root = model.current().tree.root())
+                model.setRatio(root->id, 0.6f);
+        }
     }
 };
 
-// 文件级静态单实例：原型状态的唯一拥有者（进程内跨帧存活，不写 app_state.h 全局）。
-PrototypeState g_proto;
-
-const char* editorLabel(app::EditorType t)
-{
-    switch (t)
-    {
-    case app::EditorType::View3D:     return "3D Viewport";
-    case app::EditorType::Properties: return "Properties";
-    case app::EditorType::Empty:      return "Empty";
-    case app::EditorType::Outliner:   return "Outliner";
-    case app::EditorType::Periodic:   return "Periodic Table";
-    case app::EditorType::Energy:     return "Energy Levels";
-    case app::EditorType::Schematic2D:return "2D Schematic";
-    case app::EditorType::Library:    return "Library";
-    case app::EditorType::Output:     return "Output";
-    case app::EditorType::Preferences:return "Preferences";
-    case app::EditorType::Edit:       return "Edit";
-    default:                          return "None";
-    }
-}
+// 文件级静态单实例：宿主状态的唯一拥有者（进程内跨帧存活，不写 app_state.h 全局）。
+HostState g_host;
 
 // 与 app/layout.cpp 相同的切分公式：用于拖动分隔条时反推父节点矩形与比例。
 void splitSizes(float length, float ratio, float minSize, float& a, float& splitter, float& b)
@@ -105,12 +93,12 @@ bool findNodeRect(const app::AreaNode& node, const app::Rect& rect, app::AreaId 
 }
 
 // 拖动分隔条：把鼠标沿轴位置换算成 ratio 并 setRatio（clamp 由 layout 负责）。
-void dragSplitter(const app::Rect& client, app::AreaId splitId, const ImVec2& mouse)
+void dragSplitter(WorkspaceState& ws, const app::Rect& client, app::AreaId splitId, const ImVec2& mouse)
 {
-    const app::AreaNode* node = g_proto.tree.findNode(splitId);
-    if (!node || node->leaf || !g_proto.tree.root()) return;
+    const app::AreaNode* node = ws.tree.findNode(splitId);
+    if (!node || node->leaf || !ws.tree.root()) return;
     app::Rect parent;
-    if (!findNodeRect(*g_proto.tree.root(), client, splitId, &parent)) return;
+    if (!findNodeRect(*ws.tree.root(), client, splitId, &parent)) return;
 
     const bool horiz = node->axis == app::SplitAxis::Horizontal;
     const float length = horiz ? parent.w : parent.h;
@@ -122,7 +110,19 @@ void dragSplitter(const app::Rect& client, app::AreaId splitId, const ImVec2& mo
         ratio = (along - minSize) / (usable - 2.0f * minSize);
     else if (usable > 0.0f)
         ratio = along / usable;
-    g_proto.tree.setRatio(splitId, ratio);
+    ws.tree.setRatio(splitId, ratio);
+}
+
+// 供菜单灰显：目标叶子的兄弟是否也是叶子（Join Areas 仅此时可用，与 AreaTree::join 语义一致）。
+bool isJoinableSibling(const app::AreaNode* node, app::AreaId target)
+{
+    if (!node || node->leaf) return false;
+    if (node->first && node->first->leaf && node->first->id == target)
+        return node->second && node->second->leaf;
+    if (node->second && node->second->leaf && node->second->id == target)
+        return node->first && node->first->leaf;
+    return isJoinableSibling(node->first.get(), target) ||
+           isJoinableSibling(node->second.get(), target);
 }
 
 // 视口内左键拾取：与旧 input.cpp 的 doPick 同语义，但用视口局部坐标与视口宽高比投影。
@@ -171,22 +171,22 @@ void hostPick(const app::Rect& vp, float localX, float localY, bool additive)
     }
 }
 
-// 视口输入路由（仅原型、鼠标在 View3D 矩形内且不在拖分隔条/菜单弹窗时生效）。
+// 视口输入路由（鼠标在 View3D 矩形内且不在拖分隔条/菜单弹窗时生效）。
 // 旧 input.cpp 的回调被 WantCaptureMouse / WantCaptureKeyboard 压住，视口交互全部走 ImGui IO。
 void handleViewportInput()
 {
-    if (!g_proto.hasViewport)
+    if (!g_host.hasViewport)
     {
-        g_proto.lmbCandidate = false;
+        g_host.lmbCandidate = false;
         return;
     }
-    if (g_proto.draggingSplitter || g_proto.menuOpen)
+    if (g_host.draggingSplitter || g_host.menuOpen)
     {
-        g_proto.lmbCandidate = false;
+        g_host.lmbCandidate = false;
         return;
     }
     ImGuiIO& io = ImGui::GetIO();
-    const app::Rect vp = g_proto.viewportRect;
+    const app::Rect vp = g_host.viewportRect;
     float lx = 0.0f, ly = 0.0f;
     const bool inside = viewportLocalPoint(vp, io.MousePos.x, io.MousePos.y, &lx, &ly);
 
@@ -206,51 +206,128 @@ void handleViewportInput()
     // 左键点击拾取：按下与抬起都在视口内、位移 <= CLICK_THRESHOLD 才算点击（拖动不算）。
     if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
     {
-        g_proto.lmbCandidate = inside;
-        g_proto.lmbPress = io.MousePos;
+        g_host.lmbCandidate = inside;
+        g_host.lmbPress = io.MousePos;
     }
-    if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) && g_proto.lmbCandidate)
+    if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) && g_host.lmbCandidate)
     {
-        g_proto.lmbCandidate = false;
-        const float dx = io.MousePos.x - g_proto.lmbPress.x;
-        const float dy = io.MousePos.y - g_proto.lmbPress.y;
+        g_host.lmbCandidate = false;
+        const float dx = io.MousePos.x - g_host.lmbPress.x;
+        const float dy = io.MousePos.y - g_host.lmbPress.y;
         if (inside && dx * dx + dy * dy <= CLICK_THRESHOLD * CLICK_THRESHOLD)
             hostPick(vp, lx, ly, io.KeyShift);
     }
 }
 
-void drawAreaMenu(const app::AreaNode& area)
+// 区域菜单：Split / Join / Change Editor / Close。树变更时置 changed=true（本帧停止画旧 rects）。
+void drawAreaMenu(const app::AreaNode& area, bool& changed)
 {
-    if (!ImGui::BeginPopup("##w0_area_menu")) return;
-    g_proto.menuOpen = true;
-    const bool canSplit = g_proto.tree.leafCount() < app::kMaxAreas;
-    // 单 View3D 策略（host 层）：从 View3D 拆出的新区域固定为 Properties。
-    const app::EditorType newType = (area.editor == app::EditorType::View3D || area.editor == app::EditorType::Empty)
-                                        ? app::EditorType::Properties
-                                        : area.editor;
+    if (!ImGui::BeginPopup("##area_menu")) return;
+    g_host.menuOpen = true;
+    WorkspaceModel& model = g_host.model;
+
+    const bool canSplit = model.leafCount() < app::kMaxAreas;
+    // 单 View3D 策略（host 层）：从 View3D / Empty 拆出的新区域固定为 Properties；
+    // 其他编辑器拆出同类型实例（Q8：除 View3D 外允许多实例）。
+    const app::EditorType splitType = (area.editor == app::EditorType::View3D ||
+                                       area.editor == app::EditorType::Empty)
+                                          ? app::EditorType::Properties
+                                          : area.editor;
     if (ImGui::MenuItem("Split Horizontal", nullptr, false, canSplit))
-        g_proto.tree.split(area.id, app::SplitAxis::Horizontal, newType);
+    {
+        const app::AreaId fresh = model.split(area.id, app::SplitAxis::Horizontal, splitType);
+        if (fresh != app::kInvalidAreaId) model.setActiveArea(fresh);
+        changed = true;
+    }
     if (ImGui::MenuItem("Split Vertical", nullptr, false, canSplit))
-        g_proto.tree.split(area.id, app::SplitAxis::Vertical, newType);
+    {
+        const app::AreaId fresh = model.split(area.id, app::SplitAxis::Vertical, splitType);
+        if (fresh != app::kInvalidAreaId) model.setActiveArea(fresh);
+        changed = true;
+    }
     ImGui::Separator();
-    if (ImGui::MenuItem("Close Area", nullptr, false, g_proto.tree.leafCount() > 1))
-        g_proto.tree.close(area.id);
+
+    const bool canJoin = isJoinableSibling(model.current().tree.root(), area.id);
+    if (ImGui::MenuItem("Join Areas", nullptr, false, canJoin))
+    {
+        if (model.join(area.id)) changed = true;
+    }
+
+    if (ImGui::BeginMenu("Change Editor"))
+    {
+        const EditorMeta* table = editorTable();
+        const app::AreaId existingView = model.findView3D();
+        for (int i = 0; i < kEditorKindCount; ++i)
+        {
+            const EditorMeta& meta = table[i];
+            if (!meta.available)
+            {
+                // Edit 预留（阶段 G）：灰显不可选。
+                ImGui::MenuItem(meta.name, nullptr, false, false);
+                continue;
+            }
+            // 单 View3D 策略：当前工作区已有别的 View3D 叶子时，本区域不可切到 View3D。
+            const bool isView = meta.type == app::EditorType::View3D;
+            const bool anotherView = isView && existingView != app::kInvalidAreaId && existingView != area.id;
+            const bool isCurrent = area.editor == meta.type;
+            if (ImGui::MenuItem(meta.name, nullptr, isCurrent, !anotherView && !isCurrent))
+            {
+                if (model.setEditorType(area.id, meta.type)) changed = true;
+            }
+        }
+        ImGui::EndMenu();
+    }
+    ImGui::Separator();
+
+    if (ImGui::MenuItem("Close Area", nullptr, false, model.leafCount() > 1))
+    {
+        if (model.close(area.id)) changed = true;
+    }
     ImGui::EndPopup();
+}
+
+// 顶栏：Atomotheca + 工作区标签（Atom / Periodic / Energy 可切，Edit 灰显）。
+void drawTopBar()
+{
+    WorkspaceModel& model = g_host.model;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 4.0f));
+    ImGui::BeginChild("##topbar", ImVec2(0.0f, 28.0f), false, ImGuiWindowFlags_NoScrollbar);
+    ImGui::TextUnformatted("Atomotheca");
+    for (int i = 0; i < kWorkspaceCount; ++i)
+    {
+        const WorkspaceId id = static_cast<WorkspaceId>(i);
+        ImGui::SameLine();
+        const bool enabled = isWorkspaceEnabled(id);
+        if (!enabled) ImGui::BeginDisabled();
+        const char* name = workspaceName(id);
+        const bool selected = model.currentWorkspace() == id;
+        const float width = ImGui::CalcTextSize(name).x + 14.0f;
+        if (ImGui::Selectable(name, selected, 0, ImVec2(width, 0.0f)))
+        {
+            if (enabled) model.switchWorkspace(id);
+        }
+        if (!enabled) ImGui::EndDisabled();
+    }
+    ImGui::EndChild();
+    ImGui::PopStyleVar();
 }
 
 } // namespace
 
-bool drawWorkspacePrototype(app::Rect* outViewport)
+bool drawWorkspaceHost(app::Rect* outViewport)
 {
     bool hasViewport = false;
-    g_proto.menuOpen = false;
-    g_proto.hasViewport = false;
+    g_host.menuOpen = false;
+    g_host.hasViewport = false;
+
+    WorkspaceModel& model = g_host.model;
+    WorkspaceState& ws = model.current();
 
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(vp->Pos);
     ImGui::SetNextWindowSize(vp->Size);
     // 宿主窗口底色透明：3D 场景先画在帧缓冲里，再叠 ImGui；若不透明会把视口区盖掉。
-    // 区域子窗口各自带不透明 ChildBg，3D 区域的 ChildBg 单独设为透明。
+    // 区域子窗口各自带不透明面板底色，View3D 子窗口单独设为透明。
     ImGui::SetNextWindowBgAlpha(0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
@@ -258,7 +335,7 @@ bool drawWorkspacePrototype(app::Rect* outViewport)
     const ImGuiWindowFlags hostFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                                        ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings |
                                        ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNav;
-    const bool hostOpen = ImGui::Begin("##w0_host", nullptr, hostFlags);
+    const bool hostOpen = ImGui::Begin("##w1_host", nullptr, hostFlags);
     ImGui::PopStyleVar(3);
     if (!hostOpen)
     {
@@ -266,70 +343,110 @@ bool drawWorkspacePrototype(app::Rect* outViewport)
         return false;
     }
 
-    // 顶部 28 px 顶栏（文字占位，W1 再换成菜单/工作区标签）。
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 5.0f));
-    ImGui::BeginChild("##w0_topbar", ImVec2(0.0f, 28.0f), false, ImGuiWindowFlags_NoScrollbar);
-    ImGui::TextUnformatted("Atomotheca   W0 prototype   (--w0-prototype)");
-    ImGui::EndChild();
-    ImGui::PopStyleVar();
+    drawTopBar();
 
     // 主体：用 layout 纯逻辑把剩余区域切成叶子卡片。
     const ImVec2 bodyPos = ImGui::GetCursorScreenPos();
     const ImVec2 bodyAvail = ImGui::GetContentRegionAvail();
     const app::Rect client{bodyPos.x, bodyPos.y, std::max(0.0f, bodyAvail.x), std::max(0.0f, bodyAvail.y)};
-    const app::LayoutRects rects = app::computeRects(g_proto.tree, client);
+    const app::LayoutRects rects = app::computeRects(ws.tree, client);
+
+    EditorDrawEnv env;
+    env.winW = bodyAvail.x;
+    env.winH = bodyAvail.y;
+    const ImGuiIO& io = ImGui::GetIO();
+    env.uiScale = (io.DisplayFramebufferScale.x > 0.0f) ? io.DisplayFramebufferScale.x : 1.0f;
 
     bool treeChanged = false;
     for (const app::AreaRect& ar : rects.areas)
     {
-        const app::AreaNode* node = g_proto.tree.findArea(ar.id);
+        const app::AreaNode* node = ws.tree.findArea(ar.id);
         if (!node) continue;
         const app::EditorType ed = node->editor;
+        const EditorMeta* meta = editorMeta(ed);
+        const bool isActive = model.activeArea() == ar.id;
 
         ImGui::SetCursorScreenPos(ImVec2(ar.rect.x, ar.rect.y));
         ImGui::PushID(static_cast<int>(ar.id));
-        const ImGuiWindowFlags areaFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
-        // View3D 子窗口背景透明，露出下面的 3D 场景（其余编辑器的 ChildBg 保持不透明）。
+        const ImGuiWindowFlags areaFlags = (ed == app::EditorType::View3D)
+                                               ? (ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)
+                                               : 0;
         if (ed == app::EditorType::View3D)
+        {
+            // View3D 子窗口背景透明，露出下面的 3D 场景。
             ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
-        ImGui::BeginChild("##w0_area", ImVec2(ar.rect.w, ar.rect.h), true, areaFlags);
+        }
+        else
+        {
+            ImGui::PushStyleColor(ImGuiCol_ChildBg,
+                                  ImVec4(kThemeMin.panel.r, kThemeMin.panel.g, kThemeMin.panel.b, 1.0f));
+        }
+        if (isActive)
+            ImGui::PushStyleColor(ImGuiCol_Border,
+                                  ImVec4(kThemeMin.selected.r, kThemeMin.selected.g, kThemeMin.selected.b, 1.0f));
+        ImGui::BeginChild("##area", ImVec2(ar.rect.w, ar.rect.h), true, areaFlags);
 
-        // 区域头：编辑器名 + 菜单按钮（Split / Close）。
-        ImGui::TextUnformatted(editorLabel(ed));
+        // 区域头：Menu 按钮 + 编辑器名（Selectable 显示活动态，点击激活区域）。
+        if (ImGui::SmallButton("Menu"))
+        {
+            ImGui::OpenPopup("##area_menu");
+            model.setActiveArea(ar.id);
+        }
         ImGui::SameLine();
-        if (ImGui::SmallButton("Menu")) ImGui::OpenPopup("##w0_area_menu");
-        drawAreaMenu(*node);
+        const char* areaName = meta ? meta->name : "Empty";
+        if (ImGui::Selectable(areaName, isActive, 0, ImVec2(0.0f, 0.0f)))
+            model.setActiveArea(ar.id);
+        drawAreaMenu(*node, treeChanged);
         ImGui::Separator();
 
+        // 区域内容：View3D 记录内容矩形（3D 由 main 的 render::drawView 画）；
+        // 其余编辑器优先走 editor_registry 的绘制入口，未迁移（nullptr）时画占位。
         if (ed == app::EditorType::View3D)
         {
             const ImVec2 p = ImGui::GetCursorScreenPos();
             const ImVec2 a = ImGui::GetContentRegionAvail();
             if (a.x > 0.0f && a.y > 0.0f)
             {
+                const bool firstView = !hasViewport;
                 hasViewport = true;
-                g_proto.hasViewport = true;
-                g_proto.viewportRect = {p.x, p.y, a.x, a.y};
-                if (outViewport) *outViewport = g_proto.viewportRect;
+                g_host.hasViewport = true;
+                g_host.viewportRect = {p.x, p.y, a.x, a.y};
+                // 多个 View3D（模型允许、host UI 不允许）时以活动区域为准。
+                if (outViewport && (isActive || firstView)) *outViewport = g_host.viewportRect;
             }
         }
-        else if (ed == app::EditorType::Properties)
+        else if (EditorInstanceState* inst = model.instance(ar.id))
         {
-            ImGui::TextUnformatted("Properties (placeholder)");
-            ImGui::InputText("##w0_text", g_proto.textBuffer, sizeof(g_proto.textBuffer));
-            ImGui::TextUnformatted("Temporary InputText for focus isolation test.");
+            const EditorDrawFn draw = editorDrawFn(ed);
+            if (draw)
+            {
+                const ImVec2 p = ImGui::GetCursorScreenPos();
+                const ImVec2 a = ImGui::GetContentRegionAvail();
+                const app::Rect content{p.x, p.y, std::max(0.0f, a.x), std::max(0.0f, a.y)};
+                draw(content, *inst, env);
+            }
+            else if (ed == app::EditorType::Properties)
+            {
+                ImGui::TextUnformatted("Properties (placeholder)");
+                ImGui::InputText("##focus_text", g_host.textBuffer, sizeof(g_host.textBuffer));
+                ImGui::TextUnformatted("Temporary InputText for focus isolation test.");
+            }
+            else
+            {
+                ImGui::TextUnformatted("(placeholder)");
+            }
         }
         else
         {
             ImGui::TextUnformatted("(empty area)");
         }
 
-        // 区分「本帧菜单改了树」：叶子数或 id 集合变化时下一帧重算，不继续画旧 rects。
-        if (g_proto.tree.findArea(ar.id) != node) treeChanged = true;
+        // 区分「本帧菜单改了树」：目标叶子已不存在时下一帧重算，不继续画旧 rects。
+        if (ws.tree.findArea(ar.id) != node) treeChanged = true;
 
         ImGui::EndChild();
-        if (ed == app::EditorType::View3D)
-            ImGui::PopStyleColor();
+        if (isActive) ImGui::PopStyleColor();
+        ImGui::PopStyleColor();   // ChildBg
         ImGui::PopID();
         if (treeChanged) break;
     }
@@ -339,11 +456,11 @@ bool drawWorkspacePrototype(app::Rect* outViewport)
         // 分隔条：4 px 间隙里放 InvisibleButton 接收拖动。
         for (const app::SplitterRect& sp : rects.splitters)
         {
-            const app::AreaNode* sn = g_proto.tree.findNode(sp.id);
+            const app::AreaNode* sn = ws.tree.findNode(sp.id);
             if (!sn || sn->leaf) continue;
             ImGui::SetCursorScreenPos(ImVec2(sp.rect.x, sp.rect.y));
             ImGui::PushID(static_cast<int>(sp.id) + 100000);
-            ImGui::InvisibleButton("##w0_splitter", ImVec2(sp.rect.w, sp.rect.h));
+            ImGui::InvisibleButton("##splitter", ImVec2(sp.rect.w, sp.rect.h));
             const bool hovered = ImGui::IsItemHovered();
             const bool active = ImGui::IsItemActive();
             if (hovered || active)
@@ -351,17 +468,17 @@ bool drawWorkspacePrototype(app::Rect* outViewport)
                                                                               : ImGuiMouseCursor_ResizeNS);
             if (ImGui::IsItemActivated())
             {
-                g_proto.draggingSplitter = true;
-                g_proto.dragSplitId = sp.id;
+                g_host.draggingSplitter = true;
+                g_host.dragSplitId = sp.id;
             }
-            if (g_proto.draggingSplitter && g_proto.dragSplitId == sp.id)
+            if (g_host.draggingSplitter && g_host.dragSplitId == sp.id)
             {
                 if (active)
-                    dragSplitter(client, sp.id, ImGui::GetIO().MousePos);
+                    dragSplitter(ws, client, sp.id, ImGui::GetIO().MousePos);
                 else
                 {
-                    g_proto.draggingSplitter = false;
-                    g_proto.dragSplitId = app::kInvalidAreaId;
+                    g_host.draggingSplitter = false;
+                    g_host.dragSplitId = app::kInvalidAreaId;
                 }
             }
             ImGui::PopID();
@@ -371,7 +488,7 @@ bool drawWorkspacePrototype(app::Rect* outViewport)
     if (!treeChanged)
         handleViewportInput();
 
-    // 原型模式由宿主接管键盘：压住冻结 input.cpp 的旧快捷键（InputText 仍照常收字符）。
+    // 工作台由宿主接管键盘：压住冻结 input.cpp 的旧快捷键（InputText 仍照常收字符）。
     // ImGui 在下一帧 NewFrame 前不会重算该值，GLFW 回调读到的就是这里写入的 true。
     // 菜单/弹窗/InputText 的 Esc 由 ImGui 自己处理（关弹窗/退焦点），不会关窗口。
     ImGui::GetIO().WantCaptureKeyboard = true;
